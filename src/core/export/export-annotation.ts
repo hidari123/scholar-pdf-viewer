@@ -57,20 +57,42 @@ const DEFAULT_NOTE_RGB: [number, number, number] = [1, 0.85, 0.3];
  * @returns PDF 点坐标；页面尺寸不对时返回 null
  */
 function toPdfRect(
-  rect: { x1: number; y1: number; x2: number; y2: number },
+  rect: { x1: number; y1: number; x2: number; y2: number; width: number; height: number },
   pageSize: { width: number; height: number },
 ): PdfBbox | null {
   if (pageSize.width <= 0 || pageSize.height <= 0) {
     return null;
   }
-  const x1 = rect.x1 * pageSize.width;
-  const x2 = rect.x2 * pageSize.width;
+
+  /*
+   * ⚠️⚠️ **归一化坐标不是 0~1 的比例 ✅**
+   *
+   * -> `NormRect` 记的是**采集时的视口 px** ✅ + 当时的视口尺寸 ✅
+   *    -> `x1: 89.6` ✅ `width: 1488` ✅ -> 意思是"离左边 89.6px" ✅
+   *    -> **不是** "左边 6% " ✅
+   * -> 所以换算要**除以参考尺寸** ✅
+   *    -> 比例 = 当前页的点尺寸 / 采集时的参考尺寸 ✅
+   *
+   * ⚠️ **漏了这个除法 ✅** -> x 坐标会放大好几千倍 ✅
+   *    -> 实测：x1 = 89.6 ✅ -> 89.6 × 595 = **53318** ✅
+   *    -> 便签图标飞到页面外 ✅ -> **PDF 里看不见** ✅
+   *
+   * -> 和 `core/highlight/annotations.ts` 的高亮换算**同一套** ✅
+   */
+  if (rect.width <= 0 || rect.height <= 0) {
+    return null;
+  }
+  const ratioX = pageSize.width / rect.width;
+  const ratioY = pageSize.height / rect.height;
+
+  const x1 = rect.x1 * ratioX;
+  const x2 = rect.x2 * ratioX;
   /*
    * ⚠️ **PDF 的 y 轴向上** ✅ -> 归一化的 y 向下 ✅ -> 要翻转 ✅
-   * -> `y1` 是**上边** ✅ -> PDF 里是 `height - y1*height` ✅
+   * -> `y1` 是**上边** ✅ -> PDF 里是 `height - y1*ratioY` ✅
    */
-  const top = pageSize.height - rect.y1 * pageSize.height;
-  const bottom = pageSize.height - rect.y2 * pageSize.height;
+  const top = pageSize.height - rect.y1 * ratioY;
+  const bottom = pageSize.height - rect.y2 * ratioY;
   return [x1, bottom, x2, top];
 }
 

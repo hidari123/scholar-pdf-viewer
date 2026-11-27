@@ -109,6 +109,66 @@ describe('批注没有高亮时的位置', () => {
   });
 });
 
+/*
+ * ⚠️⚠️ **回归测试：坐标换算** ✅
+ *
+ * -> `NormRect` 记的是**采集时的视口 px** ✅ + 当时的视口尺寸 ✅
+ * -> **不是** 0~1 的比例 ✅
+ * -> 换算要**除以参考尺寸** ✅
+ *    -> 漏了 ✅ -> x 坐标放大好几千倍 ✅ -> 便签飞出页面 ✅ -> **PDF 里看不见** ✅
+ * -> 用户反馈："导出标注 下载下来的pdf都是原有pdf" ✅
+ */
+describe('坐标换算', () => {
+  const pageSizes = [{ width: 595, height: 790 }];
+
+  it('坐标落在页面内 ✅', () => {
+    /*
+     * 真实数据 ✅（250% 缩放下的采集 ✅）：
+     * -> x1 = 89.6px ✅ width = 1488px ✅ -> 比例 595/1488 = 0.4 ✅
+     * -> PDF 的 x 应该 ≈ 89.6 × 0.4 = **35.8** ✅
+     */
+    const hl = {
+      id: 'h-1',
+      position: {
+        pageNumber: 1,
+        boundingRect: {
+          x1: 89.609375,
+          y1: 208.95609385,
+          x2: 349.97222900390625,
+          y2: 238.843843975,
+          width: 1488.1899999999998,
+          height: 1977.165,
+          pageNumber: 1,
+        },
+        rects: [],
+      },
+    };
+    const annots = annotationsToPdfTextAnnots([note], [hl as never], pageSizes);
+    expect(annots).toHaveLength(1);
+    const rect = annots[0]?.rect ?? [0, 0, 0, 0];
+    // ⚠️ **必须在页面范围内 ✅**
+    expect(rect[0]).toBeGreaterThanOrEqual(0);
+    expect(rect[2]).toBeLessThanOrEqual(595);
+    expect(rect[1]).toBeGreaterThanOrEqual(0);
+    expect(rect[3]).toBeLessThanOrEqual(790);
+    // ⚠️ **且不能大得离谱 ✅**
+    expect(rect[2] - rect[0]).toBeLessThan(60);
+  });
+
+  it('参考尺寸为 0 -> 跳过 ✅', () => {
+    const hl = {
+      id: 'h-1',
+      position: {
+        pageNumber: 1,
+        boundingRect: { x1: 0, y1: 0, x2: 0, y2: 0, width: 0, height: 0, pageNumber: 1 },
+        rects: [],
+      },
+    };
+    const annots = annotationsToPdfTextAnnots([note], [hl as never], pageSizes);
+    expect(annots).toHaveLength(0);
+  });
+});
+
 describe('noteIconRect', () => {
   it('没有位置 -> null ✅', () => {
     expect(noteIconRect(undefined, { width: 595, height: 842 })).toBeNull();
