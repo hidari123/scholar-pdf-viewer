@@ -195,18 +195,45 @@ interface PdfJsResourcePaths {
 
 ### 2.10 工具栏的导入 / 导出 / 清除
 
-| prop                   | 类型         | 说明                     |
-| ---------------------- | ------------ | ------------------------ |
-| `onDownloadPdf`        | `() => void` | 「下载 PDF」按钮         |
-| `onExportAnnotatedPdf` | `() => void` | 「导出带高亮的 PDF」按钮 |
-| `onExportHighlights`   | `() => void` | 「导出高亮」按钮         |
-| `onImportHighlights`   | `() => void` | 「导入高亮」按钮         |
-| `onClearHighlights`    | `() => void` | 「清除全部高亮」按钮     |
+| prop                            | 类型         | 说明                                    |
+| ------------------------------- | ------------ | --------------------------------------- |
+| `onDownloadPdf`                 | `() => void` | 「下载 PDF」按钮                        |
+| `onExportAnnotatedPdf`          | `() => void` | 「导出带高亮的 PDF」                    |
+| `onExportHighlights`            | `() => void` | 「导出高亮」                            |
+| `onImportHighlights`            | `() => void` | 「导入高亮」                            |
+| `onClearHighlights`             | `() => void` | 「清除全部高亮」                        |
+| `onExportNotesPdf`              | `() => void` | 「导出带标注的 PDF」                    |
+| `onExportAnnotations`           | `() => void` | 「导出标注」（JSON，高亮+标注一个文件） |
+| `onExportAnnotatedPdfWithNotes` | `() => void` | 「导出带标注和高亮的 PDF」              |
+| `onExportAnnotationsMarkdown`   | `() => void` | 「导出标注（Markdown）」                |
 
-> ⚠️ **这五个回调不传，对应的按钮就不渲染** —— 包不知道数据存在哪 ✅
+> ⚠️ **这些回调不传，对应的按钮就不渲染** —— 包不知道数据存在哪
 >
 > 对应的开关：`toolbar.showDownloadPdf` / `showExportAnnotatedPdf` /
 > `showExportHighlights` / `showImportHighlights` / `showClearHighlights`
+
+#### 导出按钮收在**一个下拉**里
+
+导出功能越来越多，全排成按钮会把工具栏挤爆。现在工具栏上只有**一个**
+「导出」**分割按钮**：
+
+- **主按钮**（左边）= 菜单里的**第一项** —— 点一下直接执行，不用先展开
+- **箭头**（右边）= 展开菜单 —— 选别的导出方式
+
+菜单里的顺序：
+
+| 顺序 | 菜单项                 | 对应回调                        | 产物                         |
+| ---- | ---------------------- | ------------------------------- | ---------------------------- |
+| 1    | 导出带高亮的 PDF       | `onExportAnnotatedPdf`          | PDF（`/Subtype /Highlight`） |
+| 2    | 导出高亮               | `onExportHighlights`            | JSON                         |
+| 3    | 导出带标注的 PDF       | `onExportNotesPdf`              | PDF（`/Subtype /Text`）      |
+| 4    | 导出标注               | `onExportAnnotations`           | JSON（高亮+标注）            |
+| 5    | 导出带标注和高亮的 PDF | `onExportAnnotatedPdfWithNotes` | PDF（两种批注）              |
+| 6    | 导出标注（Markdown）   | `onExportAnnotationsMarkdown`   | `.md`                        |
+
+> ⚠️ **只有宿主真的接了的项才出现在菜单里** —— 没接回调的项直接不渲染
+>
+> ⚠️ **一项都没接** → 整个「导出」按钮**不渲染**
 
 ---
 
@@ -664,12 +691,37 @@ interface AnnotationRecord {
 ### 高亮序列化
 
 ```ts
-exportHighlights(highlights): string        // → JSON
+exportHighlights(documentId, highlights, annotations?): HighlightDoc   // → JSON
 importHighlights(json): HighlightDoc | null  // 从 JSON 读
 parseHighlightDoc(text): HighlightDoc | null // **带校验，永不抛异常** ✅
 stringifyHighlightDoc(doc): string
 HIGHLIGHT_DOC_VERSION: string
 ```
+
+> ⚠️ **`annotations` 是可选参数** —— 不传就不会往 JSON 里写这个字段，
+> 导出的格式和以前**完全一样**，不会破坏已有的宿主
+>
+> 传了之后，JSON 里会多一个 `annotations` 数组：
+>
+> ```json
+> {
+>   "version": 1,
+>   "documentId": "doc-123",
+>   "exportedAt": 1732000000000,
+>   "highlights": [ ... ],
+>   "annotations": [
+>     {
+>       "id": "n-1",
+>       "highlightId": "h-1",
+>       "content": "<p>批注内容</p>",
+>       "text": "锚定的原文",
+>       "createdAt": 1732000000000
+>     }
+>   ]
+> }
+> ```
+>
+> 导入时**逐条校验** —— 坏的批注直接丢掉，不会让整份文档废掉
 
 ### 导出带高亮的 PDF
 
@@ -679,6 +731,66 @@ colorToRgb(color: string): { r, g, b }
 highlightsToPdfAnnots(highlights): PdfAnnot[]
 highlightToPdfAnnots(highlight): PdfAnnot[]
 ```
+
+`ExportHighlightedPdfOptions`：
+
+| 字段                    | 类型                        | 说明                                      |
+| ----------------------- | --------------------------- | ----------------------------------------- |
+| `pdfBytes`              | `Uint8Array \| ArrayBuffer` | 原始 PDF 字节（**必需**）                 |
+| `highlights`            | `HighlightLike[]`           | 高亮列表                                  |
+| `annotations`           | `AnnotationLike[]`          | 批注（便签）列表 —— 写成 PDF 的 `/Text`   |
+| `pageSizesPt`           | `{ width, height }[]`       | 每页的**点尺寸**（72dpi，A4 = 595 × 842） |
+| `pdfLib`                | `PdfLibLike?`               | 不传就动态 `import('pdf-lib')`            |
+| `opacity`               | `number?`                   | 高亮不透明度（默认 0.4）                  |
+| `includeAnnotationText` | `boolean?`                  | **高亮的** `/Contents`（默认 `false`）    |
+| `noteAuthor`            | `string?`                   | 批注作者（写进 PDF 的 `/T`）              |
+
+> ⚠️ **`annotations` 和 `includeAnnotationText` 是两回事**
+>
+> - `includeAnnotationText` = **高亮的** `/Contents` —— 默认**不写**，
+>   因为写了 Chrome 里 hover 高亮会弹一个黄色便签框
+> - `annotations` = **批注本身** —— 内容**一定要写**，那才是批注的意义
+
+### 导出批注（便签）
+
+```ts
+annotationsToPdfTextAnnots(annotations, highlights, pageSizesPt): PdfTextAnnot[]
+noteIconRect(position, pageSize): PdfBbox | null
+PDF_NOTE_ICON_SIZE: number
+```
+
+批注在 PDF 里写成 **`/Subtype /Text`**（标准的"便签"类型）：
+
+- Acrobat / WPS / Chrome 打开 → **黄色便签图标**，点开看到内容
+- 位置在**高亮的右上角**（和屏幕上一致）
+- 同一高亮的**多条批注合并成一条** `/Text`（PDF 没有"多批注指一处"的语义）
+- `/Contents` 用 **UTF-16BE + BOM** 编码 → 中文不会乱码
+
+### 导出批注为 Markdown
+
+```ts
+exportMarkdown(options: ExportMarkdownOptions): string
+annotationToText(annotation, rich?): string
+htmlToMarkdown(html): string
+```
+
+输出长这样：
+
+```markdown
+# 文档标题
+
+## 第 1 页
+
+> 选中的原文
+
+**批注**：
+
+这是**中文**批注
+```
+
+- **按页分组** —— Markdown 里"第几页"是最重要的定位信息
+- 富文本转成 Markdown 语法（`**粗体**` / `*斜体*` / `~~删除线~~` / `[链接](地址)`）
+- `richText: false` → 转成**纯文本**（丢掉格式）
 
 ### 打印
 

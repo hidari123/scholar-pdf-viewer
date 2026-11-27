@@ -558,6 +558,67 @@
 }
 
 /* 颜色下拉菜单 */
+/*
+ * ⚠️ **导出菜单**（`ToolbarExportMenu` ✅）。
+ *
+ * -> 和高亮色板**同一套做法** ✅ -> `position: fixed` ✅ + JS 算视口坐标 ✅
+ * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto` ✅
+ *    -> 用 absolute 会被**裁掉** ✅（实测踩过的坑 ✅）
+ */
+.scpdf-toolbar__export-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 240px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--scpdf-color-border);
+  background: var(--scpdf-color-surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+}
+
+/* 菜单里的一项 */
+.scpdf-toolbar__export-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scpdf-toolbar__export-item:hover:not(:disabled) {
+  background: var(--scpdf-color-surface-alt);
+}
+
+.scpdf-toolbar__export-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.scpdf-toolbar__export-item-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.scpdf-toolbar__export-item-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .scpdf-toolbar__color-menu {
   /*
    * ⚠️⚠️ **必须用 `position: fixed`**（用户反馈：

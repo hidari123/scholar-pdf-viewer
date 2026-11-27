@@ -20,6 +20,7 @@ import {
   downloadFile,
   exportHighlightedPdf,
   exportHighlights,
+  exportMarkdown,
   PdfSearch,
   PdfViewer,
   parseHighlightDoc,
@@ -975,6 +976,100 @@ export default function App() {
   }, [documentId, highlights]);
 
   /**
+   * **导出批注（标注）JSON**（和高亮**一个文件** ✅）。
+   */
+  const handleExportAnnotations = useCallback(() => {
+    const doc = exportHighlights(documentId, highlights, stickyNotes);
+    downloadFile(stringifyHighlightDoc(doc), `annotations-${documentId}.json`, 'application/json');
+    setHint(`已导出 ${stickyNotes.length} 条批注`);
+  }, [documentId, highlights, stickyNotes]);
+
+  /**
+   * **导出批注为 Markdown**（纯文本 ✅ -> 贴到笔记软件 ✅）。
+   */
+  const handleExportAnnotationsMarkdown = useCallback(() => {
+    const md = exportMarkdown({
+      title: documentId,
+      highlights,
+      annotations: stickyNotes,
+    });
+    downloadFile(md, `annotations-${documentId}.md`, 'text/markdown');
+    setHint(`已导出 ${stickyNotes.length} 条批注（Markdown）`);
+  }, [documentId, highlights, stickyNotes]);
+
+  /**
+   * **导出带批注的 PDF**（**只有批注** ✅）。
+   *
+   * -> 批注写成 PDF 的 `/Subtype /Text` ✅ -> Acrobat / WPS 里是**黄色便签** ✅
+   */
+  const handleExportNotesPdf = useCallback(() => {
+    if (!sampleUrl) {
+      setHint(t('demo.noDoc'));
+      return;
+    }
+    setHint(t('demo.exporting'));
+    void fetch(sampleUrl)
+      .then((r) => r.arrayBuffer())
+      .then((buffer) =>
+        exportHighlightedPdf({
+          pdfBytes: buffer,
+          highlights: [],
+          // ⚠️ **不写高亮 ✅ 但要用它定位批注 ✅**
+          highlightPositions: highlights,
+          annotations: stickyNotes,
+          pageSizesPt: viewerRef.current?.getPageSizesPt() ?? [],
+          noteAuthor: 'demo',
+        }),
+      )
+      .then((bytes) => {
+        downloadFile(
+          new Blob([bytes as BlobPart], { type: 'application/pdf' }),
+          `${documentId}-notes.pdf`,
+          'application/pdf',
+        );
+        setHint(t('demo.exported', { count: stickyNotes.length }));
+      })
+      .catch((error: unknown) => {
+        setHint(`导出失败：${error instanceof Error ? error.message : String(error)}`);
+      });
+  }, [sampleUrl, documentId, highlights, stickyNotes, t]);
+
+  /**
+   * **导出带批注和高亮的 PDF** ✅
+   *
+   * -> 和 `handleExportAnnotatedPdf`（只有高亮 ✅）的区别 ✅
+   */
+  const handleExportAnnotatedPdfWithNotes = useCallback(() => {
+    if (!sampleUrl) {
+      setHint(t('demo.noDoc'));
+      return;
+    }
+    setHint(t('demo.exporting'));
+    void fetch(sampleUrl)
+      .then((r) => r.arrayBuffer())
+      .then((buffer) =>
+        exportHighlightedPdf({
+          pdfBytes: buffer,
+          highlights,
+          annotations: stickyNotes,
+          pageSizesPt: viewerRef.current?.getPageSizesPt() ?? [],
+          noteAuthor: 'demo',
+        }),
+      )
+      .then((bytes) => {
+        downloadFile(
+          new Blob([bytes as BlobPart], { type: 'application/pdf' }),
+          `${documentId}-annotated-with-notes.pdf`,
+          'application/pdf',
+        );
+        setHint(t('demo.exported', { count: highlights.length + stickyNotes.length }));
+      })
+      .catch((error: unknown) => {
+        setHint(`导出失败：${error instanceof Error ? error.message : String(error)}`);
+      });
+  }, [sampleUrl, documentId, highlights, stickyNotes, t]);
+
+  /**
    * **导入高亮**（JSON 文件）。
    *
    * ⚠️ 导入的数据可能来自外部 → 用包的 `parseHighlightDoc`（**带校验，永不抛异常**）。
@@ -1271,6 +1366,10 @@ export default function App() {
           onDownloadPdf={handleDownloadPdf}
           onExportAnnotatedPdf={handleExportAnnotatedPdf}
           onExportHighlights={handleExportHighlights}
+          onExportAnnotations={handleExportAnnotations}
+          onExportAnnotationsMarkdown={handleExportAnnotationsMarkdown}
+          onExportAnnotatedPdfWithNotes={handleExportAnnotatedPdfWithNotes}
+          onExportNotesPdf={handleExportNotesPdf}
           onImportHighlights={handleImportHighlights}
           onClearHighlights={clearCurrentHighlights}
           dir={dir}

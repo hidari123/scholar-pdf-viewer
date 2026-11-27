@@ -39,6 +39,7 @@
  * `position` 是**归一化坐标**（缩放无关）→ 任何缩放下读回来落点相同。
  */
 
+import type { AnnotationRecord } from '../annotation/sticky-note';
 import type { HighlightRecord } from '../types';
 
 /** 格式版本（以后改格式时靠它做迁移） */
@@ -60,6 +61,13 @@ export interface HighlightDoc {
    *    → 不合法的条目会被**丢掉**，而不是让包内部崩掉。
    */
   highlights: HighlightRecord[];
+  /**
+   * **批注（便签）列表**。
+   *
+   * ⚠️ **可选字段** ✅ -> 老文件里没有 ✅ -> 读出来是空数组 ✅
+   *    -> **向后兼容** ✅（不破坏已有的导入 ✅）
+   */
+  annotations?: AnnotationRecord[];
   /** 导出时间（ms） */
   exportedAt: number;
 }
@@ -69,18 +77,33 @@ export interface HighlightDoc {
  *
  * @param documentId 文档标识（宿主给）
  * @param highlights 高亮列表
+ * @param annotations 批注列表（可选 ✅）
  * @returns 可序列化的文档对象
  */
 export function exportHighlights(
   documentId: string,
   highlights: readonly HighlightRecord[],
+  annotations?: readonly AnnotationRecord[],
 ): HighlightDoc {
-  return {
+  const doc: HighlightDoc = {
     version: HIGHLIGHT_DOC_VERSION,
     documentId,
     highlights: highlights.map((h) => JSON.parse(JSON.stringify(h)) as HighlightRecord),
     exportedAt: Date.now(),
   };
+
+  /*
+   * ⚠️ **只有传了批注才写这个字段** ✅
+   *
+   * -> 不传 ✅ -> 字段**不出现** ✅ -> 导出的 JSON 和以前**一模一样** ✅
+   *    -> 不破坏已有的宿主 ✅（他们的快照测试不会挂 ✅）
+   * -> 传了 ✅ -> 写进去 ✅
+   */
+  if (annotations && annotations.length > 0) {
+    doc.annotations = annotations.map((a) => JSON.parse(JSON.stringify(a)) as AnnotationRecord);
+  }
+
+  return doc;
 }
 
 /**
@@ -127,10 +150,28 @@ export function importHighlights(raw: unknown): HighlightDoc | null {
 
   const version = typeof obj.version === 'number' ? obj.version : HIGHLIGHT_DOC_VERSION;
 
+  /*
+   * ⚠️ **批注（可选）** ✅
+   *
+   * -> 老文件**没有**这个字段 ✅ -> 当成空 ✅
+   * -> 逐条过滤 ✅ -> 坏的丢掉 ✅ -> 不让整份文档废掉 ✅
+   */
+  const rawAnnotations = Array.isArray(obj.annotations) ? obj.annotations : [];
+  const validAnnotations = rawAnnotations.filter((a): a is Record<string, unknown> => {
+    if (!a || typeof a !== 'object') {
+      return false;
+    }
+    const record = a as Record<string, unknown>;
+    // ⚠️ **至少要有 `id` 和 `content`** ✅
+    // -> `highlightId` 是**关联高亮**用的 ✅ -> 缺了也能导出 ✅（只是没位置 ✅）
+    return typeof record.id === 'string' && typeof record.content === 'string';
+  }) as unknown as AnnotationRecord[];
+
   return {
     version,
     documentId,
     highlights: valid,
+    ...(validAnnotations.length > 0 ? { annotations: validAnnotations } : {}),
     exportedAt: typeof obj.exportedAt === 'number' ? obj.exportedAt : Date.now(),
   };
 }

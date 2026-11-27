@@ -488,6 +488,33 @@ export interface PdfViewerProps {
    */
   onExportHighlights?: () => void;
   /**
+   * **导出批注（便签）JSON**（和 `onExportHighlights` **一起**导出 ✅）。
+   *
+   * -> 高亮和批注**在一个文件**里 ✅
+   * -> 不传 -> 菜单里不出现 ✅
+   */
+  onExportAnnotations?: () => void;
+  /**
+   * **导出批注为 Markdown**（纯文本 ✅ -> 贴到笔记软件 ✅）。
+   *
+   * -> 不传 -> 菜单里不出现 ✅
+   */
+  onExportAnnotationsMarkdown?: () => void;
+  /**
+   * **导出带批注和高亮的 PDF** ✅
+   *
+   * -> 和 `onExportAnnotatedPdf`（**只有高亮** ✅）的区别 ✅
+   * -> 不传 -> 菜单里不出现 ✅
+   */
+  onExportAnnotatedPdfWithNotes?: () => void;
+  /**
+   * **导出带批注的 PDF**（**只有批注** ✅）。
+   *
+   * -> 批注写成 PDF 的 `/Subtype /Text` ✅ -> Acrobat / WPS 里是**黄色便签** ✅
+   * -> 不传 -> 菜单里不出现 ✅
+   */
+  onExportNotesPdf?: () => void;
+  /**
    * **清除全部高亮**（用户需求："包也内置一个清除高亮按钮吧"）。
    *
    * -> 高亮数据在**宿主手里** ✅ -> 包只给按钮 ✅
@@ -880,6 +907,10 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     onDownloadPdf,
     onExportAnnotatedPdf,
     onExportHighlights,
+    onExportAnnotations,
+    onExportAnnotationsMarkdown,
+    onExportAnnotatedPdfWithNotes,
+    onExportNotesPdf,
     onClearHighlights,
     onImportHighlights,
     pdfJsResourcePaths,
@@ -5033,6 +5064,10 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
           onDownloadPdf={onDownloadPdf}
           onExportAnnotatedPdf={onExportAnnotatedPdf}
           onExportHighlights={onExportHighlights}
+          onExportAnnotations={onExportAnnotations}
+          onExportAnnotationsMarkdown={onExportAnnotationsMarkdown}
+          onExportAnnotatedPdfWithNotes={onExportAnnotatedPdfWithNotes}
+          onExportNotesPdf={onExportNotesPdf}
           onClearHighlights={handleRequestClearHighlights}
           onImportHighlights={onImportHighlights}
           /*

@@ -9,7 +9,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { HighlightPalette } from '../core/highlight/palette';
 import type { PdfViewerTheme, ToolbarConfig } from '../core/theme';
 import type { Locale, LocaleTable, Messages } from '../i18n/messages';
@@ -18,6 +18,8 @@ import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { ScaleInput } from './ScaleInput';
 import { ThemePicker } from './ThemePicker';
+import type { ToolbarExportMenuItem } from './ToolbarExportMenu';
+import { ToolbarExportMenu } from './ToolbarExportMenu';
 import { ToolbarHighlightButton } from './ToolbarHighlightButton';
 
 /**
@@ -98,6 +100,35 @@ export interface ToolbarProps {
    * -> 不传 -> 不渲染
    */
   onExportHighlights?: () => void;
+  /**
+   * **导出批注（便签）JSON**（用户需求："加三个按钮 导出带标注的pdf 导出标注
+   * 导出带标注和高亮的pdf"）。
+   *
+   * -> 高亮和批注**一起**导出 ✅ -> 一个文件 ✅
+   * -> 不传 -> 不渲染 ✅
+   */
+  onExportAnnotations?: () => void;
+  /**
+   * **导出批注（便签）为 Markdown**。
+   *
+   * -> 纯文本 ✅ -> 贴到笔记软件 / 邮件里 ✅
+   * -> 不传 -> 不渲染 ✅
+   */
+  onExportAnnotationsMarkdown?: () => void;
+  /**
+   * **导出带批注和高亮的 PDF**（和 `onExportAnnotatedPdf` 的区别 ✅）：
+   *
+   * -> `onExportAnnotatedPdf` = **只有高亮** ✅
+   * -> `onExportAnnotatedPdfWithNotes` = **高亮 + 批注** ✅
+   * -> 不传 -> 不渲染 ✅
+   */
+  onExportAnnotatedPdfWithNotes?: () => void;
+  /**
+   * **导出带批注的 PDF**（只有批注 ✅）。
+   *
+   * -> 不传 -> 不渲染 ✅
+   */
+  onExportNotesPdf?: () => void;
   /**
    * **当前主题**（受控）。
    *
@@ -183,6 +214,10 @@ export function Toolbar(props: ToolbarProps) {
     onDownloadPdf,
     onExportAnnotatedPdf,
     onExportHighlights,
+    onExportAnnotations,
+    onExportAnnotationsMarkdown,
+    onExportAnnotatedPdfWithNotes,
+    onExportNotesPdf,
     onClearHighlights,
     onImportHighlights,
     theme,
@@ -194,9 +229,18 @@ export function Toolbar(props: ToolbarProps) {
     icons,
   } = props;
 
-  /** 文案解析（key → 文案） */
-  const t = (key: keyof Messages, vars?: Record<string, string | number>) =>
-    resolveMessage(locale, key, messages, vars, locales);
+  /**
+   * 文案解析（key → 文案）。
+   *
+   * ⚠️ **必须用 `useCallback`** ✅
+   * -> 否则**每次渲染都是新函数** ✅
+   * -> 放进 `useMemo` 的依赖里 ✅ -> **每次都重算** ✅ -> 菜单项白白重建 ✅
+   */
+  const t = useCallback(
+    (key: keyof Messages, vars?: Record<string, string | number>) =>
+      resolveMessage(locale, key, messages, vars, locales),
+    [locale, messages, locales],
+  );
 
   /*
    * ⚠️ **显示开关的语义**（和选区浮层的动作开关一致 ✅）：
@@ -224,6 +268,90 @@ export function Toolbar(props: ToolbarProps) {
   const showClearHighlights = toolbar.showClearHighlights !== false;
   const showImportHighlights = toolbar.showImportHighlights !== false;
   const showTheme = toolbar.showTheme !== false;
+
+  /**
+   * ⚠️ **导出菜单的项**（用户需求 ✅）。
+   *
+   * -> 只放**宿主真的接了**的 ✅ -> 不接就不出现 ✅
+   * -> **顺序 = 菜单里的顺序** ✅ -> 第一个也是**主按钮**的动作 ✅
+   */
+  const exportMenuItems = useMemo<ToolbarExportMenuItem[]>(() => {
+    const list: ToolbarExportMenuItem[] = [];
+
+    if (showExportAnnotatedPdf && onExportAnnotatedPdf) {
+      list.push({
+        key: 'annotated-pdf',
+        icon: 'exportAnnotated',
+        label: t('export.annotatedPdf'),
+        onClick: onExportAnnotatedPdf,
+      });
+    }
+
+    if (showExportHighlights && onExportHighlights) {
+      list.push({
+        key: 'highlights-json',
+        icon: 'exportJson',
+        label: t('export.highlightsJson'),
+        onClick: onExportHighlights,
+      });
+    }
+
+    /*
+     * ⚠️ **带标注的三个** ✅
+     *
+     * -> 导出带标注的 PDF ✅
+     * -> 导出标注（JSON ✅）
+     * -> 导出带标注和高亮的 PDF ✅
+     * -> 导出标注为 Markdown ✅
+     */
+    if (onExportNotesPdf) {
+      list.push({
+        key: 'notes-pdf',
+        icon: 'stickyNote',
+        label: t('export.notesPdf'),
+        onClick: onExportNotesPdf,
+      });
+    }
+
+    if (onExportAnnotations) {
+      list.push({
+        key: 'annotations-json',
+        icon: 'comment',
+        label: t('export.annotationsJson'),
+        onClick: onExportAnnotations,
+      });
+    }
+
+    if (onExportAnnotatedPdfWithNotes) {
+      list.push({
+        key: 'annotated-pdf-with-notes',
+        icon: 'exportPdf',
+        label: t('export.annotatedPdfWithNotes'),
+        onClick: onExportAnnotatedPdfWithNotes,
+      });
+    }
+
+    if (onExportAnnotationsMarkdown) {
+      list.push({
+        key: 'annotations-markdown',
+        icon: 'fileText',
+        label: t('export.annotationsMarkdown'),
+        onClick: onExportAnnotationsMarkdown,
+      });
+    }
+
+    return list;
+  }, [
+    showExportAnnotatedPdf,
+    onExportAnnotatedPdf,
+    showExportHighlights,
+    onExportHighlights,
+    onExportNotesPdf,
+    onExportAnnotations,
+    onExportAnnotatedPdfWithNotes,
+    onExportAnnotationsMarkdown,
+    t,
+  ]);
 
   /** 页码输入框的草稿值（用户正在输入的内容） */
   const [draftPage, setDraftPage] = useState(String(page));
@@ -457,29 +585,35 @@ export function Toolbar(props: ToolbarProps) {
           </button>
         ) : null}
 
-        {showExportAnnotatedPdf && onExportAnnotatedPdf ? (
-          <button
-            type="button"
-            className="scpdf-toolbar__btn"
-            onClick={onExportAnnotatedPdf}
-            aria-label={t('export.annotatedPdf')}
-            title={t('export.annotatedPdf')}
-          >
-            <Icon name={'exportAnnotated'} title={t('export.annotatedPdf')} overrides={icons} />
-          </button>
-        ) : null}
-
-        {showExportHighlights && onExportHighlights ? (
-          <button
-            type="button"
-            className="scpdf-toolbar__btn"
-            onClick={onExportHighlights}
-            aria-label={t('export.highlightsJson')}
-            title={t('export.highlightsJson')}
-          >
-            <Icon name={'exportJson'} title={t('export.highlightsJson')} overrides={icons} />
-          </button>
-        ) : null}
+        {/*
+         * ⚠️⚠️ **导出菜单**（用户需求："加三个按钮 导出带标注的pdf 导出标注
+         * 导出带标注和高亮的pdf 可以变成下拉框展示出来 跟之前的导出高亮pdf
+         * 和导出高亮一起"）。
+         *
+         * -> 导出功能**越来越多** ✅ -> 全排成按钮 ✅ -> 工具栏挤爆 ✅
+         * -> 收进**一个**下拉 ✅ -> 工具栏只多一个按钮 ✅
+         *
+         * ### 菜单里有什么
+         *
+         * - 导出带高亮的 PDF ✅（原有的 ✅）
+         * - 导出带**标注**的 PDF ✅（新 ✅）
+         * - 导出带**标注和高亮**的 PDF ✅（新 ✅）
+         * - 导出高亮 JSON ✅（原有的 ✅）
+         * - 导出**标注** JSON ✅（新 ✅）
+         * - 导出标注为 Markdown ✅（新 ✅）
+         *
+         * ⚠️ **主按钮 = 第一个可选项** ✅
+         * -> 点主按钮 ✅ -> 直接执行 ✅ -> 不用先展开 ✅
+         * -> 点箭头 ✅ -> 展开菜单 ✅ -> 选别的 ✅
+         */}
+        <ToolbarExportMenu
+          mainLabel={exportMenuItems[0]?.label ?? t('export.menu')}
+          mainIcon={exportMenuItems[0]?.icon ?? 'exportAnnotated'}
+          onMainClick={() => exportMenuItems[0]?.onClick()}
+          menuLabel={t('export.menu')}
+          icons={icons as never}
+          items={exportMenuItems}
+        />
 
         {/*
          * ⚠️ **导入高亮**（用户反馈："导入高亮的icon重新设计一个

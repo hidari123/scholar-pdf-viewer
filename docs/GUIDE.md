@@ -582,6 +582,100 @@ downloadFile(bytes, 'paper-annotated.pdf');
 
 > ⚠️ **`pageSizesPt` 必须传** —— 归一化坐标 → PDF 点坐标要按页尺寸换算。
 
+---
+
+## 15.1 导出批注（标注）
+
+批注（便签）能导出成**三种格式**。
+
+### 15.1.1 带标注的 PDF
+
+批注写成 PDF 标准的 **`/Subtype /Text`** —— Acrobat / WPS / Chrome 打开
+就是**黄色便签图标**，点开能看到内容。
+
+```tsx
+const bytes = await exportHighlightedPdf({
+  pdfBytes,
+  highlights, // 传 [] 就是"只有标注"
+  annotations: stickyNotes, // 批注数组
+  pageSizesPt: viewerRef.current?.getPageSizesPt(),
+  noteAuthor: '张三', // 可选
+});
+downloadFile(bytes, 'paper-notes.pdf');
+```
+
+> ⚠️ **`highlights` 和 `annotations` 可以任意组合** —— 想要哪种就传哪种
+>
+> ⚠️ **批注的位置靠 `highlightId` 关联高亮** —— 高亮被删了，批注就没有位置了
+
+### 15.1.2 标注（JSON）
+
+高亮和批注**导到一个文件**里：
+
+```tsx
+import { exportHighlights, stringifyHighlightDoc } from '@scholar-space/pdf-viewer';
+
+const doc = exportHighlights(documentId, highlights, stickyNotes);
+downloadFile(stringifyHighlightDoc(doc), 'paper.json', 'application/json');
+```
+
+> ⚠️ **`annotations` 是可选的第三个参数** —— 不传的话 JSON 和以前一模一样
+
+### 15.1.3 标注（Markdown）
+
+纯文本，贴到笔记软件（Obsidian / Notion）里：
+
+```tsx
+import { exportMarkdown, downloadFile } from '@scholar-space/pdf-viewer';
+
+const md = exportMarkdown({
+  title: '我的论文',
+  highlights,
+  annotations: stickyNotes,
+});
+downloadFile(md, 'paper.md', 'text/markdown');
+```
+
+输出长这样：
+
+```markdown
+# 我的论文
+
+## 第 1 页
+
+> 选中的原文
+
+**批注**：
+
+这是**中文**批注
+```
+
+---
+
+## 15.2 工具栏的「导出」下拉
+
+导出功能越来越多，全排成按钮会把工具栏挤爆。现在工具栏上只有**一个**
+「导出」**分割按钮**：
+
+- **主按钮**（左边）= 菜单里的**第一项** —— 点一下直接执行
+- **箭头**（右边）= 展开菜单 —— 选别的导出方式
+
+```tsx
+<PdfViewer
+  file={url}
+  onExportAnnotatedPdf={handleExportAnnotatedPdf} // 导出带高亮的 PDF
+  onExportHighlights={handleExportHighlights} // 导出高亮
+  onExportNotesPdf={handleExportNotesPdf} // 导出带标注的 PDF
+  onExportAnnotations={handleExportAnnotations} // 导出标注
+  onExportAnnotatedPdfWithNotes={handleExportAnnotatedPdfWithNotes} // 导出带标注和高亮的 PDF
+  onExportAnnotationsMarkdown={handleExportAnnotationsMarkdown} // 导出标注（Markdown）
+/>;
+```
+
+> ⚠️ **只有接了回调的项才出现在菜单里** —— 没接的直接不渲染
+>
+> ⚠️ **一项都没接** → 整个「导出」按钮不渲染
+
 ### 高亮的导入 / 导出
 
 ```tsx

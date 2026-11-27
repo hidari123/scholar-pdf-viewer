@@ -21,6 +21,7 @@
 
 import type { HighlightLike, PdfAnnot } from '../highlight/annotations';
 import { highlightsToPdfAnnots } from '../highlight/annotations';
+import { annotationsToPdfTextAnnots } from './export-annotation';
 
 /** PDF 点坐标 bbox：[x1, y1, x2, y2]（原点在左下、y 向上） */
 export type { PdfBbox } from '../highlight/annotations';
@@ -188,7 +189,50 @@ export interface ExportHighlightedPdfOptions {
    * -> 宿主如果**确实要**批注文字（比如给 Acrobat/WPS 看）-> 打开
    */
   includeAnnotationText?: boolean;
+  /**
+   * **批注（便签）列表** ✅
+   *
+   * -> 会写成 PDF 的 `/Subtype /Text` 批注 ✅
+   *    -> Acrobat / WPS / Chrome 打开 ✅ -> 看到**黄色便签图标** ✅
+   *    -> 点开 ✅ -> 看到批注内容 ✅
+   *
+   * ⚠️ **和 `includeAnnotationText` 是两回事** ✅
+   * -> `includeAnnotationText` = **高亮的** `/Contents` ✅（默认**不写** ✅ -> 避免 Chrome hover 出黄框 ✅）
+   * -> `annotations` = **批注本身** ✅ -> **内容一定要写** ✅（那才是批注的意义 ✅）
+   */
+  annotations?: readonly ExportAnnotationLike[];
+  /**
+   * **用来给批注定位的高亮**（**不写进 PDF** ✅）。
+   *
+   * ⚠️ **为什么需要这个** ✅
+   *
+   * -> 批注**自己不带完整位置** ✅ -> 位置靠 `highlightId` 关联高亮 ✅
+   * -> 「导出带标注的 PDF」✅ -> **不写高亮** ✅ -> 但**还要能定位** ✅
+   *    -> 所以传一份高亮**只用来查位置** ✅
+   * -> 不传 ✅ -> 批注只能靠**自己的** `position` ✅
+   */
+  highlightPositions?: readonly ExportHighlightLike[];
+  /**
+   * **批注的作者名**（写进 PDF 的 `/T` ✅）。
+   *
+   * -> 不传 ✅ -> 不写 `/T` ✅（阅读器会显示"作者"为空 ✅）
+   */
+  noteAuthor?: string;
 }
+
+/** 批注的最小形状（导出用 ✅） */
+export type ExportAnnotationLike = {
+  id: string;
+  /** 关联的高亮 id ✅ */
+  highlightId: string;
+  /** 富文本 HTML ✅ */
+  content: string;
+  /** 锚定的原文（可选 ✅） */
+  text?: string;
+  /** 便签图标的位置（归一化 ✅） */
+  position?: { x: number; y: number };
+  createdAt?: number;
+};
 
 /**
  * 导出**带高亮的 PDF**。
@@ -214,9 +258,12 @@ export async function exportHighlightedPdf(
   const {
     pdfBytes,
     highlights,
+    annotations = [],
+    highlightPositions,
     pageSizesPt,
     opacity = 0.4,
     includeAnnotationText = false,
+    noteAuthor,
   } = options;
 
   /*
@@ -249,8 +296,12 @@ export async function exportHighlightedPdf(
 
   const bytes = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
 
-  // 没有高亮 → 原样返回（不用白跑一趟 pdf-lib）
-  if (annots.length === 0) {
+  /*
+   * ⚠️ **没有高亮【也没有批注】→ 原样返回** ✅
+   * -> 不用白跑一趟 pdf-lib ✅
+   * -> ⚠️ **只看高亮不够** ✅ -> 宿主可能**只导批注** ✅ -> 那也得写进去 ✅
+   */
+  if (annots.length === 0 && annotations.length === 0) {
     return bytes;
   }
 
@@ -270,6 +321,24 @@ export async function exportHighlightedPdf(
     list.push(annot);
     byPage.set(annot.pageNumber, list);
   }
+
+  /*
+   * ⚠️⚠️ **pdf-lib 的 `PDFArray.push()` 只接受一个参数**（实测踩到的坑）。
+   *
+   * ```js
+   * PDFArray.prototype.push = function (object) { ... }   // ← 只有 1 个形参
+   * ```
+   *
+   * → `push(a, b, c, d)` **只 push 了第一个** → 数组里只有 1 个元素
+   * → 读回来是 `[ 10 ]` → `asRectangle()` 直接报错。
+   *
+   * → 必须**一个一个 push**。
+   */
+  const pushNumbers = (array: PdfArrayLike, values: number[]) => {
+    for (const value of values) {
+      array.push(pdfLib.PDFNumber.of(value));
+    }
+  };
 
   for (const [pageNumber, pageAnnots] of byPage) {
     const page = pages[pageNumber - 1];
@@ -352,12 +421,6 @@ export async function exportHighlightedPdf(
      *
      * → 必须**一个一个 push**。
      */
-    const pushNumbers = (array: PdfArrayLike, values: number[]) => {
-      for (const value of values) {
-        array.push(pdfLib.PDFNumber.of(value));
-      }
-    };
-
     // 外框
     const rectArray = pdfLib.PDFArray.withContext(context);
     pushNumbers(rectArray, [minX, minY, maxX, maxY]);
@@ -443,6 +506,114 @@ export async function exportHighlightedPdf(
     annotsArray.push(context.register(context.obj(dict)));
 
     page.node.set(pdfLib.PDFName.of('Annots'), annotsArray);
+  }
+
+  /*
+   * ⚠️⚠️ **批注（便签）→ PDF 的 `/Subtype /Text`** ✅
+   *
+   * -> 和高亮**分开写** ✅ -> 类型不同 ✅ -> 语义不同 ✅
+   *    - `/Highlight` = 底色 ✅
+   *    - `/Text` = 便签图标 ✅（点开有文字 ✅）
+   *
+   * ⚠️ **不能把便签挂在高亮上** ✅
+   * -> `/Highlight` 没有"弹出一段文字"的语义 ✅
+   * -> 而且 Chrome 里 hover 高亮会出**黄色便签框** ❌（实测 ✅）
+   *    -> 用户反馈过 ✅
+   */
+  const noteAnnots = annotationsToPdfTextAnnots(
+    annotations as never,
+    // ⚠️ **优先用"只用来定位"的高亮 ✅** -> 没有才用要写进 PDF 的那些 ✅
+    (highlightPositions ?? highlights) as never,
+    pageSizesPt,
+  );
+
+  if (noteAnnots.length > 0) {
+    const notesByPage = new Map<number, typeof noteAnnots>();
+    for (const note of noteAnnots) {
+      const list = notesByPage.get(note.pageNumber) ?? [];
+      list.push(note);
+      notesByPage.set(note.pageNumber, list);
+    }
+
+    for (const [pageNumber, pageNotes] of notesByPage) {
+      const page = pages[pageNumber - 1];
+      if (!page) {
+        continue;
+      }
+
+      const context = doc.context;
+      const existing = page.node.getAnnots?.() ?? [];
+      const refs = existing.map((annot) => context.obj(annot));
+
+      const annotsArray = pdfLib.PDFArray.withContext(context);
+      for (const ref of refs) {
+        annotsArray.push(ref);
+      }
+
+      for (const note of pageNotes) {
+        const dict = pdfLib.PDFDict.withContext(context);
+
+        dict.set(pdfLib.PDFName.of('Type'), pdfLib.PDFName.of('Annot'));
+        /*
+         * ⚠️ **`/Text` 才是"便签"** ✅
+         * -> Acrobat / WPS / Chrome 都认 ✅
+         * -> 显示**黄色便签图标** ✅ -> 点开有内容 ✅
+         */
+        dict.set(pdfLib.PDFName.of('Subtype'), pdfLib.PDFName.of('Text'));
+
+        // 外框（图标的位置 ✅）
+        const rectArray = pdfLib.PDFArray.withContext(context);
+        pushNumbers(rectArray, note.rect);
+        dict.set(pdfLib.PDFName.of('Rect'), context.register(rectArray));
+
+        /*
+         * ⚠️⚠️ **批注文字（`/Contents`）一定要写** ✅
+         *
+         * -> 和高亮的策略**正好相反** ✅
+         *    - 高亮：**不写** ✅ -> 避免 Chrome hover 出黄框 ✅
+         *    - 批注：**要写** ✅ -> 那才是批注的意义 ✅
+         *
+         * ⚠️ **必须用 `fromText`** ✅（UTF-16BE + BOM ✅）
+         * -> `of` 会按 PDFDocEncoding 写 ✅ -> 中文全变乱码 ✅（实测踩过的坑 ✅）
+         */
+        const contents = note.text.slice(0, 4000);
+        if (contents) {
+          const hex = pdfLib.PDFHexString.fromText
+            ? pdfLib.PDFHexString.fromText(contents)
+            : pdfLib.PDFHexString.of(contents);
+          dict.set(pdfLib.PDFName.of('Contents'), hex);
+        }
+
+        /*
+         * ⚠️ **`/Name /Comment`** ✅ -> 便签图标的样子 ✅
+         * -> Acrobat 里显示**黄色便签** ✅
+         */
+        dict.set(pdfLib.PDFName.of('Name'), pdfLib.PDFName.of('Comment'));
+
+        // 图标背景色（`/C` ✅）
+        const colorArray = pdfLib.PDFArray.withContext(context);
+        pushNumbers(colorArray, note.color);
+        dict.set(pdfLib.PDFName.of('C'), context.register(colorArray));
+
+        // ⚠️ **`/F = 4`** ✅（Print ✅ -> 打印时也显示 ✅）
+        dict.set(pdfLib.PDFName.of('F'), pdfLib.PDFNumber.of(4));
+
+        // ⚠️ **默认不展开** ✅（点开才看到内容 ✅）
+        dict.set(pdfLib.PDFName.of('Open'), pdfLib.PDFNumber.of(0));
+
+        // 作者（可选 ✅）
+        if (noteAuthor) {
+          const author = pdfLib.PDFHexString.fromText
+            ? pdfLib.PDFHexString.fromText(noteAuthor)
+            : pdfLib.PDFString.of(noteAuthor);
+          dict.set(pdfLib.PDFName.of('T'), author);
+        }
+
+        annotsArray.push(context.register(context.obj(dict)));
+      }
+
+      page.node.set(pdfLib.PDFName.of('Annots'), annotsArray);
+    }
   }
 
   return doc.save();

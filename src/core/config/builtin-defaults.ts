@@ -169,6 +169,11 @@ export const BUILTIN_LOCALES: LocaleTable = {
     'richtext.clearFormat': '書式クリア',
     'richtext.undo': '元に戻す',
     'richtext.redo': 'やり直す',
+    'export.menu': 'エクスポート',
+    'export.notesPdf': '注釈付き PDF をエクスポート',
+    'export.annotationsJson': '注釈をエクスポート',
+    'export.annotatedPdfWithNotes': '注釈とハイライト付き PDF をエクスポート',
+    'export.annotationsMarkdown': '注釈をエクスポート（Markdown）',
   },
   fr: {
     'load.loading': 'Chargement du document…',
@@ -285,6 +290,11 @@ export const BUILTIN_LOCALES: LocaleTable = {
     'richtext.clearFormat': 'Effacer la mise en forme',
     'richtext.undo': 'Annuler',
     'richtext.redo': 'Rétablir',
+    'export.menu': 'Exporter',
+    'export.notesPdf': 'Exporter le PDF avec des notes',
+    'export.annotationsJson': 'Exporter les notes',
+    'export.annotatedPdfWithNotes': 'Exporter le PDF avec notes et surlignages',
+    'export.annotationsMarkdown': 'Exporter les notes (Markdown)',
   },
 };
 

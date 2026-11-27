@@ -36,24 +36,68 @@ describe('Toolbar', () => {
   it('**不传回调 -> 不渲染导出按钮**  ', () => {
     setup();
     expect(screen.queryByLabelText('下载 PDF')).toBeNull();
-    expect(screen.queryByLabelText('导出带高亮的 PDF')).toBeNull();
-    expect(screen.queryByLabelText('导出高亮')).toBeNull();
+    // ⚠️ **导出按钮收进下拉了** ✅ -> 没回调 ✅ -> **整个下拉都不渲染** ✅
+    expect(screen.queryByLabelText('导出')).toBeNull();
   });
 
-  it('**传回调 -> 渲染三个按钮并可点**  ', async () => {
+  it('**传回调 -> 下载按钮可点**', async () => {
     const onDownloadPdf = vi.fn();
-    const onExportAnnotatedPdf = vi.fn();
-    const onExportHighlights = vi.fn();
-    setup({ onDownloadPdf, onExportAnnotatedPdf, onExportHighlights });
+    setup({ onDownloadPdf });
 
     await userEvent.click(screen.getByLabelText('下载 PDF'));
     expect(onDownloadPdf).toHaveBeenCalled();
+  });
 
+  /*
+   * ⚠️ **导出按钮收进下拉了**（用户需求 ✅）
+   *
+   * -> 导出功能越来越多 ✅ -> 全排成按钮 ✅ -> 工具栏挤爆 ✅
+   * -> 现在：**一个「导出」分割按钮** ✅
+   *    -> 主按钮 ✅ = 第一个可选项 ✅
+   *    -> 箭头 ✅ -> 展开菜单 ✅
+   */
+  it('**传回调 -> 渲染「导出」下拉并可点每一项**', async () => {
+    const onExportAnnotatedPdf = vi.fn();
+    const onExportHighlights = vi.fn();
+    const onExportAnnotations = vi.fn();
+    setup({
+      onExportAnnotatedPdf,
+      onExportHighlights,
+      onExportAnnotations,
+    });
+
+    // ⚠️ **主按钮 = 第一个可选项 ✅**
     await userEvent.click(screen.getByLabelText('导出带高亮的 PDF'));
     expect(onExportAnnotatedPdf).toHaveBeenCalled();
 
-    await userEvent.click(screen.getByLabelText('导出高亮'));
+    // ⚠️ **箭头 -> 展开菜单 ✅**
+    await userEvent.click(screen.getByLabelText('导出'));
+    expect(screen.getByRole('menu')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('menuitem', { name: '导出高亮' }));
     expect(onExportHighlights).toHaveBeenCalled();
+
+    // ⚠️ **点完菜单关闭 ✅**
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    await userEvent.click(screen.getByLabelText('导出'));
+    await userEvent.click(screen.getByRole('menuitem', { name: '导出标注' }));
+    expect(onExportAnnotations).toHaveBeenCalled();
+  });
+
+  it('**导出菜单里有 6 项**', async () => {
+    setup({
+      onExportAnnotatedPdf: vi.fn(),
+      onExportHighlights: vi.fn(),
+      onExportAnnotations: vi.fn(),
+      onExportAnnotationsMarkdown: vi.fn(),
+      onExportAnnotatedPdfWithNotes: vi.fn(),
+      onExportNotesPdf: vi.fn(),
+    });
+
+    await userEvent.click(screen.getByLabelText('导出'));
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(6);
   });
 
   /*
@@ -68,14 +112,29 @@ describe('Toolbar', () => {
     expect(screen.queryByLabelText('下载 PDF')).toBeNull();
   });
 
-  it('**showExportAnnotatedPdf: false -> 隐藏导出 PDF 按钮**', () => {
-    setup({ onExportAnnotatedPdf: vi.fn(), toolbar: { showExportAnnotatedPdf: false } });
-    expect(screen.queryByLabelText('导出带高亮的 PDF')).toBeNull();
+  it('**showExportAnnotatedPdf: false -> 隐藏导出 PDF 按钮**', async () => {
+    setup({
+      onExportAnnotatedPdf: vi.fn(),
+      onExportHighlights: vi.fn(),
+      toolbar: { showExportAnnotatedPdf: false },
+    });
+    // ⚠️ **在菜单里 ✅** -> 要展开才能看到 ✅
+    await userEvent.click(screen.getByLabelText('导出'));
+    expect(screen.queryByRole('menuitem', { name: '导出带高亮的 PDF' })).toBeNull();
+    // ⚠️ **别的还在 ✅**
+    expect(screen.queryByRole('menuitem', { name: '导出高亮' })).toBeTruthy();
   });
 
-  it('**showExportHighlights: false -> 隐藏导出高亮按钮**', () => {
-    setup({ onExportHighlights: vi.fn(), toolbar: { showExportHighlights: false } });
-    expect(screen.queryByLabelText('导出高亮')).toBeNull();
+  it('**showExportHighlights: false -> 隐藏导出高亮按钮**', async () => {
+    setup({
+      onExportHighlights: vi.fn(),
+      onExportAnnotatedPdf: vi.fn(),
+      toolbar: { showExportHighlights: false },
+    });
+    await userEvent.click(screen.getByLabelText('导出'));
+    expect(screen.queryByRole('menuitem', { name: '导出高亮' })).toBeNull();
+    // ⚠️ **别的还在 ✅**
+    expect(screen.queryByRole('menuitem', { name: '导出带高亮的 PDF' })).toBeTruthy();
   });
 
   it('**showPrint: false -> 隐藏打印按钮**（哪怕回调在 ✅）', () => {

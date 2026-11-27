@@ -87,7 +87,17 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
 {
   const out = await page.evaluate(() => {
     const split = document.querySelector('.scpdf-toolbar__split');
-    const arrow = document.querySelector('.scpdf-toolbar__btn--split-arrow');
+    /*
+     * ⚠️ **箭头不唯一了** ✅
+     *
+     * -> 工具栏现在有**两个**分割按钮 ✅
+     *    - 「导出」下拉 ✅ -> `aria-label="导出"` ✅
+     *    - 「高亮色板」✅ -> `aria-label="展开颜色下拉"` ✅
+     * -> 这里要的是**高亮色板**那个 ✅
+     */
+    const arrow = document.querySelector(
+      '.scpdf-toolbar__btn--split-arrow[aria-label="展开颜色下拉"]',
+    );
     const bar = document.querySelector('.scpdf-toolbar__current-color');
     return {
       hasSplit: !!split,
@@ -104,7 +114,7 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
   );
 
   // ⚠️ **点箭头 -> 展开色板** ✅
-  await page.click('.scpdf-toolbar__btn--split-arrow');
+  await page.click('.scpdf-toolbar__btn--split-arrow[aria-label="展开颜色下拉"]');
   await page.waitForTimeout(600);
   const swatches = await page.evaluate(
     () => document.querySelectorAll('.scpdf-toolbar__color-swatch').length,

@@ -102,6 +102,12 @@ export interface Messages {
   'export.annotatedPdf': string;
   /** 导出高亮 JSON*/
   'export.highlightsJson': string;
+  /** 导出菜单 */
+  'export.menu': string;
+  'export.notesPdf': string;
+  'export.annotationsJson': string;
+  'export.annotatedPdfWithNotes': string;
+  'export.annotationsMarkdown': string;
   /** 清除全部高亮 */
   'export.clearHighlights': string;
   /** 导入高亮 */
@@ -320,6 +326,11 @@ export const ZH_MESSAGES: Messages = {
   'export.downloadPdf': '下载 PDF',
   'export.annotatedPdf': '导出带高亮的 PDF',
   'export.highlightsJson': '导出高亮',
+  'export.menu': '导出',
+  'export.notesPdf': '导出带标注的 PDF',
+  'export.annotationsJson': '导出标注',
+  'export.annotatedPdfWithNotes': '导出带标注和高亮的 PDF',
+  'export.annotationsMarkdown': '导出标注（Markdown）',
   'export.clearHighlights': '清除全部高亮',
   'export.importHighlights': '导入高亮',
   'theme.picker': '主题',
@@ -445,6 +456,11 @@ export const EN_MESSAGES: Messages = {
   'export.downloadPdf': 'Download PDF',
   'export.annotatedPdf': 'Export annotated PDF',
   'export.highlightsJson': 'Export highlights',
+  'export.menu': 'Export',
+  'export.notesPdf': 'Export PDF with notes',
+  'export.annotationsJson': 'Export notes',
+  'export.annotatedPdfWithNotes': 'Export PDF with notes and highlights',
+  'export.annotationsMarkdown': 'Export notes (Markdown)',
   'export.clearHighlights': 'Clear all highlights',
   'export.importHighlights': 'Import highlights',
   'theme.picker': 'Theme',
