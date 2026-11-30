@@ -267,6 +267,35 @@ export interface PdfViewerProps {
   password?: string;
   /** 初始页 */
   initialPage?: number;
+  /**
+   * **组件实例句柄**（**普通 prop** ）。
+   *
+   * ⚠️ **为什么不用 `ref`**
+   *
+   * -> React 19 才把 `ref` 当成**普通 prop** 传
+   * -> React 18 的 `<PdfViewer ref={r} />` **不会进 props**
+   *    -> `useImperativeHandle(undefined, ...)` -> **宿主拿到 null**
+   *    -> 宿主没法调 `goToPage()`  -> 点卡片不跳转
+   *
+   * -> 这个 prop **React 18 / 19 都能用**
+   *
+   * @example
+   * ```tsx
+   * const viewerRef = useRef<PdfViewerHandle>(null);
+   * <PdfViewer file={url} viewerRef={viewerRef} />;
+   * viewerRef.current?.goToPage(3);
+   * ```
+   */
+  viewerRef?: React.Ref<PdfViewerHandle>;
+  /**
+   * **组件实例准备好了**（回调形式 ）。
+   *
+   * -> 和 `viewerRef` 二选一  —— 两个都提供
+   * -> 适合**不想管 ref** 的宿主
+   *
+   * @param handle 实例句柄
+   */
+  onReady?: (handle: PdfViewerHandle) => void;
   /** 初始缩放（'width' = 适配宽度） */
   initialScale?: 'width' | number;
   /** 工具栏配置 */
@@ -891,6 +920,14 @@ export interface PdfViewerProps {
 export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHandle> }) {
   const {
     ref,
+    /*
+     * ⚠️ **`viewerRef` 和 `ref` 都支持**
+     *
+     * -> `ref` 是 React 19 的普通 prop  -> React 18 **拿不到**
+     * -> `viewerRef` 是**真的普通 prop**  -> 两个版本都能用
+     */
+    viewerRef,
+    onReady,
     file,
     documentId,
     /**
@@ -1975,14 +2012,34 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     if (numPages <= 0 || pageTops.length <= 1) {
       return;
     }
-    // 同一份文档只跳一次
-    const key = documentId ?? 'default';
+    /*
+     * ⚠️⚠️ **key 要带上页码**（实测踩到的坑）。
+     *
+     * ### 问题
+     *
+     * -> 之前 key 只有文档 id  -> **宿主改了 `initialPage` 也跳不了**
+     *    -> 打开论文时 `initialPage=1`  -> 被打上"这份文档跳过了"的标记
+     *    -> 之后点引用卡片 `initialPage` 从 1 变 3  -> key 没变  -> 直接 return
+     *    -> **宿主传的页码被静默丢掉**
+     *    -> 用户反馈："点卡片不跳转"
+     *
+     * ### 现在
+     *
+     * -> key = `文档:页码`  -> 宿主改了页码  -> key 变了  -> **能跳**
+     * -> 用户自己翻页  -> `initialPage` 没变  -> key 不变  -> **不重复跳**
+     */
+    const key = `${documentId ?? 'default'}:${initialPage}`;
     if (initialPageAppliedRef.current === key) {
       return;
     }
     if (initialPage <= 1) {
-      // 第 1 页不用跳（但要记住 -> 换文档时也别再跳）
-      initialPageAppliedRef.current = key;
+      /*
+       * ⚠️ **第 1 页不打标记**
+       *
+       * -> 打了标记  -> 之后宿主改成第 3 页  -> key 变了但被"跳过了"
+       *    -> 之前就是这个标记把宿主的页码吞掉的
+       * -> 不打标记  -> 之后改成第 3 页  -> **能跳**
+       */
       return;
     }
     initialPageAppliedRef.current = key;
@@ -3327,8 +3384,12 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    *
    * → 宿主做完"消费选区"的操作后调 `ref.current.clearSelection()` 即可。
    */
-  useImperativeHandle(
-    ref,
+  /*
+   * **命令式句柄**（`viewerRef` / `ref` / `onReady` 都用它 ）。
+   *
+   * -> 抽成 `useMemo`  -> 三处**共用一份**  -> 不会改一处漏一处
+   */
+  const handle = useMemo<PdfViewerHandle>(
     () => ({
       clearSelection: () => {
         textSelection.clearNativeSelection();
@@ -3418,6 +3479,25 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       printDocument,
     ],
   );
+
+  useImperativeHandle(ref ?? viewerRef, () => handle, [handle]);
+
+  /*
+   * **把句柄交给宿主**（`onReady` 回调形式 ）。
+   *
+   * -> 宿主不想管 ref  -> 传个回调  -> 包把句柄给它
+   * -> 和 `viewerRef` **二选一**  -> 两个都提供也行
+   *
+   * ⚠️ **回调要能拿到最新的**
+   * -> 宿主的 `onReady` 可能是 inline 函数  -> 每次渲染都是新的
+   * -> 用 ref 存  -> effect 里读到的**永远是最新的**
+   */
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+
+  useEffect(() => {
+    onReadyRef.current?.(handle);
+  }, [handle]);
 
   // 7) 键盘快捷键
   useEffect(() => {

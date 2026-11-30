@@ -46,16 +46,18 @@
 
 ### 2.1 文档与加载
 
-| prop           | 类型                                          | 默认        | 说明                             |
-| -------------- | --------------------------------------------- | ----------- | -------------------------------- |
-| `file`         | `string \| ArrayBuffer \| Uint8Array \| Blob` | —           | **必填**。文档来源               |
-| `documentId`   | `string`                                      | `'default'` | 宿主业务 id。**换文档必须换** ⚠️ |
-| `cache`        | `DocumentCache`                               | 内存缓存    | 字节缓存（可换 IndexedDB）       |
-| `loadOptions`  | `LoadOptions`                                 | —           | 请求头 / 超时 / 自定义 `fetch`   |
-| `password`     | `string`                                      | —           | 加密文档的密码                   |
-| `initialPage`  | `number`                                      | `1`         | 初始页                           |
-| `initialScale` | `number`                                      | `1`         | 初始缩放                         |
-| `documentUrl`  | `string`                                      | —           | **打印"原 PDF"模式**用的原始地址 |
+| prop           | 类型                                          | 默认        | 说明                                  |
+| -------------- | --------------------------------------------- | ----------- | ------------------------------------- |
+| `file`         | `string \| ArrayBuffer \| Uint8Array \| Blob` | —           | **必填**。文档来源                    |
+| `documentId`   | `string`                                      | `'default'` | 宿主业务 id。**换文档必须换** ⚠️      |
+| `cache`        | `DocumentCache`                               | 内存缓存    | 字节缓存（可换 IndexedDB）            |
+| `loadOptions`  | `LoadOptions`                                 | —           | 请求头 / 超时 / 自定义 `fetch`        |
+| `password`     | `string`                                      | —           | 加密文档的密码                        |
+| `initialPage`  | `number`                                      | `1`         | 初始页（**宿主改这个值会跳页** ）     |
+| `viewerRef`    | `React.Ref<PdfViewerHandle>`                  | —           | 命令式句柄（**React 18/19 都能用** ） |
+| `onReady`      | `(handle: PdfViewerHandle) => void`           | —           | 句柄就绪回调（`viewerRef` 的替代 ）   |
+| `initialScale` | `number`                                      | `1`         | 初始缩放                              |
+| `documentUrl`  | `string`                                      | —           | **打印"原 PDF"模式**用的原始地址      |
 
 ### 2.2 数据（受控）
 
@@ -356,7 +358,7 @@ import { ConfirmDialog } from '@scholar-space/pdf-viewer/dialog';
 
 ```tsx
 const viewerRef = useRef<PdfViewerHandle>(null);
-<PdfViewer ref={viewerRef} file={url} />;
+<PdfViewer viewerRef={viewerRef} file={url} />;
 ```
 
 | 方法              | 签名                                        | 说明                 |

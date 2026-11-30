@@ -346,9 +346,9 @@ execRichTextCommand('removeFormat');
 
 ### ⚠️ 自定义工具栏时，色板从 prop 取
 
--> 宿主传 `annotationToolbar` 的话 ✅ 每一项**不会自带色板** ✅
--> 面板的色板从 `palette` / `textPalette` **prop** 取 ✅
--> **不传这两个 prop 的话，面板是空的** ✅
+-> 宿主传 `annotationToolbar` 的话 每一项**不会自带色板**
+-> 面板的色板从 `palette` / `textPalette` **prop** 取
+-> **不传这两个 prop 的话，面板是空的**
 
 ### ⚠️ 图标要能区分开
 

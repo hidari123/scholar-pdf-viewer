@@ -370,8 +370,8 @@ export default function App() {
   /**
    * **批注编辑器的两个色板**。
    *
-   * -> `ANNOTATION_PALETTE` = 高亮底色（浅色 ✅）
-   * -> `ANNOTATION_TEXT_PALETTE` = 文字颜色（深色 ✅）
+   * -> `ANNOTATION_PALETTE` = 高亮底色（浅色 ）
+   * -> `ANNOTATION_TEXT_PALETTE` = 文字颜色（深色 ）
    */
   const ANNOTATION_PALETTE = BUILTIN_ANNOTATION_PALETTE;
   const ANNOTATION_TEXT_PALETTE = BUILTIN_ANNOTATION_TEXT_PALETTE;
@@ -1346,7 +1346,7 @@ export default function App() {
 
       <div style={{ flex: 1, minHeight: 0 }}>
         <PdfViewer
-          ref={viewerRef}
+          viewerRef={viewerRef}
           locale={locale}
           locales={HOST_LOCALES}
           file={sampleUrl ?? null}

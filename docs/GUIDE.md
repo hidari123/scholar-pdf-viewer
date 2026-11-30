@@ -98,7 +98,7 @@ export function Reader({ url }: { url: string }) {
   return (
     <div style={{ height: '100vh' }}>
       <PdfViewer
-        ref={viewerRef}
+        viewerRef={viewerRef}
         file={url}
         documentId="paper-2024-05"
         highlights={highlights}
@@ -460,6 +460,34 @@ import { buildLocaleTable } from '@scholar-space/pdf-viewer';
 | `removeFormat` | 清除格式（**A + 斜杠**） | —                       |
 
 > ⚠️ `clearFormat`（清格式）和 `eraser`（清除全部高亮）是**两个不同的图标** 
+
+### 跳到某一页
+
+两种方式 ，**任选一个** ：
+
+```tsx
+// ① 改 `initialPage`  -> 包会跳
+const [page, setPage] = useState(1);
+<PdfViewer file={url} initialPage={page} />;
+setPage(3); // -> 跳到第 3 页
+
+// ② 拿句柄直接跳
+const viewerRef = useRef<PdfViewerHandle>(null);
+<PdfViewer file={url} viewerRef={viewerRef} />;
+viewerRef.current?.goToPage(3);
+```
+
+> ⚠️ **用 `viewerRef` 而不是 `ref`**
+>
+> -> React 19  才把 `ref` 当**普通 prop** 传
+> -> React 18  的 `<PdfViewer ref={r} />` **拿不到**  -> 宿主拿到 `null`
+> -> `viewerRef`  是**真的普通 prop**  -> **两个版本都能用**
+>
+> 不想管 ref  的话  还有回调形式 ：
+>
+> ```tsx
+> <PdfViewer file={url} onReady={(handle) => { viewerRef.current = handle; }} />;
+> ```
 
 ### 换掉色板
 
