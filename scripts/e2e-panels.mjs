@@ -111,11 +111,38 @@ try {
     check('目录项解析出了目标页', enabledOutline > 0, `${enabledOutline} 条可跳转`);
 
     if (enabledOutline > 0) {
-      const firstEnabled = page.locator('.scpdf-outline__item:not([disabled])').first();
-      await firstEnabled.click();
-      await page.waitForTimeout(1500);
-      const outlinePager = await page.locator('.scpdf-toolbar__page-input').inputValue();
-      check('点目录项跳转成功', outlinePager !== '1', `页码 = ${outlinePager}`);
+      /*
+       * ⚠️ **断言要用滚动位置，不能用页码**（实测踩到的坑）
+       *
+       * ### 为什么不能用页码
+       *
+       * -> 目录跳转走 `scrollToPage` ✅ -> 相邻几页是**平滑滚动** ✅
+       * -> 平滑滚动**要时间** ✅ -> 断言时可能还没滚完 ✅
+       *    -> 页码还是**旧的那个** ✅ -> **误判成没跳转** ✅
+       *
+       * ### 也不能点第一项
+       *
+       * -> 第一项是**文档标题**，就在**第 1 页** ✅
+       * -> 跳过去页码还是 1 ✅ -> 断言"页码 != 1"**必然失败** ✅
+       * -> 这个断言从 `72eb1b6` 加这三个面板时就是这样写的 ✅
+       *    -> **CI 从那时起就一直是红的** ✅
+       */
+      /*
+       * -> 点**最后一项** ✅ -> 它一定在后面的页 ✅
+       * -> 点第一项不行 ✅ -> 那是文档标题 ✅ -> 就在第 1 页 ✅
+       */
+      const targetIndex = enabledOutline - 1;
+      const target = page.locator('.scpdf-outline__item:not([disabled])').nth(targetIndex);
+      const beforePage = await page.locator('.scpdf-toolbar__page-input').inputValue();
+      await target.click();
+      // ⚠️ **等平滑滚动结束**（相邻几页是 smooth ✅）
+      await page.waitForTimeout(3500);
+      const afterPage = await page.locator('.scpdf-toolbar__page-input').inputValue();
+      check(
+        '点目录项跳转成功',
+        Number(afterPage) !== Number(beforePage),
+        `页码 ${beforePage} -> ${afterPage}`,
+      );
     }
   }
 
