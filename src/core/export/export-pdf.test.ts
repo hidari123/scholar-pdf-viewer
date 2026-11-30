@@ -287,11 +287,11 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
  *
  * ## 原因
  *
- * -> pdf-lib **没有** `getAnnots` 方法 ✅ -> `?? []` 兜底 ✅ -> **永远读到空数组** ✅
- * -> 写批注时**重建**了一个 `/Annots` 数组 ✅ -> 里面**只有便签** ✅
- * -> **高亮被冲掉** ✅
+ * -> pdf-lib **没有** `getAnnots` 方法 -> `?? []` 兜底 -> **永远读到空数组**
+ * -> 写批注时**重建**了一个 `/Annots` 数组 -> 里面**只有便签**
+ * -> **高亮被冲掉**
  *
- * -> 修法：用 pdf-lib 自己的 `page.node.Annots()` ✅ -> 能跟着引用找到原数组 ✅
+ * -> 修法：用 pdf-lib 自己的 `page.node.Annots()` -> 能跟着引用找到原数组
  */
 describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
   let pdfLib: typeof import('pdf-lib') | null = null;
@@ -350,7 +350,7 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
       return sub?.toString?.() ?? '?';
     });
 
-    // ⚠️ **高亮和便签都要在** ✅
+    // ⚠️ **高亮和便签都要在**
     expect(subtypes.filter((s) => s === '/Highlight')).toHaveLength(1);
     expect(subtypes.filter((s) => s === '/Text')).toHaveLength(1);
   });
@@ -363,15 +363,15 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
    *
    * ## 原因
    *
-   * -> PDF 的 `/Text` 批注 ✅ -> 只是**图标** ✅
-   * -> **hover 出来的文字** ✅ -> 来自 **`/Popup`** ✅（不是 `/Contents` ✅）
-   * -> pdf.js 的 `hasPopupElement` ✅ -> 看 `data.popupRef` ✅
-   *    -> 没有 `/Popup` ✅ -> **不显示 tooltip** ✅
+   * -> PDF 的 `/Text` 批注 -> 只是**图标**
+   * -> **hover 出来的文字** -> 来自 **`/Popup`** （不是 `/Contents` ）
+   * -> pdf.js 的 `hasPopupElement` -> 看 `data.popupRef`
+   *    -> 没有 `/Popup` -> **不显示 tooltip**
    *
-   * ## `/Popup` 自己也要有 `/Parent` ✅
+   * ## `/Popup` 自己也要有 `/Parent`
    *
-   * -> pdf.js 的 `PopupAnnotation` ✅ -> 读**父对象的 `/Contents`** ✅
-   * -> 所以内容**要写两遍** ✅
+   * -> pdf.js 的 `PopupAnnotation` -> 读**父对象的 `/Contents`**
+   * -> 所以内容**要写两遍**
    */
   it('**便签带 /Popup**（hover 能出内容）', async () => {
     const doc = await pdfLib.PDFDocument.create();
@@ -416,25 +416,25 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
     const noteDict = textAnnots[0];
 
     /*
-     * ⚠️⚠️ **`/AP`（外观流）要在** ✅
+     * ⚠️⚠️ **`/AP`（外观流）要在**
      *
-     * -> 没有 `/AP` ✅ -> 阅读器自己画图标 ✅ -> 长得不一样 ✅
-     *    -> 有的画不出来 ✅ -> **hover 光标是文字光标** ✅（用户反馈 ✅）
+     * -> 没有 `/AP` -> 阅读器自己画图标 -> 长得不一样
+     *    -> 有的画不出来 -> **hover 光标是文字光标** （用户反馈 ）
      */
     expect(noteDict?.get?.(pdfLib.PDFName.of('AP'))).toBeTruthy();
 
     /*
-     * ⚠️⚠️ **`/Popup` 的 Rect y 必须从小到大** ✅
+     * ⚠️⚠️ **`/Popup` 的 Rect y 必须从小到大**
      *
-     * -> 之前写的是 `y1 - 80` ✅ -> **y1 比 y2 大** ✅
-     * -> 阅读器算不出弹窗位置 ✅ -> tooltip **不出现** ✅（用户反馈 ✅）
+     * -> 之前写的是 `y1 - 80` -> **y1 比 y2 大**
+     * -> 阅读器算不出弹窗位置 -> tooltip **不出现** （用户反馈 ）
      */
     const popupRefEarly = noteDict?.get?.(pdfLib.PDFName.of('Popup'));
     const popupDictEarly = reloaded.context.lookup(
       popupRefEarly as Parameters<typeof reloaded.context.lookup>[0],
     ) as { get?: (k: unknown) => unknown };
     /*
-     * ⚠️ **`/Rect` 是引用 ✅** -> 要 `context.lookup` ✅ 才是数组 ✅
+     * ⚠️ **`/Rect` 是引用 ** -> 要 `context.lookup` 才是数组
      */
     const popupRectRef = popupDictEarly.get?.(pdfLib.PDFName.of('Rect'));
     const popupRect = reloaded.context.lookup(
@@ -442,16 +442,16 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
     ) as { asArray?: () => number[] } | undefined;
     const raw = popupRect?.asArray?.() ?? [];
     expect(raw).toHaveLength(4);
-    // ⚠️ **数组里是 `PDFNumber` 对象 ✅** -> 要取 `asNumber()` ✅
+    // ⚠️ **数组里是 `PDFNumber` 对象 ** -> 要取 `asNumber()`
     const values = raw.map((n) => (n as { asNumber?: () => number }).asNumber?.() ?? 0);
-    // ⚠️ **y1 必须 <= y2** ✅
+    // ⚠️ **y1 必须 <= y2**
     expect(values[1]).toBeLessThanOrEqual(values[3] ?? 0);
 
-    // ⚠️ **`/Popup` 要在** ✅
+    // ⚠️ **`/Popup` 要在**
     const popupRef = noteDict?.get?.(pdfLib.PDFName.of('Popup'));
     expect(popupRef).toBeTruthy();
 
-    // ⚠️ **`/Popup` 要有 `/Parent`** ✅（pdf.js 从父对象读内容 ✅）
+    // ⚠️ **`/Popup` 要有 `/Parent`** （pdf.js 从父对象读内容 ）
     const popup = reloaded.context.lookup(
       popupRef as Parameters<typeof reloaded.context.lookup>[0],
     ) as {
@@ -459,17 +459,17 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
     };
     expect(popup.get?.(pdfLib.PDFName.of('Parent'))).toBeTruthy();
 
-    // ⚠️ **`/Popup` 自己也要有内容** ✅
+    // ⚠️ **`/Popup` 自己也要有内容**
     const popupContents = popup.get?.(pdfLib.PDFName.of('Contents')) as
       | { asString?: () => string; decodeText?: () => string }
       | undefined;
-    // ⚠️ **是 hex 字符串 ✅**（UTF-16BE + BOM ✅）-> 要**解码** ✅
+    // ⚠️ **是 hex 字符串 **（UTF-16BE + BOM ）-> 要**解码**
     const hex = popupContents?.asString?.() ?? '';
     expect(hex).toMatch(/^[0-9A-Fa-f]+$/);
     const bytes = Buffer.from(hex, 'hex');
     expect(bytes.subarray(0, 2).toString('hex')).toBe('feff');
     const text = bytes.subarray(2).toString('utf16le');
-    // ⚠️ **UTF-16BE ✅** -> 换字节序 ✅
+    // ⚠️ **UTF-16BE ** -> 换字节序
     const beText = Buffer.from(bytes.subarray(2)).swap16().toString('utf16le');
     expect(beText).toContain('便签内容');
     expect(text.length).toBeGreaterThan(0);

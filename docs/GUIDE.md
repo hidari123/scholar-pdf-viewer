@@ -152,7 +152,7 @@ export function Reader({ url }: { url: string }) {
 <PdfViewer file={urlA} documentId="local" />
 <PdfViewer file={urlB} documentId="local" />
 
-// ✅ 每份文档独立的 id
+// 每份文档独立的 id
 <PdfViewer file={urlA} documentId="paper-a" />
 <PdfViewer file={urlB} documentId="paper-b" />
 ```
@@ -177,7 +177,7 @@ PDF 里**没有内嵌**的字体，pdf.js 要去 `standardFontDataUrl` 指的目
 不配的话 → 请求不到 → 那些字体 fallback 到系统字体 → **字宽度不对** → canvas 上
 按字宽度排的文字**位置全错** → 页面上的字**挤成一团**（看着像乱码）。
 
-**包已经内置**（`dist/standard_fonts/`）✅ —— 宿主不用管。
+**包已经内置**（`dist/standard_fonts/`）—— 宿主不用管。
 
 **要覆盖**（比如自己的字体子集）：
 
@@ -218,7 +218,7 @@ import { resolvePdfJsResourcePaths } from '@scholar-space/pdf-viewer';
 // ❌ 不是 prop ❌
 <PdfViewer file={url} defaultHighlightColor="green" />
 
-// ✅ 在 config 里 ✅
+// 在 config 里 
 <PdfViewer file={url} config={{ defaultHighlightColor: 'green' }} />
 ```
 
@@ -234,7 +234,7 @@ import { resolvePdfJsResourcePaths } from '@scholar-space/pdf-viewer';
 }
 ```
 
-**为什么**：换缩放、换窗口大小、换设备 → 像素坐标全变了 → 归一化坐标不变 ✅
+**为什么**：换缩放、换窗口大小、换设备 → 像素坐标全变了 → 归一化坐标不变
 
 ### ⚠️ `onHighlight` 和 `onHighlightCreate` 别都调
 
@@ -250,8 +250,8 @@ import { resolvePdfJsResourcePaths } from '@scholar-space/pdf-viewer';
 
 包内置的工具栏「🖍 高亮」按钮：
 
-- **有选区** → 调 `onToolbarHighlight(color)` ✅
-- **没有选区** → **弹 toast 提示**「请先选中文字」，**不调**回调 ✅
+- **有选区** → 调 `onToolbarHighlight(color)`
+- **没有选区** → **弹 toast 提示**「请先选中文字」，**不调**回调
 
 （这个判断在**包内部**做的 —— 选区是包的状态，只有包知道有没有选中。）
 
@@ -291,10 +291,10 @@ import { resolvePdfJsResourcePaths } from '@scholar-space/pdf-viewer';
 
 ### 6.1 清除全部高亮会先问一句
 
-点工具栏的「清除全部高亮」→ **弹确认框** ✅ → 点「清除」才真的清 ✅。
+点工具栏的「清除全部高亮」→ **弹确认框** → 点「清除」才真的清 。
 
-- 不用浏览器的 `window.confirm` ✅（那个**没法定制** ✅）
-- 文案走 i18n ✅ · 确定按钮**红色** ✅ · **Esc** 也能关 ✅
+- 不用浏览器的 `window.confirm` （那个**没法定制** ）
+- 文案走 i18n · 确定按钮**红色** · **Esc** 也能关
 
 ---
 
@@ -340,8 +340,8 @@ import { resolvePdfJsResourcePaths } from '@scholar-space/pdf-viewer';
 />;
 ```
 
-> ⚠️ `leftSlot` / `rightSlot` 在 **`toolbar` 对象里** ✅
-> （`slots` 对象里是 `toolbar` / `panel` / `pageOverlay` ✅）
+> ⚠️ `leftSlot` / `rightSlot` 在 **`toolbar` 对象里** 
+> （`slots` 对象里是 `toolbar` / `panel` / `pageOverlay` ）
 
 ### 8.2 整个替换（`slots.toolbar`）
 
@@ -459,7 +459,7 @@ import { buildLocaleTable } from '@scholar-space/pdf-viewer';
 | `textHighlight` | 给文字加背景高亮         |
 | `clearFormat`   | 清除格式（**A + 斜杠**） |
 
-> ⚠️ `clearFormat`（清格式）和 `eraser`（清除全部高亮）是**两个不同的图标** ✅
+> ⚠️ `clearFormat`（清格式）和 `eraser`（清除全部高亮）是**两个不同的图标** 
 
 ### 换掉色板
 
@@ -503,9 +503,9 @@ appearance={{
 }
 ```
 
-> ⚠️ **变量挂在 `.scpdf-root` 上** ✅ —— **不是** `:root` ✅
-> → 宿主的 `<html>` 上**一个包的变量都没有** ✅ → **零全局污染** ✅
-> → 想覆盖 ✅ → **在 `.scpdf-root` 上重定义** ✅
+> ⚠️ **变量挂在 `.scpdf-root` 上** —— **不是** `:root` 
+> → 宿主的 `<html>` 上**一个包的变量都没有** → **零全局污染** 
+> → 想覆盖 → **在 `.scpdf-root` 上重定义** 
 
 ---
 
@@ -684,7 +684,7 @@ import { exportHighlights, importHighlights, parseHighlightDoc } from '@scholar-
 // 导出成 JSON
 const json = exportHighlights(highlights);
 
-// 从 JSON 导入（**带校验，永不抛异常** ✅）
+// 从 JSON 导入（**带校验，永不抛异常** ）
 const doc = parseHighlightDoc(text);
 if (doc) {
   setHighlights((prev) => [...prev, ...doc.highlights]);
@@ -695,20 +695,20 @@ if (doc) {
 
 ## 15.3 宿主不接高亮回调时，包内兜底
 
-高亮数据**在宿主手里** ✅ —— 但宿主**完全不接** ✅ 时 ✅：
+高亮数据**在宿主手里** —— 但宿主**完全不接** 时 ：
 
 ```tsx
-// 什么都不传 ✅
+// 什么都不传
 <PdfViewer file={url} />;
 ```
 
-包会**自己管一份高亮** ✅：
+包会**自己管一份高亮** ：
 
-- 选字 -> 点「高亮」-> **高亮出来了** ✅
-- 点高亮块 -> **浮层照弹** ✅（改色 ✅ / 删除 ✅ / 复制 ✅ / 加批注 ✅）
-- 改色 ✅ 删除 ✅ -> **包自己改** ✅
+- 选字 -> 点「高亮」-> **高亮出来了**
+- 点高亮块 -> **浮层照弹** （改色 / 删除 / 复制 / 加批注 ）
+- 改色 删除 -> **包自己改**
 
-宿主**传了** `highlights` ✅ -> **完全用宿主的** ✅（包不碰 ✅）。
+宿主**传了** `highlights` -> **完全用宿主的** （包不碰 ）。
 
 ### 高亮浮层的按钮开关
 
@@ -719,36 +719,36 @@ if (doc) {
     features: {
       highlightComment: false, // 隐藏「加批注」
       highlightRemove: false, // 隐藏「删除」
-      // ⚠️ **不配置就是默认全加** ✅
+      // ⚠️ **不配置就是默认全加**
     },
   }}
-/>
+/>;
 ```
 
 ---
 
 ## 15.4 内部链接：包自己跳
 
-PDF 里的内部链接 ✅（目录 ✅ / 交叉引用 ✅ / 章节跳转 ✅）：
+PDF 里的内部链接 （目录 / 交叉引用 / 章节跳转 ）：
 
-| 宿主传了什么 | 谁跳 |
-| ------------ | ---- |
-| **什么都不传** | **包自己跳** ✅ |
-| 传了 `onInternalLink` ✅ 但**没调** `cancel()` | **包跳** ✅ |
-| 传了 `onInternalLink` ✅ 且**调了** `cancel()` | **不跳** ✅（宿主接管 ✅） |
+| 宿主传了什么                                | 谁跳                   |
+| ------------------------------------------- | ---------------------- |
+| **什么都不传**                              | **包自己跳**           |
+| 传了 `onInternalLink` 但**没调** `cancel()` | **包跳**               |
+| 传了 `onInternalLink` 且**调了** `cancel()` | **不跳** （宿主接管 ） |
 
 ```tsx
 <PdfViewer
   file={url}
   onInternalLink={({ targetPage, cancel }) => {
-    // ⚠️ **想自己跳** -> 调 cancel() ✅
+    // ⚠️ **想自己跳** -> 调 cancel()
     // cancel();
     console.log('跳到第', targetPage, '页');
   }}
-/>
+/>;
 ```
 
-> ⚠️ **不会跳两次** ✅ —— 跳转只有一个执行者 ✅
+> ⚠️ **不会跳两次** —— 跳转只有一个执行者 
 
 ---
 
@@ -830,7 +830,7 @@ const db = await openDB('pdf-cache', 1, {
 - **别在 `onHighlight` 里做重活** —— 每次选区变化都会调
 - **用 `documentId` 隔离缓存** —— 换文档时一定要换 id
 - **长文档用 `initialScale` 固定缩放** —— "适应宽度"每次都要重排
-- **侧栏面板是懒加载的** ✅ —— 点开才加载
+- **侧栏面板是懒加载的** —— 点开才加载
 
 ---
 
@@ -842,7 +842,7 @@ const db = await openDB('pdf-cache', 1, {
 父容器**没有高度**。包会填满父容器 → 父容器高度是 0 → 什么都看不见。
 
 ```tsx
-<div style={{ height: '100vh' }}>   {/* ✅ */}
+<div style={{ height: '100vh' }}>   {/* */}
 ```
 
 </details>
@@ -895,7 +895,7 @@ const doc = await pdfjs.getDocument({
 <details>
 <summary><b>工具栏的「高亮」按钮点了没反应</b></summary>
 
-1. 没选字 → 包会弹 toast 提示 ✅（这是**预期行为**）
+1. 没选字 → 包会弹 toast 提示 （这是**预期行为**）
 2. 传了 `onToolbarHighlight` 吗？→ 不传**按钮不渲染**
 
 </details>

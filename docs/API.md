@@ -30,7 +30,7 @@
 | 子路径 / Subpath                       | 内容 / Contents                      | 说明 / Notes                    |
 | -------------------------------------- | ------------------------------------ | ------------------------------- |
 | `@scholar-space/pdf-viewer`            | `PdfViewer` + 全部工具函数 + 类型    | 主入口 / Main entry             |
-| `@scholar-space/pdf-viewer/core`       | 框架无关的纯函数                     | 零 React ✅                     |
+| `@scholar-space/pdf-viewer/core`       | 框架无关的纯函数                     | 零 React                        |
 | `@scholar-space/pdf-viewer/icons`      | `getIconShape`                       | 内置图标集，按需加载            |
 | `@scholar-space/pdf-viewer/dialog`     | `AnnotationDialog` + `ConfirmDialog` | 写批注的富文本弹窗 + 通用确认框 |
 | `@scholar-space/pdf-viewer/editor`     | `TipTapEditor`                       | TipTap 富文本（可选 peer）      |
@@ -65,8 +65,8 @@
 | `stickyNotes`      | `AnnotationRecord[]`     | 批注（便签）数组                            |
 | `highlightPalette` | `Record<string, string>` | 高亮色板（key → CSS 颜色）。不传用内置 8 色 |
 
-> ⚠️ `defaultHighlightColor`（不选颜色时用哪个）**只在 `config` 里** ✅
-> —— 它是 `PdfViewerConfig` 的字段 ✅ -> 直接当 prop 传**不生效** ✅
+> ⚠️ `defaultHighlightColor`（不选颜色时用哪个）**只在 `config` 里** 
+> —— 它是 `PdfViewerConfig` 的字段 -> 直接当 prop 传**不生效** 
 
 ### 2.3 行为 / 事件
 
@@ -100,11 +100,11 @@
 | `onToast`                | `(toast: ToastController) => void`      | 宿主接管 toast            |
 
 > ⚠️ **工具栏「🖍 高亮」按钮在没有选区时**会弹 toast 提示
-> 「请先选中文字」，并且**不调** `onToolbarHighlight` ✅
+> 「请先选中文字」，并且**不调** `onToolbarHighlight` 
 
 ### 2.4 pdf.js 注入回调（宿主提供）
 
-**不传就用包内置的默认接线** ✅（推荐）。
+**不传就用包内置的默认接线** （推荐）。
 
 | prop                  | 类型                                            | 说明                              |
 | --------------------- | ----------------------------------------------- | --------------------------------- |
@@ -123,7 +123,7 @@
 
 ```ts
 interface PdfJsResourcePaths {
-  /** 标准字体目录（14 个标准字体的 .pfb）。**内置了** ✅ */
+  /** 标准字体目录（14 个标准字体的 .pfb）。**内置了** */
   standardFontDataUrl?: string;
   /** CMap 目录（.bcmap）。中日韩竖排 PDF 才需要 */
   cMapUrl?: string;
@@ -134,7 +134,7 @@ interface PdfJsResourcePaths {
 
 > ⚠️ **不配 `standardFontDataUrl` 的后果**：pdf.js 请求不到标准字体 →
 > 文档里**没内嵌字体**的页会**画歪**（字挤成一团，像乱码）。
-> 包**默认已经内置** ✅ → 宿主一般不用管。
+> 包**默认已经内置** → 宿主一般不用管。
 
 ### 2.5 外观 / 结构
 
@@ -195,29 +195,29 @@ interface PdfJsResourcePaths {
 
 ### 2.9.1 内部链接：包自己跳，宿主可拦截
 
-点 PDF 里的内部链接 ✅：
+点 PDF 里的内部链接 ：
 
-| 宿主传了什么 | 谁跳 |
-| ------------ | ---- |
-| **什么都不传** | **包自己跳** ✅ |
-| 传了 `onInternalLink` ✅ 但**没调** `cancel()` | **包跳** ✅（通知宿主一声 ✅） |
-| 传了 `onInternalLink` ✅ 且**调了** `cancel()` | **不跳** ✅（宿主接管 ✅） |
+| 宿主传了什么                                | 谁跳                       |
+| ------------------------------------------- | -------------------------- |
+| **什么都不传**                              | **包自己跳**               |
+| 传了 `onInternalLink` 但**没调** `cancel()` | **包跳** （通知宿主一声 ） |
+| 传了 `onInternalLink` 且**调了** `cancel()` | **不跳** （宿主接管 ）     |
 
 ```tsx
 <PdfViewer
   file={url}
   onInternalLink={({ targetPage, cancel }) => {
-    // ⚠️ **想自己跳** -> 调 cancel() ✅ 然后自己滚 ✅
+    // ⚠️ **想自己跳** -> 调 cancel() 然后自己滚
     // cancel();
     console.log('要跳到第', targetPage, '页');
   }}
-/>
+/>;
 ```
 
-> ⚠️ **跳转只有一个执行者** ✅ —— 不会跳两次 ✅
+> ⚠️ **跳转只有一个执行者** —— 不会跳两次 
 >
-> ⚠️ **命名目标**（`"section.1"` ✅）包自己也能解析 ✅
-> -> 宿主传 `resolvePageRef` ✅ -> **优先用宿主的** ✅
+> ⚠️ **命名目标**（`"section.1"` ）包自己也能解析 
+> -> 宿主传 `resolvePageRef` -> **优先用宿主的** 
 
 ### 2.10 工具栏的导入 / 导出 / 清除
 
@@ -265,21 +265,21 @@ interface PdfJsResourcePaths {
 
 ### 2.10.1 宿主不传回调时，包内兜底
 
-高亮数据**在宿主手里** ✅ —— 这是包的边界 ✅。但宿主**完全不接** ✅ 时：
+高亮数据**在宿主手里** —— 这是包的边界 。但宿主**完全不接** 时：
 
-| 宿主传了什么 | 包的行为 |
-| ------------ | -------- |
-| `highlights` | **完全用宿主的** ✅（包不碰 ✅） |
-| 不传 `highlights` | **包自己管一份** ✅ |
+| 宿主传了什么      | 包的行为                     |
+| ----------------- | ---------------------------- |
+| `highlights`      | **完全用宿主的** （包不碰 ） |
+| 不传 `highlights` | **包自己管一份**             |
 
-包内兜底时 ✅：
+包内兜底时 ：
 
-- 选区点「高亮」✅ -> **包自己创建** ✅
-- 点高亮块 ✅ -> **浮层照弹** ✅（改色 ✅ / 删除 ✅ / 复制 ✅ / 加批注 ✅）
-- 改色 ✅ / 删除 ✅ -> **包自己改** ✅
-- 宿主**中途接管** ✅ -> 包内那份**丢掉** ✅（不会重复 ✅）
+- 选区点「高亮」-> **包自己创建**
+- 点高亮块 -> **浮层照弹** （改色 / 删除 / 复制 / 加批注 ）
+- 改色 / 删除 -> **包自己改**
+- 宿主**中途接管** -> 包内那份**丢掉** （不会重复 ）
 
-> ⚠️ **每个动作优先交给宿主** ✅ —— 宿主传了回调 ✅ -> 走宿主 ✅
+> ⚠️ **每个动作优先交给宿主** —— 宿主传了回调 -> 走宿主 
 
 #### 高亮浮层的按钮开关
 
@@ -294,33 +294,33 @@ interface PdfJsResourcePaths {
       highlightRemove: false, // 隐藏「删除」
     },
   }}
-/>
+/>;
 ```
 
-| 开关 | 默认 | 说明 |
-| ---- | ---- | ---- |
-| `highlightComment` | **全开** ✅ | 加批注 |
-| `highlightColor` | **全开** ✅ | 换颜色 |
-| `highlightCopy` | **全开** ✅ | 复制 |
-| `highlightRemove` | **全开** ✅ | 删除 |
+| 开关               | 默认     | 说明   |
+| ------------------ | -------- | ------ |
+| `highlightComment` | **全开** | 加批注 |
+| `highlightColor`   | **全开** | 换颜色 |
+| `highlightCopy`    | **全开** | 复制   |
+| `highlightRemove`  | **全开** | 删除   |
 
-> ⚠️ **不配置就是默认全加** ✅
+> ⚠️ **不配置就是默认全加** 
 >
-> `false` -> **强制隐藏** ✅（哪怕宿主传了回调 ✅）
-> `true` -> **强制显示** ✅
+> `false` -> **强制隐藏** （哪怕宿主传了回调 ）
+> `true` -> **强制显示** 
 
 ### 2.11 清除全部高亮的确认框
 
-点工具栏的「清除全部高亮」→ **先弹确认框** ✅ → 用户点「清除」才真的清除 ✅。
+点工具栏的「清除全部高亮」→ **先弹确认框** → 用户点「清除」才真的清除 。
 
-- **不用 `window.confirm`** ✅ —— 那个**没法定制** ✅
+- **不用 `window.confirm`** —— 那个**没法定制**
   - 按钮文字跟随浏览器语言 ❌ → 没法走 i18n ❌
   - 样式跟随系统 ❌ → 深色模式下可能看不清 ❌
   - **没法截图** ❌ → E2E 测不了 ❌
   - 阻塞整个页面 ❌ → 渲染线程**卡住** ❌
-- 用包**自研**的 `ConfirmDialog` ✅ —— 样式可控 ✅ 文案走 i18n ✅ E2E 可测 ✅
-- **Esc** 关闭 ✅ · 点**遮罩**关闭 ✅ · 确定按钮**红色**（危险操作 ✅）
-- 只有宿主传了 `onClearHighlights` 才弹 ✅
+- 用包**自研**的 `ConfirmDialog` —— 样式可控 文案走 i18n E2E 可测
+- **Esc** 关闭 · 点**遮罩**关闭 · 确定按钮**红色**（危险操作 ）
+- 只有宿主传了 `onClearHighlights` 才弹
 
 ### 2.12 `ConfirmDialog`（宿主可复用）
 
@@ -338,17 +338,17 @@ import { ConfirmDialog } from '@scholar-space/pdf-viewer/dialog';
 />;
 ```
 
-| prop                              | 类型         | 说明                                  |
-| --------------------------------- | ------------ | ------------------------------------- |
-| `open`                            | `boolean`    | 是否打开                              |
-| `title`                           | `string`     | 标题                                  |
-| `message`                         | `string?`    | 正文                                  |
-| `confirmText`                     | `string?`    | 确定按钮文字（默认走 i18n）           |
-| `cancelText`                      | `string?`    | 取消按钮文字（默认走 i18n）           |
-| `danger`                          | `boolean?`   | 确定按钮**红色**（不可撤销的操作 ✅） |
-| `onConfirm`                       | `() => void` | 点确定                                |
-| `onCancel`                        | `() => void` | 点取消 / Esc / 点遮罩                 |
-| `locale` / `messages` / `locales` | —            | 走 i18n ✅                            |
+| prop                              | 类型         | 说明                                |
+| --------------------------------- | ------------ | ----------------------------------- |
+| `open`                            | `boolean`    | 是否打开                            |
+| `title`                           | `string`     | 标题                                |
+| `message`                         | `string?`    | 正文                                |
+| `confirmText`                     | `string?`    | 确定按钮文字（默认走 i18n）         |
+| `cancelText`                      | `string?`    | 取消按钮文字（默认走 i18n）         |
+| `danger`                          | `boolean?`   | 确定按钮**红色**（不可撤销的操作 ） |
+| `onConfirm`                       | `() => void` | 点确定                              |
+| `onCancel`                        | `() => void` | 点取消 / Esc / 点遮罩               |
+| `locale` / `messages` / `locales` | —            | 走 i18n                             |
 
 ---
 
@@ -395,7 +395,7 @@ config  <  单独的 prop
 
 ```tsx
 <PdfViewer file={url} config={configFromBackend} theme="light" />;
-// theme="light" 赢 ✅
+// theme="light" 赢
 ```
 
 ---
@@ -455,10 +455,10 @@ interface PdfViewerSlots {
 }
 ```
 
-> ⚠️ 替换 `slots.toolbar` → 缩放 / 翻页 / 搜索**都要自己接** ✅
+> ⚠️ 替换 `slots.toolbar` → 缩放 / 翻页 / 搜索**都要自己接** 
 
-> ⚠️ **工具栏的左右插槽在 `toolbar` 对象里** ✅（不在 `slots` 里 ✅）：
-> `toolbar.leftSlot` / `toolbar.rightSlot` ✅
+> ⚠️ **工具栏的左右插槽在 `toolbar` 对象里** （不在 `slots` 里 ）：
+> `toolbar.leftSlot` / `toolbar.rightSlot` 
 
 ### `PdfViewerAppearance`
 
@@ -484,7 +484,7 @@ interface PdfViewerAppearance {
 | `onHighlightCreate`  | 宿主自己创建了高亮（`viewerRef.createHighlight()`） | **存起来**     |
 | `onHighlightCreated` | 上面两个**之后**都会调                              | 一般**不用管** |
 
-**只接一个** → 接 `onHighlight` ✅
+**只接一个** → 接 `onHighlight`
 
 ### 6.2 选区动作上下文 `SelectionActionContext`
 
@@ -555,15 +555,15 @@ interface ToastController {
 | ------------ | --------------------------------------------- |
 | `key`        | 唯一标识。内置的见 `BUILTIN_ACTION_KEYS`      |
 | `icon`       | `IconName`                                    |
-| `label`      | 按钮文字（**走 i18n** ✅）                    |
+| `label`      | 按钮文字（**走 i18n** ）                      |
 | `group`      | `'primary' \| 'secondary'`                    |
 | `order`      | 排序（小的在前）                              |
 | `when`       | `(ctx) => boolean` —— 返回 false 就**不显示** |
 | `disabled`   | `boolean` —— `true` 就**灰掉**                |
-| `messageKey` | i18n 的 key（**比 `label` 优先** ✅）         |
+| `messageKey` | i18n 的 key（**比 `label` 优先** ）           |
 | `onSelect`   | 点击时调                                      |
 
-用 `mergeSelectionActions(内置的, 你的)` 可以**保留内置的**再追加 ✅。
+用 `mergeSelectionActions(内置的, 你的)` 可以**保留内置的**再追加 。
 
 ---
 
@@ -581,7 +581,7 @@ import { defaultRichTextToolbar, execRichTextCommand } from '@scholar-space/pdf-
 | `textHighlight` | 给文字加**背景高亮** | 粗色带   |
 | `clearFormat`   | **清除格式**         | A + 斜杠 |
 
-> ⚠️ `clearFormat`（清文字格式）和 `eraser`（**清除全部高亮**）是**两个不同的图标** ✅
+> ⚠️ `clearFormat`（清文字格式）和 `eraser`（**清除全部高亮**）是**两个不同的图标** 
 
 ### `removeFormat`（清除格式）会清什么
 
@@ -667,8 +667,8 @@ type PdfViewerTheme = (typeof THEMES)[number];
 
 ### CSS 变量（第三层：像素微调）
 
-⚠️ **变量定义在 `.scpdf-root` 上** ✅ —— **不是** `:root` ✅
-→ 宿主的 `<html>` 上**一个包的变量都没有** ✅ → **零全局污染** ✅
+⚠️ **变量定义在 `.scpdf-root` 上** —— **不是** `:root`
+→ 宿主的 `<html>` 上**一个包的变量都没有** → **零全局污染**
 
 ```css
 .scpdf-root {
@@ -680,27 +680,27 @@ type PdfViewerTheme = (typeof THEMES)[number];
 }
 ```
 
-> ⚠️ **变量名以 `--scpdf-` 开头** ✅（具体叫什么看 `viewer.css` ✅）
-> ⚠️ 宿主想覆盖 ✅ → **在 `.scpdf-root` 上重定义** ✅ → 照样生效 ✅
+> ⚠️ **变量名以 `--scpdf-` 开头** （具体叫什么看 `viewer.css` ）
+> ⚠️ 宿主想覆盖 → **在 `.scpdf-root` 上重定义** → 照样生效 
 
 ---
 
 ## 12. 错误码
 
-| code                   | 含义                         | 可重试         |
-| ---------------------- | ---------------------------- | -------------- |
-| `E_LOAD_NETWORK`       | 网络错误                     | ✅             |
-| `E_LOAD_TIMEOUT`       | 加载超时                     | ✅             |
-| `E_LOAD_HTTP`          | HTTP 错误（非 2xx）          | 视情况         |
-| `E_EMPTY`              | 文档是空的                   | ❌             |
-| `E_PDF_INVALID`        | 不是有效的 PDF               | ❌             |
-| `E_PDF_ENCRYPTED`      | 加密文档                     | ❌             |
-| `E_PDF_PASSWORD_WRONG` | 密码错误                     | ✅（换个密码） |
-| `E_RENDER_PAGE`        | 页面渲染失败                 | ✅             |
-| `E_FONT_MISSING`       | 字体缺失                     | ❌             |
-| `E_LINK_INVALID`       | 链接目标无效                 | ❌             |
-| `E_CACHE_QUOTA`        | 缓存空间不足                 | ❌             |
-| `E_CACHE_UNAVAILABLE`  | 缓存不可用（IndexedDB 挂了） | ❌             |
+| code                   | 含义                         | 可重试       |
+| ---------------------- | ---------------------------- | ------------ |
+| `E_LOAD_NETWORK`       | 网络错误                     |              |
+| `E_LOAD_TIMEOUT`       | 加载超时                     |              |
+| `E_LOAD_HTTP`          | HTTP 错误（非 2xx）          | 视情况       |
+| `E_EMPTY`              | 文档是空的                   | ❌           |
+| `E_PDF_INVALID`        | 不是有效的 PDF               | ❌           |
+| `E_PDF_ENCRYPTED`      | 加密文档                     | ❌           |
+| `E_PDF_PASSWORD_WRONG` | 密码错误                     | （换个密码） |
+| `E_RENDER_PAGE`        | 页面渲染失败                 |              |
+| `E_FONT_MISSING`       | 字体缺失                     | ❌           |
+| `E_LINK_INVALID`       | 链接目标无效                 | ❌           |
+| `E_CACHE_QUOTA`        | 缓存空间不足                 | ❌           |
+| `E_CACHE_UNAVAILABLE`  | 缓存不可用（IndexedDB 挂了） | ❌           |
 
 `isRetryable(err)` → 能不能重试。
 
@@ -710,13 +710,13 @@ type PdfViewerTheme = (typeof THEMES)[number];
 
 ### 三个坐标空间（**最重要**）
 
-| 空间       | 单位                 | 谁在用      |
-| ---------- | -------------------- | ----------- |
-| **归一化** | 0~1，相对于页面      | **存储** ✅ |
-| **页面内** | pt，相对于页左上角   | PDF 内部    |
-| **视口**   | px，相对于浏览器窗口 | 渲染        |
+| 空间       | 单位                 | 谁在用   |
+| ---------- | -------------------- | -------- |
+| **归一化** | 0~1，相对于页面      | **存储** |
+| **页面内** | pt，相对于页左上角   | PDF 内部 |
+| **视口**   | px，相对于浏览器窗口 | 渲染     |
 
-**存储一律用归一化** → 换缩放 / 换窗口 / 换设备都不影响 ✅
+**存储一律用归一化** → 换缩放 / 换窗口 / 换设备都不影响
 
 ### `HighlightRecord`
 
@@ -748,7 +748,7 @@ interface NewHighlight {
 ```ts
 interface AnnotationRecord {
   id: string;
-  /** 富文本 HTML（**包会消毒** ✅） */
+  /** 富文本 HTML（**包会消毒** ） */
   content: string;
   /** 关联的高亮 id */
   highlightId?: string;
@@ -765,7 +765,7 @@ interface AnnotationRecord {
 ```ts
 exportHighlights(documentId, highlights, annotations?): HighlightDoc   // → JSON
 importHighlights(json): HighlightDoc | null  // 从 JSON 读
-parseHighlightDoc(text): HighlightDoc | null // **带校验，永不抛异常** ✅
+parseHighlightDoc(text): HighlightDoc | null // **带校验，永不抛异常** 
 stringifyHighlightDoc(doc): string
 HIGHLIGHT_DOC_VERSION: string
 ```
@@ -896,7 +896,7 @@ ANNOTATION_GROUP_TOLERANCE: number
 ### 其他
 
 ```ts
-downloadFile(data, filename, mimeType?)   // 下载 Blob ✅
+downloadFile(data, filename, mimeType?)   // 下载 Blob 
 richTextToPlain(html): string
 sanitizeRichText(html): string
 execRichTextCommand(...)

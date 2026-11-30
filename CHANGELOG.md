@@ -13,51 +13,26 @@
 - CSS 完全隔离，不影响宿主
 
   ### 变量从 `:root` 挪到 `.scpdf-root`
-  - 之前变量定义在 `:root` ✅ -> 那是 `<html>` ✅ -> **整页生效** ✅
-  - 宿主的 `<html>` 上会多出 20 个 `--scpdf-*` ✅ -> **污染全局命名空间** ✅
-  - 宿主如果也用 `--scpdf-color-primary`（抄了包的名字 ✅）-> **互相打架** ✅
-  - 现在挂在 `.scpdf-root` 上 ✅ -> 宿主的 `<html>` 上**一个都没有** ✅
-  - 包自己的规则照旧能用 ✅（`.scpdf-root` 是祖先 ✅ -> 变量往下继承 ✅）
-  - 宿主**覆盖**包样式的能力**不受影响** ✅
-
-  ### 删掉全局的 `@page`
-  - `@page` 是**全局的** ✅ -> 改的是**整张打印纸** ✅
-  - 之前包设的 `size: auto; margin: 12mm` ✅ -> **宿主的打印被改掉了** ✅
-  - CSS 没有"只作用于某个组件的 `@page`" ✅ -> 只能不给全局设纸张 ✅
-  - 纸张和边距现在由**宿主**决定 ✅
-    （或用 `printPaper` / `printOrientation` / `printMargin` ✅ -> 包算成缩放和边距 ✅）
+  - 之前变量定义在 `:root` -> 那是 `<html>` -> **整页生效** - 宿主的 `<html>` 上会多出 20 个 `--scpdf-*` -> **污染全局命名空间** - 宿主如果也用 `--scpdf-color-primary`（抄了包的名字 ）-> **互相打架** - 现在挂在 `.scpdf-root` 上 -> 宿主的 `<html>` 上**一个都没有** - 包自己的规则照旧能用 （`.scpdf-root` 是祖先 -> 变量往下继承 ）
+  - 宿主**覆盖**包样式的能力**不受影响** ### 删掉全局的 `@page`
+  - `@page` 是**全局的** -> 改的是**整张打印纸** - 之前包设的 `size: auto; margin: 12mm` -> **宿主的打印被改掉了** - CSS 没有"只作用于某个组件的 `@page`" -> 只能不给全局设纸张 - 纸张和边距现在由**宿主**决定 （或用 `printPaper` / `printOrientation` / `printMargin` -> 包算成缩放和边距 ）
 
   ### 回归测试
-  - 新增 `src/styles/styles.test.ts` ✅ -> 16 条断言 ✅
-  - 覆盖：没有 `:root` ✅、没有 `@page` ✅、所有选择器都在 `.scpdf-` 命名空间 ✅
-    、没有裸元素选择器 ✅、没有通配 `*` ✅、没有裸伪元素 ✅、`@keyframes` 都带前缀 ✅
-  - 验证过这个测试**确实能红** ✅（故意加回 `:root` 和 `@page` -> 3 条失败 ✅）
+  - 新增 `src/styles/styles.test.ts` -> 16 条断言 - 覆盖：没有 `:root` 、没有 `@page` 、所有选择器都在 `.scpdf-` 命名空间 、没有裸元素选择器 、没有通配 `*` 、没有裸伪元素 、`@keyframes` 都带前缀 - 验证过这个测试**确实能红** （故意加回 `:root` 和 `@page` -> 3 条失败 ）
 
 - 文档
-  - API 参考和使用指南里说明变量挂在 `.scpdf-root` 上 ✅
-
-## 0.1.3
+  - API 参考和使用指南里说明变量挂在 `.scpdf-root` 上 ## 0.1.3
 
 ### Patch Changes
 
 - 清除全部高亮时先弹确认框
-  - 清除全部高亮是**不可撤销**的 ✅ -> 先问一句 ✅
-  - **不用** `window.confirm` ✅ -> 用包**自研**的 `ConfirmDialog` ✅
-    - `window.confirm` 按钮文字跟随浏览器语言 ❌ -> 没法走 i18n ❌
+  - 清除全部高亮是**不可撤销**的 -> 先问一句 - **不用** `window.confirm` -> 用包**自研**的 `ConfirmDialog` - `window.confirm` 按钮文字跟随浏览器语言 ❌ -> 没法走 i18n ❌
     - 样式跟随系统 ❌ -> 深色模式下可能看不清 ❌
     - **没法截图** ❌ -> E2E 测不了 ❌
     - 阻塞整个页面 ❌ -> 渲染线程**卡住** ❌
-  - 文案走 i18n ✅ -> 内置 zh / en / ja / fr ✅
-  - 确定按钮**红色** ✅（危险操作 ✅）
-  - **Esc** 关闭 ✅ -> 点遮罩关闭 ✅ -> 打开时自动聚焦"确定" ✅
-  - 宿主可以复用这个组件 ✅ -> `@scholar-space/pdf-viewer/dialog` ✅
-
-- 内部
-  - `dialog` 子路径改成导出 `AnnotationDialog` + `ConfirmDialog` ✅
-  - 主题补上 `--scpdf-color-danger` / `--scpdf-color-text-secondary` ✅
-  - 新增 E2E：确认框的完整流程（取消 / Esc / 确认）✅
-
-## 0.1.2
+  - 文案走 i18n -> 内置 zh / en / ja / fr - 确定按钮**红色** （危险操作 ）
+  - **Esc** 关闭 -> 点遮罩关闭 -> 打开时自动聚焦"确定" - 宿主可以复用这个组件 -> `@scholar-space/pdf-viewer/dialog` - 内部
+  - `dialog` 子路径改成导出 `AnnotationDialog` + `ConfirmDialog` - 主题补上 `--scpdf-color-danger` / `--scpdf-color-text-secondary` - 新增 E2E：确认框的完整流程（取消 / Esc / 确认）## 0.1.2
 
 ### Patch Changes
 
@@ -65,33 +40,24 @@
 
   ### 现象
 
-  -> 只传 `<PdfViewer file={url} />`（**不传** `getPage`）✅
-  -> **页面能画出来** ✅（canvas 在 ✅）
+  -> 只传 `<PdfViewer file={url} />`（**不传** `getPage`）-> **页面能画出来** （canvas 在 ）
   -> 但**没有文本层** ❌ -> 选不了字 ❌ -> 高亮不了 ❌
   -> 而且**不报错** ❌ -> 白屏之外最难查的一种问题 ❌
 
   ### 根因
 
-  -> 取可见页的 effect 里判断的是 `getPage`（**宿主的 prop**）✅
-  -> 宿主**没传** `getPage` 时 ✅ -> 用**包内置的默认接线** ✅
-  -> 但这个判断**没传就早退** ❌ -> **一页都不取** ❌
+  -> 取可见页的 effect 里判断的是 `getPage`（**宿主的 prop**）-> 宿主**没传** `getPage` 时 -> 用**包内置的默认接线** -> 但这个判断**没传就早退** ❌ -> **一页都不取** ❌
   -> -> `pageProxies` 永远是空的 ❌ -> 文本层整个没了 ❌
   -> -> **默认接线等于白给** ❌
-  -> 同样的问题也在 `getPageSizes` 上 ✅ -> 页尺寸一直是 A4 兜底 ❌
+  -> 同样的问题也在 `getPageSizes` 上 -> 页尺寸一直是 A4 兜底 ❌
 
   ### 修法
-  - 判断改成 `effectiveGetPage` / `effectiveGetPageSizes` ✅
-    -> 宿主的和默认的**都算** ✅
-  - `usePdfDocument` 里改成**先打开文档再给数据** ✅
-    -> 之前 `setData` 在 `open()` 之前 ✅ -> 取页可能早于打开 ❌
-  - 默认接线的 `getPage()` 会**等文档打开完成** ✅（兜底 ✅）
+  - 判断改成 `effectiveGetPage` / `effectiveGetPageSizes` -> 宿主的和默认的**都算** - `usePdfDocument` 里改成**先打开文档再给数据** -> 之前 `setData` 在 `open()` 之前 -> 取页可能早于打开 ❌
+  - 默认接线的 `getPage()` 会**等文档打开完成** （兜底 ）
 
   ### 验证
-  - 装到干净项目里测 ✅ -> 文本层 1814 项 ✅（和自接线一致 ✅）
-  - 选字 ✅ -> 浮层 ✅ -> 高亮 ✅
-  - 新增 `pdfjs-bridge.test.ts` 覆盖这个竞态 ✅
-
-## 0.1.1
+  - 装到干净项目里测 -> 文本层 1814 项 （和自接线一致 ）
+  - 选字 -> 浮层 -> 高亮 - 新增 `pdfjs-bridge.test.ts` 覆盖这个竞态 ## 0.1.1
 
 ### Patch Changes
 

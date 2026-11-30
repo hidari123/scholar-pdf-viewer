@@ -83,8 +83,8 @@ export { isRetryable, pdfViewerError } from './core/errors';
 /*
  * ---------- 导出批注（标注）----------
  *
- * ⚠️ **批注 → PDF 的 `/Subtype /Text` 便签** ✅
- * → Acrobat / WPS / Chrome 打开 ✅ → 黄色便签图标 ✅ → 点开有内容 ✅
+ * ⚠️ **批注 → PDF 的 `/Subtype /Text` 便签**
+ * → Acrobat / WPS / Chrome 打开 → 黄色便签图标 → 点开有内容
  */
 export type { PdfTextAnnot } from './core/export/export-annotation';
 export {
@@ -95,7 +95,7 @@ export {
 /*
  * ---------- 导出批注为 Markdown ----------
  *
- * → 纯文本 ✅ → 贴到笔记软件（Obsidian / Notion ✅）✅
+ * → 纯文本 → 贴到笔记软件（Obsidian / Notion ）
  */
 export type { ExportMarkdownOptions } from './core/export/export-markdown';
 export { annotationToText, exportMarkdown, htmlToMarkdown } from './core/export/export-markdown';

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 /**
- * **包内兜底的高亮管理** 的测试 ✅
+ * **包内兜底的高亮管理** 的测试
  */
 
 import { act, renderHook } from '@testing-library/react';
@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HighlightRecord, NewHighlight } from '../core/types';
 import { useInternalHighlights } from './useInternalHighlights';
 
-/** 一条高亮（测试用 ✅） */
+/** 一条高亮（测试用 ） */
 function makeHighlight(id = 'h1'): HighlightRecord {
   return {
     id,
@@ -25,20 +25,20 @@ function makeHighlight(id = 'h1'): HighlightRecord {
 }
 
 describe('useInternalHighlights', () => {
-  it('宿主没传 -> 包内自己管 ✅', () => {
+  it('宿主没传 -> 包内自己管 ', () => {
     const { result } = renderHook(() => useInternalHighlights({}));
     expect(result.current.isInternal).toBe(true);
     expect(result.current.highlights).toEqual([]);
   });
 
-  it('宿主传了 -> 用宿主的 ✅', () => {
+  it('宿主传了 -> 用宿主的 ', () => {
     const highlights = [makeHighlight()];
     const { result } = renderHook(() => useInternalHighlights({ highlights }));
     expect(result.current.isInternal).toBe(false);
     expect(result.current.highlights).toBe(highlights);
   });
 
-  it('宿主没传 -> create 之后包内有数据 ✅', () => {
+  it('宿主没传 -> create 之后包内有数据 ', () => {
     const { result } = renderHook(() => useInternalHighlights({}));
     act(() => {
       result.current.create({ id: 'h1', selectedText: 'x' } as unknown as NewHighlight);
@@ -47,7 +47,7 @@ describe('useInternalHighlights', () => {
     expect(result.current.highlights[0]?.id).toBe('h1');
   });
 
-  it('宿主传了 -> create **不改包内** ✅（数据是宿主的 ✅）', () => {
+  it('宿主传了 -> create **不改包内** （数据是宿主的 ）', () => {
     const onCreate = vi.fn();
     const { result } = renderHook(() =>
       useInternalHighlights({ highlights: [makeHighlight()], callbacks: { onCreate } }),
@@ -59,7 +59,7 @@ describe('useInternalHighlights', () => {
     expect(result.current.highlights).toHaveLength(1);
   });
 
-  it('宿主没传 -> remove 删掉 ✅', () => {
+  it('宿主没传 -> remove 删掉 ', () => {
     const { result } = renderHook(() => useInternalHighlights({}));
     act(() => {
       result.current.create({ id: 'h1' } as unknown as NewHighlight);
@@ -70,7 +70,7 @@ describe('useInternalHighlights', () => {
     expect(result.current.highlights).toHaveLength(0);
   });
 
-  it('宿主没传 -> update 改色 ✅', () => {
+  it('宿主没传 -> update 改色 ', () => {
     const { result } = renderHook(() => useInternalHighlights({}));
     act(() => {
       result.current.create({
@@ -89,7 +89,7 @@ describe('useInternalHighlights', () => {
     expect(result.current.highlights[0]?.color).toBe('green');
   });
 
-  it('**按钮默认全开** ✅', () => {
+  it('**按钮默认全开** ', () => {
     const { result } = renderHook(() => useInternalHighlights({}));
     expect(result.current.actions).toEqual({
       comment: true,

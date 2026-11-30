@@ -75,8 +75,8 @@ function MyToolbarExtras() {
 />;
 ```
 
-> ⚠️ `leftSlot` / `rightSlot` 在 **`toolbar` 对象里** ✅
-> （`slots` 对象里是 `toolbar` / `panel` / `pageOverlay` ✅）
+> ⚠️ `leftSlot` / `rightSlot` 在 **`toolbar` 对象里** 
+> （`slots` 对象里是 `toolbar` / `panel` / `pageOverlay` ）
 
 ### 方式 B：整个替换（要完全控制布局时）
 
@@ -128,7 +128,7 @@ const viewerRef = useRef<PdfViewerHandle>(null);
   label: '翻译',
   group: 'secondary',
   order: 40,
-  // ⚠️ 不传 `when` -> 一直显示 ✅
+  // ⚠️ 不传 `when` -> 一直显示 
   when: ({ text }) => /[a-zA-Z]/.test(text),
   onSelect: ({ text }) => void translate(text),
 }
@@ -155,9 +155,9 @@ import { mergeSelectionActions } from '@scholar-space/pdf-viewer';
 <PdfViewer
   file={url}
   selectionActions={mergeSelectionActions(
-    // ⚠️ **内置的** ✅
+    // ⚠️ **内置的**
     undefined,
-    // ⚠️ **同 key 覆盖** ✅
+    // ⚠️ **同 key 覆盖**
     [
       {
         key: 'copy',
@@ -282,13 +282,13 @@ const myIcon = {
   highlightPalette={{
     yellow: '#fef08a',
     green: '#bbf7d0',
-    brand: '#7c3aed', // ⚠️ 自定义 key ✅
+    brand: '#7c3aed', // ⚠️ 自定义 key
   }}
 />;
 ```
 
-> ⚠️ **key 是语义名**，包只认 key 不认含义 ✅
-> 不传就用内置的 8 色（`BUILTIN_HIGHLIGHT_PALETTE`）✅
+> ⚠️ **key 是语义名**，包只认 key 不认含义 
+> 不传就用内置的 8 色（`BUILTIN_HIGHLIGHT_PALETTE`）
 
 ---
 
@@ -304,7 +304,7 @@ import { TipTapEditor } from '@scholar-space/pdf-viewer/editor';
 
 ### 用自己的编辑器
 
-⚠️ `annotationEditor` 收的是**组件**，不是配置对象 ✅
+⚠️ `annotationEditor` 收的是**组件**，不是配置对象
 
 ```tsx
 function MyEditor(props: {
@@ -324,7 +324,7 @@ function MyEditor(props: {
 <PdfViewer file={url} annotationEditor={MyEditor} />;
 ```
 
-> ⚠️ `onChange` 的第二个参数是**纯文本** ✅ -> 存的时候可以用它做搜索/复制 ✅
+> ⚠️ `onChange` 的第二个参数是**纯文本** -> 存的时候可以用它做搜索/复制 
 
 ### ⚠️ 自定义编辑器要支持这三个颜色命令
 
@@ -349,9 +349,9 @@ execRichTextCommand('removeFormat');
 - `textColor` = A + **色条**
 - `textHighlight` = **粗色带**
 - `clearFormat` = A + **斜杠**
-- `eraser` = **橡皮擦**（清除全部高亮 ✅）
+- `eraser` = **橡皮擦**（清除全部高亮 ）
 
-四个都**不能画成一样** ✅
+四个都**不能画成一样**
 
 ---
 
@@ -377,13 +377,13 @@ execRichTextCommand('removeFormat');
 />;
 ```
 
-> ⚠️ `pageOverlay` **可以传函数** ✅ -> 按页号调用 ✅
+> ⚠️ `pageOverlay` **可以传函数** -> 按页号调用 
 
 ---
 
 ## 10. 给"不可撤销"的操作加确认
 
-包**自研**了确认框 ✅（不用 `window.confirm` ✅ —— 那个**没法定制** ✅）。
+包**自研**了确认框 （不用 `window.confirm` —— 那个**没法定制** ）。
 
 ```tsx
 import { ConfirmDialog } from '@scholar-space/pdf-viewer/dialog';
@@ -410,12 +410,12 @@ function MyDeleteButton() {
 }
 ```
 
-| 想要的行为                      | 怎么配                       |
-| ------------------------------- | ---------------------------- |
-| 确定按钮**红色**（不可撤销 ✅） | `danger`                     |
-| 自定义按钮文字                  | `confirmText` / `cancelText` |
-| **Esc** 关闭                    | 默认就有 ✅                  |
-| 点遮罩关闭                      | 默认就有 ✅                  |
+| 想要的行为                    | 怎么配                       |
+| ----------------------------- | ---------------------------- |
+| 确定按钮**红色**（不可撤销 ） | `danger`                     |
+| 自定义按钮文字                | `confirmText` / `cancelText` |
+| **Esc** 关闭                  | 默认就有                     |
+| 点遮罩关闭                    | 默认就有                     |
 
 ---
 
@@ -434,7 +434,7 @@ function MyDeleteButton() {
 />;
 ```
 
-传了 `onToast` → **完全接管** ✅ -> 包不渲染自己的 toast 容器 ✅
+传了 `onToast` → **完全接管** -> 包不渲染自己的 toast 容器
 
 ---
 
@@ -503,9 +503,9 @@ PDF 里**内嵌了**的字体它能直接拿到字节；
 不配 → 请求不到 → 那些字体 fallback 到系统字体 → **字宽度不对** →
 canvas 上按字宽度排的文字**位置全错** → **页面上的字挤成一团**（像乱码）。
 
-### 包已经内置了 ✅
+### 包已经内置了 
 
-`dist/standard_fonts/` 已经在包里 → **用默认接线的话不用管** ✅
+`dist/standard_fonts/` 已经在包里 → **用默认接线的话不用管**
 
 ### 自己接 pdf.js 的话
 
@@ -523,21 +523,21 @@ const doc = await pdfjs.getDocument({
 
 ```tsx
 const resources = resolvePdfJsResourcePaths({
-  standardFontDataUrl: '/my-fonts/', // 覆盖内置的 ✅
+  standardFontDataUrl: '/my-fonts/', // 覆盖内置的
   cMapUrl: '/pdfjs/cmaps/', // 中日韩竖排 PDF 才需要
   wasmUrl: '/pdfjs/wasm/', // JBIG2 / JPEG2000 图片才需要
 });
 ```
 
-> ⚠️ **必须是浅覆盖** ✅ -> 只写要改的那几个 ✅ -> 其他的还用内置的 ✅
-> ⚠️ **URL 必须带尾部斜杠** ✅ -> pdf.js 是**直接拼文件名**的 ✅
-> （`new URL('./x/', base)` 会**吃掉**尾斜杠 ✅ -> 要自己补回去 ✅）
+> ⚠️ **必须是浅覆盖** -> 只写要改的那几个 -> 其他的还用内置的 
+> ⚠️ **URL 必须带尾部斜杠** -> pdf.js 是**直接拼文件名**的 
+> （`new URL('./x/', base)` 会**吃掉**尾斜杠 -> 要自己补回去 ）
 
 ---
 
 ## 15. 用 core 层的纯逻辑
 
-`@scholar-space/pdf-viewer/core` 是**零 React** 的 ✅ —— 可以单独拿去用。
+`@scholar-space/pdf-viewer/core` 是**零 React** 的 —— 可以单独拿去用。
 
 ```tsx
 import {
@@ -579,15 +579,15 @@ import {
 
 包是**通用组件**。下面这些**不该**进包：
 
-| 东西                         | 为什么                      | 该放哪 |
-| ---------------------------- | --------------------------- | ------ |
-| 后端调用 / 持久化            | 包不该知道你的业务          | 宿主   |
-| 认证 / 权限                  | 同上                        | 宿主   |
-| 用户的笔记 / 标签            | 高亮数据在宿主手里          | 宿主   |
-| 特定领域的按钮（"生成摘要"） | 用 `selectionActions` ✅    | 宿主   |
-| 自己的 UI 组件库             | 包只认 `ReactNode` ✅       | 宿主   |
-| 特定字体                     | 用 `pdfJsResourcePaths` ✅  | 宿主   |
-| 特定打印模板                 | 用 `printMode` + `slots` ✅ | 宿主   |
+| 东西                         | 为什么                   | 该放哪 |
+| ---------------------------- | ------------------------ | ------ |
+| 后端调用 / 持久化            | 包不该知道你的业务       | 宿主   |
+| 认证 / 权限                  | 同上                     | 宿主   |
+| 用户的笔记 / 标签            | 高亮数据在宿主手里       | 宿主   |
+| 特定领域的按钮（"生成摘要"） | 用 `selectionActions`    | 宿主   |
+| 自己的 UI 组件库             | 包只认 `ReactNode`       | 宿主   |
+| 特定字体                     | 用 `pdfJsResourcePaths`  | 宿主   |
+| 特定打印模板                 | 用 `printMode` + `slots` | 宿主   |
 
 ### 判断标准
 

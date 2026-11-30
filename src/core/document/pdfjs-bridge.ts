@@ -15,14 +15,14 @@
  * -> 但**照抄这段代码是【不工作的】** ❌
  *    -> 实测：\`pages: 0\` / \`canvases: 0\` ❌
  *    -> 而且**没有任何报错** ❌ -> 宿主完全不知道哪里错了 ❌
- *    -> （因为 \`getPage\` / \`getDocInfo\` 是**可选 prop** ✅ -> 不传就静默不渲染 ❌）
+ *    -> （因为 \`getPage\` / \`getDocInfo\` 是**可选 prop** -> 不传就静默不渲染 ❌）
  *
  * ### 为什么之前会这样
  *
  * -> 包**不 import pdf.js**  （core 层零依赖）
  * -> 宿主必须自己：
  *    1. \`import * as pdfjs from 'pdfjs-dist'\`
- *    2. 设 \`GlobalWorkerOptions.workerSrc\` ✅（否则 worker 加载失败 ❌）
+ *    2. 设 \`GlobalWorkerOptions.workerSrc\` （否则 worker 加载失败 ❌）
  *    3. 传 \`getDocInfo\` / \`getPage\` / \`getPageSizes\`
  * -> 宿主漏了任何一步 -> **白屏 + 无报错** ❌
  *
@@ -79,17 +79,17 @@ export interface PdfJsBridge {
   /** 各页尺寸（pt） */
   getPageSizes: (numPages: number) => Promise<{ width: number; height: number }[]>;
   /**
-   * **把一个链接目标（dest）解析成页码** ✅
+   * **把一个链接目标（dest）解析成页码**
    *
-   * ⚠️ **为什么需要** ✅
+   * ⚠️ **为什么需要**
    *
-   * -> PDF 里的内部链接**大量是"命名目标"** ✅（`"section.1"` ✅）
-   * -> 命名目标要 `getDestination()`（**异步** ✅）才能展开成页引用 ✅
-   * -> 包**自己有这个能力** ✅（pdf.js 的 `doc.getDestination()` ✅）
-   * -> 宿主不传 `resolvePageRef` ✅ -> **包自己也能解析** ✅
+   * -> PDF 里的内部链接**大量是"命名目标"** （`"section.1"` ）
+   * -> 命名目标要 `getDestination()`（**异步** ）才能展开成页引用
+   * -> 包**自己有这个能力** （pdf.js 的 `doc.getDestination()` ）
+   * -> 宿主不传 `resolvePageRef` -> **包自己也能解析**
    *
-   * @param dest 命名目标（字符串 ✅）或页引用数组 ✅
-   * @returns 页码（1 起 ✅）；解析不出来返回 null ✅
+   * @param dest 命名目标（字符串 ）或页引用数组
+   * @returns 页码（1 起 ）；解析不出来返回 null
    */
   resolvePageRef?: (dest: unknown) => Promise<number | null>;
 }
@@ -97,7 +97,7 @@ export interface PdfJsBridge {
 /**
  * **已经初始化好的 pdf.js 桥接**（模块级缓存）。
  *
- * ⚠️ **模块级缓存**：pdf.js 只能初始化一次 ✅（重复设 workerSrc 会出问题 ❌）
+ * ⚠️ **模块级缓存**：pdf.js 只能初始化一次 （重复设 workerSrc 会出问题 ❌）
  */
 let bridgePromise: Promise<PdfJsBridge> | null = null;
 
@@ -153,37 +153,37 @@ export async function createDefaultPdfJsBridge(
        *
        * ### 问题（实测踩到的坑）
        *
-       * -> `usePdfDocument` 先 `setData(bytes)` ✅ 再 `await docInfo(bytes)` ✅
-       *    -> 而 `docInfo` 里面才调 `bridge.open()` ✅
-       * -> `setData` 会**立刻**触发"取可见页"的 effect ✅
-       *    -> 那时 `open()` **还没跑完** ✅ -> `currentDoc` 还是 `null` ✅
-       *    -> `getPage()` 返回 `undefined` ✅ -> **文本层整个没了** ❌
+       * -> `usePdfDocument` 先 `setData(bytes)` 再 `await docInfo(bytes)`
+       *    -> 而 `docInfo` 里面才调 `bridge.open()`
+       * -> `setData` 会**立刻**触发"取可见页"的 effect
+       *    -> 那时 `open()` **还没跑完** -> `currentDoc` 还是 `null`
+       *    -> `getPage()` 返回 `undefined` -> **文本层整个没了** ❌
        *
        * ### 表现
        *
-       * -> canvas **能画出来** ✅（走的是另一条路 ✅）
+       * -> canvas **能画出来** （走的是另一条路 ）
        * -> 但**没有文本层** ❌ -> 选不了字 ❌ -> 高亮不了 ❌
        * -> 而且**不报错** ❌ -> 排查了很久 ❌
        *
        * ### 修法（两层）
        *
-       * -> 1. `usePdfDocument` 里**先打开文档再给数据** ✅（根治 ✅）
-       * -> 2. 这里 `getPage()` / `getPageSizes()` **先 await `open()`** ✅（兜底 ✅）
-       *    -> 就算调用顺序反了 ✅ 也能拿到**已打开**的文档 ✅
+       * -> 1. `usePdfDocument` 里**先打开文档再给数据** （根治 ）
+       * -> 2. 这里 `getPage()` / `getPageSizes()` **先 await `open()`** （兜底 ）
+       *    -> 就算调用顺序反了 也能拿到**已打开**的文档
        */
       let opening: Promise<void> | null = null;
 
       /**
        * ⚠️ **`open()` 还没被调用时的等待者**（竞态修复）。
        *
-       * -> `open()` 可能**还没被调用** ✅（页面的 effect 先触发了 ✅）
-       * -> 这时 `opening` 还是 `null` ✅ -> 直接返回就又踩坑了 ✅
-       * -> 所以让 `getPage()` 等到 `open()` **开始**为止 ✅
+       * -> `open()` 可能**还没被调用** （页面的 effect 先触发了 ）
+       * -> 这时 `opening` 还是 `null` -> 直接返回就又踩坑了
+       * -> 所以让 `getPage()` 等到 `open()` **开始**为止
        *
-       * ⚠️ **不能无限等** ✅
-       * -> 宿主**完全不用**默认接线（比如自己传了 `getPage`）✅
-       *    -> `open()` 永远不会被调 ✅ -> `getPage()` 挂死 ❌
-       * -> 所以：**等一小会儿** ✅ -> 还没开就返回 `undefined` ✅
+       * ⚠️ **不能无限等**
+       * -> 宿主**完全不用**默认接线（比如自己传了 `getPage`）
+       *    -> `open()` 永远不会被调 -> `getPage()` 挂死 ❌
+       * -> 所以：**等一小会儿** -> 还没开就返回 `undefined`
        */
       const OPEN_WAIT_TIMEOUT_MS = 2000;
       let openStarted: Promise<void>;
@@ -193,20 +193,20 @@ export async function createDefaultPdfJsBridge(
       });
 
       /**
-       * ⚠️ **等文档打开完成**（`open()` 还没被调用时最多等一小会儿 ✅）。
+       * ⚠️ **等文档打开完成**（`open()` 还没被调用时最多等一小会儿 ）。
        *
-       * @returns 无返回值（等不到就当没打开 ✅）
+       * @returns 无返回值（等不到就当没打开 ）
        */
       const waitForOpen = async (): Promise<void> => {
         if (opening) {
-          // ⚠️ **已经在打开了** ✅ -> 等它跑完 ✅
+          // ⚠️ **已经在打开了** -> 等它跑完
           await opening;
           return;
         }
         /*
-         * ⚠️ **`open()` 还没被调用** ✅
-         * -> 等它开始 ✅（最多等 `OPEN_WAIT_TIMEOUT_MS` ✅）
-         * -> 超时说明**根本没人打算打开** ✅ -> 返回 ✅
+         * ⚠️ **`open()` 还没被调用**
+         * -> 等它开始 （最多等 `OPEN_WAIT_TIMEOUT_MS` ）
+         * -> 超时说明**根本没人打算打开** -> 返回
          */
         await Promise.race([
           openStarted,
@@ -239,14 +239,14 @@ export async function createDefaultPdfJsBridge(
            * -> 不配 `standardFontDataUrl` ❌
            *    -> pdf.js 请求不到标准字体 ❌
            *    -> 文档里**没内嵌字体**的页会画歪 ❌
-           * -> 宿主可以覆盖 ✅（浅覆盖 ✅）
+           * -> 宿主可以覆盖 （浅覆盖 ）
            */
           const resources = resolvePdfJsResourcePaths(resourcePaths);
 
           /*
-           * ⚠️ **把 promise 存下来**（竞态修复 ✅）
-           * -> `getPage()` 会 await 它 ✅
-           * -> -> 就算 `getPage` 比 `open` 先到 ✅ 也能拿到文档 ✅
+           * ⚠️ **把 promise 存下来**（竞态修复 ）
+           * -> `getPage()` 会 await 它
+           * -> -> 就算 `getPage` 比 `open` 先到 也能拿到文档
            */
           opening = (async () => {
             const opened = await pdfjs.getDocument({
@@ -262,9 +262,9 @@ export async function createDefaultPdfJsBridge(
           })();
 
           /*
-           * ⚠️ **告诉等待者"open 开始了"** ✅
-           * -> `getPage()` 可能在 `open()` 之前就先到了 ✅
-           * -> 它在等 `openStarted` ✅ -> 这里 resolve 它 ✅
+           * ⚠️ **告诉等待者"open 开始了"**
+           * -> `getPage()` 可能在 `open()` 之前就先到了
+           * -> 它在等 `openStarted` -> 这里 resolve 它
            */
           markOpenStarted();
 
@@ -299,11 +299,11 @@ export async function createDefaultPdfJsBridge(
 
         async getPage(pageNumber: number) {
           /*
-           * ⚠️ **先等 `open()` 跑完**（竞态修复 ✅）
+           * ⚠️ **先等 `open()` 跑完**（竞态修复 ）
            *
-           * -> 页面加载的 effect 可能**比 `open()` 先触发** ✅
-           * -> 那时 `currentDoc` 还是 `null` ✅ -> 直接返回 `undefined` ❌
-           *    -> **文本层整个没了** ❌（canvas 还在 ✅ -> 不报错 ✅ -> 极难查 ❌）
+           * -> 页面加载的 effect 可能**比 `open()` 先触发**
+           * -> 那时 `currentDoc` 还是 `null` -> 直接返回 `undefined` ❌
+           *    -> **文本层整个没了** ❌（canvas 还在 -> 不报错 -> 极难查 ❌）
            */
           await waitForOpen();
           if (!currentDoc) {
@@ -327,14 +327,14 @@ export async function createDefaultPdfJsBridge(
         },
 
         /*
-         * ⚠️⚠️ **解析命名目标**（内部链接用 ✅）
+         * ⚠️⚠️ **解析命名目标**（内部链接用 ）
          *
-         * -> PDF 的内部链接**大量是命名目标** ✅（`"section.1"` ✅）
-         * -> 命名目标是**字符串** ✅ -> 要 `getDestination(name)` 展开 ✅
-         * -> 展开后是**页引用数组** ✅ -> 再 `getPageIndex()` 换成页码 ✅
+         * -> PDF 的内部链接**大量是命名目标** （`"section.1"` ）
+         * -> 命名目标是**字符串** -> 要 `getDestination(name)` 展开
+         * -> 展开后是**页引用数组** -> 再 `getPageIndex()` 换成页码
          *
-         * -> 没有这一步 ✅ -> 命名目标**永远解析不出来** ✅
-         *    -> 用户点内部链接**没反应** ❌（用户反馈 ✅）
+         * -> 没有这一步 -> 命名目标**永远解析不出来**
+         *    -> 用户点内部链接**没反应** ❌（用户反馈 ）
          */
         async resolvePageRef(dest: unknown) {
           await waitForOpen();
@@ -352,7 +352,7 @@ export async function createDefaultPdfJsBridge(
             let ref: unknown = dest;
 
             /*
-             * ⚠️ **命名目标（字符串）** ✅ -> 先展开成数组 ✅
+             * ⚠️ **命名目标（字符串）** -> 先展开成数组
              */
             if (typeof dest === 'string') {
               if (!doc.getDestination) {
@@ -378,7 +378,7 @@ export async function createDefaultPdfJsBridge(
             const index = await doc.getPageIndex(ref);
             return Number.isInteger(index) && index >= 0 ? index + 1 : null;
           } catch {
-            // 解析失败 -> 当作解析不出来 ✅
+            // 解析失败 -> 当作解析不出来
             return null;
           }
         },

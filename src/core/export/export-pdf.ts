@@ -144,10 +144,10 @@ interface PdfPageNodeLike {
   getAnnots?(): unknown[];
   setAnnots?(annots: unknown[]): void;
   /**
-   * ⚠️ **pdf-lib 读 `/Annots` 的正规入口** ✅
+   * ⚠️ **pdf-lib 读 `/Annots` 的正规入口**
    *
-   * -> 走 `lookupMaybe` ✅ -> **能跟着引用找到真正的数组** ✅
-   * -> ⚠️ **没有 `getAnnots`** ✅ -> 之前用它兜底 ✅ -> 永远读到空数组 ✅
+   * -> 走 `lookupMaybe` -> **能跟着引用找到真正的数组**
+   * -> ⚠️ **没有 `getAnnots`** -> 之前用它兜底 -> 永远读到空数组
    */
   Annots?(): PdfArrayLike | undefined;
   get?(key: unknown): unknown;
@@ -198,46 +198,46 @@ export interface ExportHighlightedPdfOptions {
    */
   includeAnnotationText?: boolean;
   /**
-   * **批注（便签）列表** ✅
+   * **批注（便签）列表**
    *
-   * -> 会写成 PDF 的 `/Subtype /Text` 批注 ✅
-   *    -> Acrobat / WPS / Chrome 打开 ✅ -> 看到**黄色便签图标** ✅
-   *    -> 点开 ✅ -> 看到批注内容 ✅
+   * -> 会写成 PDF 的 `/Subtype /Text` 批注
+   *    -> Acrobat / WPS / Chrome 打开 -> 看到**黄色便签图标**
+   *    -> 点开 -> 看到批注内容
    *
-   * ⚠️ **和 `includeAnnotationText` 是两回事** ✅
-   * -> `includeAnnotationText` = **高亮的** `/Contents` ✅（默认**不写** ✅ -> 避免 Chrome hover 出黄框 ✅）
-   * -> `annotations` = **批注本身** ✅ -> **内容一定要写** ✅（那才是批注的意义 ✅）
+   * ⚠️ **和 `includeAnnotationText` 是两回事**
+   * -> `includeAnnotationText` = **高亮的** `/Contents` （默认**不写** -> 避免 Chrome hover 出黄框 ）
+   * -> `annotations` = **批注本身** -> **内容一定要写** （那才是批注的意义 ）
    */
   annotations?: readonly ExportAnnotationLike[];
   /**
-   * **用来给批注定位的高亮**（**不写进 PDF** ✅）。
+   * **用来给批注定位的高亮**（**不写进 PDF** ）。
    *
-   * ⚠️ **为什么需要这个** ✅
+   * ⚠️ **为什么需要这个**
    *
-   * -> 批注**自己不带完整位置** ✅ -> 位置靠 `highlightId` 关联高亮 ✅
-   * -> 「导出带标注的 PDF」✅ -> **不写高亮** ✅ -> 但**还要能定位** ✅
-   *    -> 所以传一份高亮**只用来查位置** ✅
-   * -> 不传 ✅ -> 批注只能靠**自己的** `position` ✅
+   * -> 批注**自己不带完整位置** -> 位置靠 `highlightId` 关联高亮
+   * -> 「导出带标注的 PDF」-> **不写高亮** -> 但**还要能定位**
+   *    -> 所以传一份高亮**只用来查位置**
+   * -> 不传 -> 批注只能靠**自己的** `position`
    */
   highlightPositions?: readonly ExportHighlightLike[];
   /**
-   * **批注的作者名**（写进 PDF 的 `/T` ✅）。
+   * **批注的作者名**（写进 PDF 的 `/T` ）。
    *
-   * -> 不传 ✅ -> 不写 `/T` ✅（阅读器会显示"作者"为空 ✅）
+   * -> 不传 -> 不写 `/T` （阅读器会显示"作者"为空 ）
    */
   noteAuthor?: string;
 }
 
-/** 批注的最小形状（导出用 ✅） */
+/** 批注的最小形状（导出用 ） */
 export type ExportAnnotationLike = {
   id: string;
-  /** 关联的高亮 id ✅ */
+  /** 关联的高亮 id */
   highlightId: string;
-  /** 富文本 HTML ✅ */
+  /** 富文本 HTML */
   content: string;
-  /** 锚定的原文（可选 ✅） */
+  /** 锚定的原文（可选 ） */
   text?: string;
-  /** 便签图标的位置（归一化 ✅） */
+  /** 便签图标的位置（归一化 ） */
   position?: { x: number; y: number };
   createdAt?: number;
 };
@@ -305,9 +305,9 @@ export async function exportHighlightedPdf(
   const bytes = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
 
   /*
-   * ⚠️ **没有高亮【也没有批注】→ 原样返回** ✅
-   * -> 不用白跑一趟 pdf-lib ✅
-   * -> ⚠️ **只看高亮不够** ✅ -> 宿主可能**只导批注** ✅ -> 那也得写进去 ✅
+   * ⚠️ **没有高亮【也没有批注】→ 原样返回**
+   * -> 不用白跑一趟 pdf-lib
+   * -> ⚠️ **只看高亮不够** -> 宿主可能**只导批注** -> 那也得写进去
    */
   if (annots.length === 0 && annotations.length === 0) {
     return bytes;
@@ -323,25 +323,25 @@ export async function exportHighlightedPdf(
   const pages = doc.getPages();
 
   /**
-   * ⚠️⚠️ **画便签图标的外观流（`/AP`）** ✅
+   * ⚠️⚠️ **画便签图标的外观流（`/AP`）**
    *
    * ## 为什么要有
    *
-   * -> 没有 `/AP` ✅ -> 阅读器**自己画** ✅ -> 长得不一样 ✅
-   *    -> 有的**根本画不出来** ✅ -> 只剩透明方块 ✅
-   *    -> **hover 光标是文字光标** ✅（用户反馈 ✅）
-   * -> 有 `/AP` ✅ -> **PDF 自己画** ✅ -> 到处一样 ✅ -> 光标是手型 ✅
+   * -> 没有 `/AP` -> 阅读器**自己画** -> 长得不一样
+   *    -> 有的**根本画不出来** -> 只剩透明方块
+   *    -> **hover 光标是文字光标** （用户反馈 ）
+   * -> 有 `/AP` -> **PDF 自己画** -> 到处一样 -> 光标是手型
    *
    * ## 画的是什么
    *
-   * -> **黄色便签** ✅（`/Name /Comment` ✅ 的标准长相 ✅）
-   * -> 22×22 pt ✅ -> 里面三条**横线** ✅（像便签上的字 ✅）
+   * -> **黄色便签** （`/Name /Comment` 的标准长相 ）
+   * -> 22×22 pt -> 里面三条**横线** （像便签上的字 ）
    *
    * @param rect 图标的 PDF 点坐标矩形
-   * @param rgb 图标背景色（0~1 ✅）
+   * @param rgb 图标背景色（0~1 ）
    * @param context pdf-lib 上下文
    * @param lib pdf-lib 模块
-   * @returns 外观流；pdf-lib 没有 `PDFRawStream` 时返回 null ✅
+   * @returns 外观流；pdf-lib 没有 `PDFRawStream` 时返回 null
    */
   const buildNoteAppearanceStream = (
     rect: readonly number[],
@@ -365,17 +365,17 @@ export async function exportHighlightedPdf(
     const g = rgb[1] ?? 0.85;
     const b = rgb[2] ?? 0.3;
     /*
-     * ⚠️ **外观流的坐标系** ✅
+     * ⚠️ **外观流的坐标系**
      *
-     * -> 批注的外观流 ✅ -> 原点在**批注矩形的左下角** ✅
-     * -> 不是页面坐标 ✅ -> 所以直接用 0~宽 ✅
+     * -> 批注的外观流 -> 原点在**批注矩形的左下角**
+     * -> 不是页面坐标 -> 所以直接用 0~宽
      */
     const lines = [
       'q',
       `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg`,
       `0 0 ${width.toFixed(2)} ${height.toFixed(2)} re f`,
       'Q',
-      // ⚠️ **便签上的横线** ✅（深色 ✅）
+      // ⚠️ **便签上的横线** （深色 ）
       'q',
       '0.45 0.35 0.05 rg',
       `${(width * 0.18).toFixed(2)} ${(height * 0.68).toFixed(2)} ${(width * 0.64).toFixed(2)} ${(height * 0.07).toFixed(2)} re f`,
@@ -387,12 +387,12 @@ export async function exportHighlightedPdf(
     const bytes = new TextEncoder().encode(lines);
 
     /*
-     * ⚠️ **外观流的字典** ✅
+     * ⚠️ **外观流的字典**
      *
-     * -> `/Type /XObject` ✅
-     * -> `/Subtype /Form` ✅
-     * -> `/BBox [0 0 宽 高]` ✅ -> **在批注矩形内** ✅
-     * -> `/Resources` ✅ -> 空的也行 ✅（我们只用纯色 ✅）
+     * -> `/Type /XObject`
+     * -> `/Subtype /Form`
+     * -> `/BBox [0 0 宽 高]` -> **在批注矩形内**
+     * -> `/Resources` -> 空的也行 （我们只用纯色 ）
      */
     const dict = lib.PDFDict.withContext(context);
     dict.set(lib.PDFName.of('Type'), lib.PDFName.of('XObject'));
@@ -407,28 +407,28 @@ export async function exportHighlightedPdf(
   };
 
   /**
-   * ⚠️⚠️ **读页上已有的批注**（返回**可直接 push** 的数组 ✅）
+   * ⚠️⚠️ **读页上已有的批注**（返回**可直接 push** 的数组 ）
    *
    * ## 为什么不能直接用 `page.node.getAnnots?.()`
    *
-   * -> pdf-lib **没有** `getAnnots` 这个方法 ✅（实测 ✅）
-   * -> `?? []` 兜底 ✅ -> **永远是空的** ✅
-   * -> 于是每次写批注都**重建**一个 `/Annots` 数组 ✅
-   *    -> 里面只有**刚写的这一个** ✅
-   *    -> **前面写的全被冲掉** ✅
-   * -> 用户反馈："导出高亮和批注的时候 只能看到有批注 没有高亮" ✅
+   * -> pdf-lib **没有** `getAnnots` 这个方法 （实测 ）
+   * -> `?? []` 兜底 -> **永远是空的**
+   * -> 于是每次写批注都**重建**一个 `/Annots` 数组
+   *    -> 里面只有**刚写的这一个**
+   *    -> **前面写的全被冲掉**
+   * -> 用户反馈："导出高亮和批注的时候 只能看到有批注 没有高亮"
    *
    * ## 正确做法
    *
-   * -> 用 pdf-lib 自己的 `page.node.Annots()` ✅
-   *    -> 它走 `lookupMaybe` ✅ -> **能跟着引用找到真正的数组** ✅
-   * -> 拿到后**复制一份** ✅ -> 在副本上 push ✅
-   *    -> 不能直接改原数组 ✅ -> 那样改的是**原 PDF 的数组对象** ✅
+   * -> 用 pdf-lib 自己的 `page.node.Annots()`
+   *    -> 它走 `lookupMaybe` -> **能跟着引用找到真正的数组**
+   * -> 拿到后**复制一份** -> 在副本上 push
+   *    -> 不能直接改原数组 -> 那样改的是**原 PDF 的数组对象**
    *
    * @param page 页
    * @param context pdf-lib 的上下文
    * @param pdfLib pdf-lib 模块
-   * @returns 一个新的 `/Annots` 数组（**含原有的批注** ✅）
+   * @returns 一个新的 `/Annots` 数组（**含原有的批注** ）
    */
   const readExistingAnnots = (
     page: PdfPageLike,
@@ -438,8 +438,8 @@ export async function exportHighlightedPdf(
     const annotsArray = lib.PDFArray.withContext(context);
 
     /*
-     * ⚠️ **优先用 pdf-lib 的 `Annots()`** ✅
-     * -> 老版本可能没有 ✅ -> 退回 `get()` ✅
+     * ⚠️ **优先用 pdf-lib 的 `Annots()`**
+     * -> 老版本可能没有 -> 退回 `get()`
      */
     const existing =
       typeof page.node.Annots === 'function'
@@ -447,8 +447,8 @@ export async function exportHighlightedPdf(
         : page.node.get?.(lib.PDFName.of('Annots'));
 
     /*
-     * ⚠️ **`lookupMaybe` 可能返回空数组** ✅（页上没有批注时 ✅）
-     * -> 那就是**没有原有批注** ✅ -> 直接返回空数组 ✅
+     * ⚠️ **`lookupMaybe` 可能返回空数组** （页上没有批注时 ）
+     * -> 那就是**没有原有批注** -> 直接返回空数组
      */
     if (!existing || typeof (existing as { size?: () => number }).size !== 'function') {
       return annotsArray;
@@ -457,8 +457,8 @@ export async function exportHighlightedPdf(
     const array = existing as { size: () => number; lookup: (i: number) => unknown };
     for (let i = 0; i < array.size(); i += 1) {
       /*
-       * ⚠️ **`lookup` 跟着引用找到真正的对象** ✅
-       * -> 再 `context.obj()` 拿回引用 ✅
+       * ⚠️ **`lookup` 跟着引用找到真正的对象**
+       * -> 再 `context.obj()` 拿回引用
        */
       const annot = array.lookup(i);
       annotsArray.push(context.obj(annot));
@@ -648,7 +648,7 @@ export async function exportHighlightedPdf(
      * ⚠️ **挂到页的 /Annots 数组上**。
      *
      * → 原来的批注要保留（PDF 里可能有别的批注）
-     * → ⚠️ **必须用 `readExistingAnnots`** ✅（见上面的说明 ✅）
+     * → ⚠️ **必须用 `readExistingAnnots`** （见上面的说明 ）
      */
     const annotsArray = readExistingAnnots(page, context, pdfLib);
     annotsArray.push(context.register(context.obj(dict)));
@@ -657,20 +657,20 @@ export async function exportHighlightedPdf(
   }
 
   /*
-   * ⚠️⚠️ **批注（便签）→ PDF 的 `/Subtype /Text`** ✅
+   * ⚠️⚠️ **批注（便签）→ PDF 的 `/Subtype /Text`**
    *
-   * -> 和高亮**分开写** ✅ -> 类型不同 ✅ -> 语义不同 ✅
-   *    - `/Highlight` = 底色 ✅
-   *    - `/Text` = 便签图标 ✅（点开有文字 ✅）
+   * -> 和高亮**分开写** -> 类型不同 -> 语义不同
+   *    - `/Highlight` = 底色
+   *    - `/Text` = 便签图标 （点开有文字 ）
    *
-   * ⚠️ **不能把便签挂在高亮上** ✅
-   * -> `/Highlight` 没有"弹出一段文字"的语义 ✅
-   * -> 而且 Chrome 里 hover 高亮会出**黄色便签框** ❌（实测 ✅）
-   *    -> 用户反馈过 ✅
+   * ⚠️ **不能把便签挂在高亮上**
+   * -> `/Highlight` 没有"弹出一段文字"的语义
+   * -> 而且 Chrome 里 hover 高亮会出**黄色便签框** ❌（实测 ）
+   *    -> 用户反馈过
    */
   const noteAnnots = annotationsToPdfTextAnnots(
     annotations as never,
-    // ⚠️ **优先用"只用来定位"的高亮 ✅** -> 没有才用要写进 PDF 的那些 ✅
+    // ⚠️ **优先用"只用来定位"的高亮 ** -> 没有才用要写进 PDF 的那些
     (highlightPositions ?? highlights) as never,
     pageSizesPt,
   );
@@ -691,10 +691,10 @@ export async function exportHighlightedPdf(
 
       const context = doc.context;
       /*
-       * ⚠️⚠️ **必须用 `readExistingAnnots`** ✅
+       * ⚠️⚠️ **必须用 `readExistingAnnots`**
        *
-       * -> 不然读出来是空的 ✅ -> 数组里只剩便签 ✅ -> **高亮被冲掉** ✅
-       * -> 用户反馈："导出高亮和批注的时候 只能看到有批注 没有高亮" ✅
+       * -> 不然读出来是空的 -> 数组里只剩便签 -> **高亮被冲掉**
+       * -> 用户反馈："导出高亮和批注的时候 只能看到有批注 没有高亮"
        */
       const annotsArray = readExistingAnnots(page, context, pdfLib);
 
@@ -703,30 +703,30 @@ export async function exportHighlightedPdf(
 
         dict.set(pdfLib.PDFName.of('Type'), pdfLib.PDFName.of('Annot'));
         /*
-         * ⚠️ **`/Text` 才是"便签"** ✅
-         * -> Acrobat / WPS / Chrome 都认 ✅
-         * -> 显示**黄色便签图标** ✅ -> 点开有内容 ✅
+         * ⚠️ **`/Text` 才是"便签"**
+         * -> Acrobat / WPS / Chrome 都认
+         * -> 显示**黄色便签图标** -> 点开有内容
          */
         dict.set(pdfLib.PDFName.of('Subtype'), pdfLib.PDFName.of('Text'));
 
-        // 外框（图标的位置 ✅）
+        // 外框（图标的位置 ）
         const rectArray = pdfLib.PDFArray.withContext(context);
         pushNumbers(rectArray, note.rect);
         dict.set(pdfLib.PDFName.of('Rect'), context.register(rectArray));
 
         /*
-         * ⚠️⚠️ **批注文字（`/Contents`）一定要写** ✅
+         * ⚠️⚠️ **批注文字（`/Contents`）一定要写**
          *
-         * -> 和高亮的策略**正好相反** ✅
-         *    - 高亮：**不写** ✅ -> 避免 Chrome hover 出黄框 ✅
-         *    - 批注：**要写** ✅ -> 那才是批注的意义 ✅
+         * -> 和高亮的策略**正好相反**
+         *    - 高亮：**不写** -> 避免 Chrome hover 出黄框
+         *    - 批注：**要写** -> 那才是批注的意义
          *
-         * ⚠️ **必须用 `fromText`** ✅（UTF-16BE + BOM ✅）
-         * -> `of` 会按 PDFDocEncoding 写 ✅ -> 中文全变乱码 ✅（实测踩过的坑 ✅）
+         * ⚠️ **必须用 `fromText`** （UTF-16BE + BOM ）
+         * -> `of` 会按 PDFDocEncoding 写 -> 中文全变乱码 （实测踩过的坑 ）
          */
         const contents = note.text.slice(0, 4000);
         /*
-         * ⚠️ **`hex` 要在外面用** ✅（`/Popup` 也要写内容 ✅）
+         * ⚠️ **`hex` 要在外面用** （`/Popup` 也要写内容 ）
          */
         const hex = contents
           ? pdfLib.PDFHexString.fromText
@@ -738,23 +738,23 @@ export async function exportHighlightedPdf(
         }
 
         /*
-         * ⚠️ **`/Name /Comment`** ✅ -> 便签图标的样子 ✅
-         * -> Acrobat 里显示**黄色便签** ✅
+         * ⚠️ **`/Name /Comment`** -> 便签图标的样子
+         * -> Acrobat 里显示**黄色便签**
          */
         dict.set(pdfLib.PDFName.of('Name'), pdfLib.PDFName.of('Comment'));
 
-        // 图标背景色（`/C` ✅）
+        // 图标背景色（`/C` ）
         const colorArray = pdfLib.PDFArray.withContext(context);
         pushNumbers(colorArray, note.color);
         dict.set(pdfLib.PDFName.of('C'), context.register(colorArray));
 
-        // ⚠️ **`/F = 4`** ✅（Print ✅ -> 打印时也显示 ✅）
+        // ⚠️ **`/F = 4`** （Print -> 打印时也显示 ）
         dict.set(pdfLib.PDFName.of('F'), pdfLib.PDFNumber.of(4));
 
-        // ⚠️ **默认不展开** ✅（点开才看到内容 ✅）
+        // ⚠️ **默认不展开** （点开才看到内容 ）
         dict.set(pdfLib.PDFName.of('Open'), pdfLib.PDFNumber.of(0));
 
-        // 作者（可选 ✅）
+        // 作者（可选 ）
         if (noteAuthor) {
           const author = pdfLib.PDFHexString.fromText
             ? pdfLib.PDFHexString.fromText(noteAuthor)
@@ -765,39 +765,39 @@ export async function exportHighlightedPdf(
         annotsArray.push(context.register(context.obj(dict)));
 
         /*
-         * ⚠️⚠️ **必须写 `/Popup`** ✅
+         * ⚠️⚠️ **必须写 `/Popup`**
          *
          * ## 为什么
          *
-         * -> PDF 的 `/Text` 批注 ✅ -> **图标** ✅
-         * -> **hover 出来的文字** ✅ -> 来自 **`/Popup`** ✅（不是 `/Contents` ✅）
-         * -> 用户反馈："hover 到批注按钮上没效果" ✅
+         * -> PDF 的 `/Text` 批注 -> **图标**
+         * -> **hover 出来的文字** -> 来自 **`/Popup`** （不是 `/Contents` ）
+         * -> 用户反馈："hover 到批注按钮上没效果"
          *
-         * ## pdf.js 怎么找它 ✅
+         * ## pdf.js 怎么找它
          *
-         * -> `AnnotationElement.hasPopupElement` ✅
-         *    -> `!!(popupElement || popup || data.popupRef)` ✅
-         * -> `popupRef` 来自 `/Popup` ✅ -> **有 `/Popup` 才会显示 tooltip** ✅
-         * -> `_hasPopupData` ✅ -> 看 `contentsObj.str` ✅ -> 有文字才显示 ✅
+         * -> `AnnotationElement.hasPopupElement`
+         *    -> `!!(popupElement || popup || data.popupRef)`
+         * -> `popupRef` 来自 `/Popup` -> **有 `/Popup` 才会显示 tooltip**
+         * -> `_hasPopupData` -> 看 `contentsObj.str` -> 有文字才显示
          *
-         * ## `/Popup` 自己也要有 `/Parent` ✅
+         * ## `/Popup` 自己也要有 `/Parent`
          *
-         * -> pdf.js 的 `PopupAnnotation` ✅ -> 读 **`/Parent` 的 `/Contents`** ✅
-         *    -> 所以内容**要写两遍** ✅（父批注 ✅ + popup ✅）
+         * -> pdf.js 的 `PopupAnnotation` -> 读 **`/Parent` 的 `/Contents`**
+         *    -> 所以内容**要写两遍** （父批注 + popup ）
          */
         const popup = pdfLib.PDFDict.withContext(context);
         popup.set(pdfLib.PDFName.of('Type'), pdfLib.PDFName.of('Annot'));
         popup.set(pdfLib.PDFName.of('Subtype'), pdfLib.PDFName.of('Popup'));
 
-        // ⚠️ **弹窗的位置** ✅ -> 图标的右边 ✅ -> 往下一点 ✅
+        // ⚠️ **弹窗的位置** -> 图标的右边 -> 往下一点
         /*
-         * ⚠️⚠️ **y 必须从小到大** ✅（PDF 的矩形规范 ✅）
+         * ⚠️⚠️ **y 必须从小到大** （PDF 的矩形规范 ）
          *
-         * -> 之前写的是 `y1 - 80` ✅ -> **y1 反而比 y2 大** ✅
-         * -> 阅读器算不出弹窗位置 ✅ -> tooltip **跑到怪地方** ✅ 或者**不出现** ✅
-         * -> 用户反馈："hover 到批注上还是文字光标" ✅
+         * -> 之前写的是 `y1 - 80` -> **y1 反而比 y2 大**
+         * -> 阅读器算不出弹窗位置 -> tooltip **跑到怪地方** 或者**不出现**
+         * -> 用户反馈："hover 到批注上还是文字光标"
          *
-         * -> 用 `Math.min/Math.max` ✅ -> 保证 y1 < y2 ✅
+         * -> 用 `Math.min/Math.max` -> 保证 y1 < y2
          */
         const popupTop = note.rect[1] - 80;
         const popupBottom = note.rect[3];
@@ -814,27 +814,27 @@ export async function exportHighlightedPdf(
           popup.set(pdfLib.PDFName.of('Contents'), hex);
         }
 
-        // ⚠️ **`/Parent` 指回图标批注** ✅（pdf.js 从父对象读内容 ✅）
+        // ⚠️ **`/Parent` 指回图标批注** （pdf.js 从父对象读内容 ）
         popup.set(pdfLib.PDFName.of('Parent'), context.register(context.obj(dict)));
 
         dict.set(pdfLib.PDFName.of('Popup'), context.register(context.obj(popup)));
 
         /*
-         * ⚠️⚠️ **必须写 `/AP`（外观流）** ✅
+         * ⚠️⚠️ **必须写 `/AP`（外观流）**
          *
          * ## 为什么
          *
-         * -> 没有 `/AP` ✅ -> 阅读器**自己画图标** ✅ -> 长得千奇百怪 ✅
-         *    -> 有的**画不出来** ✅ -> 只剩一个**透明方块** ✅
-         *    -> **hover 的光标是文字光标** ✅（点不到东西 ✅）
-         *    -> 用户反馈："hover在批注按钮上还是文字光标" ✅
-         * -> 有 `/AP` ✅ -> 用 PDF **自己画的图标** ✅ -> 哪个阅读器都一样 ✅
-         *    -> 光标也是**手型** ✅
+         * -> 没有 `/AP` -> 阅读器**自己画图标** -> 长得千奇百怪
+         *    -> 有的**画不出来** -> 只剩一个**透明方块**
+         *    -> **hover 的光标是文字光标** （点不到东西 ）
+         *    -> 用户反馈："hover在批注按钮上还是文字光标"
+         * -> 有 `/AP` -> 用 PDF **自己画的图标** -> 哪个阅读器都一样
+         *    -> 光标也是**手型**
          *
          * ## 画什么
          *
-         * -> 一个**黄色便签** ✅（`/Name /Comment` ✅ 的标准样子 ✅）
-         * -> 22×22 pt ✅ -> 里面画几条**横线** ✅（像便签 ✅）
+         * -> 一个**黄色便签** （`/Name /Comment` 的标准样子 ）
+         * -> 22×22 pt -> 里面画几条**横线** （像便签 ）
          */
         const appearance = buildNoteAppearanceStream(note.rect, note.color, context, pdfLib);
         if (appearance) {

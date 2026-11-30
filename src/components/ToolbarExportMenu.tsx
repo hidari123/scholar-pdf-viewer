@@ -3,17 +3,17 @@
  *
  * ## 为什么做成下拉框
  *
- * -> 导出功能**越来越多** ✅（下载 PDF ✅ / 导出高亮 ✅ / 导入高亮 ✅ /
- *    导出带标注的 PDF ✅ / 导出标注 ✅ / 导出带标注和高亮的 PDF ✅ / 导出 Markdown ✅）
- * -> 全排成按钮 ✅ -> 工具栏**挤爆** ✅
- * -> 收进一个下拉 ✅ -> 工具栏只多**一个**按钮 ✅
+ * -> 导出功能**越来越多** （下载 PDF / 导出高亮 / 导入高亮 /
+ *    导出带标注的 PDF / 导出标注 / 导出带标注和高亮的 PDF / 导出 Markdown ）
+ * -> 全排成按钮 -> 工具栏**挤爆**
+ * -> 收进一个下拉 -> 工具栏只多**一个**按钮
  *
  * ## ⚠️ **位置用 `position: fixed` + JS 算**
  *
- * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto` ✅
- *    -> 浏览器会把它**强制变成** `overflow-y: auto` ✅
- *    -> 菜单在工具栏**下面** ✅ -> **被裁掉** ✅（实测踩过的坑 ✅）
- * -> 和高亮色板 / 主题菜单**同一套做法** ✅
+ * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto`
+ *    -> 浏览器会把它**强制变成** `overflow-y: auto`
+ *    -> 菜单在工具栏**下面** -> **被裁掉** （实测踩过的坑 ）
+ * -> 和高亮色板 / 主题菜单**同一套做法**
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -38,7 +38,7 @@ export interface ToolbarExportMenuItem {
 export interface ToolbarExportMenuProps {
   /** 菜单项 */
   items: readonly ToolbarExportMenuItem[];
-  /** 主按钮的文字（默认动作 ✅） */
+  /** 主按钮的文字（默认动作 ） */
   mainLabel: string;
   /** 主按钮的图标 */
   mainIcon: IconName;
@@ -48,7 +48,7 @@ export interface ToolbarExportMenuProps {
   menuLabel: string;
   /** 图标覆盖 */
   icons?: Record<string, unknown>;
-  /** 语言（用来算菜单项的显示名 ✅） */
+  /** 语言（用来算菜单项的显示名 ） */
   locale?: string;
   /** 文案覆盖 */
   messages?: Record<string, unknown>;
@@ -67,15 +67,15 @@ export function ToolbarExportMenu(props: ToolbarExportMenuProps) {
   /** 下拉是否展开 */
   const [open, setOpen] = useState(false);
 
-  /** 容器 ref（点外面关闭 ✅） */
+  /** 容器 ref（点外面关闭 ） */
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   /**
-   * ⚠️ **菜单的位置**（视口坐标 ✅）。
+   * ⚠️ **菜单的位置**（视口坐标 ）。
    *
-   * -> 和 `ToolbarHighlightButton` / `ThemePicker` **同一套做法** ✅
-   * -> 右边缘对齐箭头的右边缘 ✅
-   * -> 下方放不下 ✅ -> **翻到上方** ✅
+   * -> 和 `ToolbarHighlightButton` / `ThemePicker` **同一套做法**
+   * -> 右边缘对齐箭头的右边缘
+   * -> 下方放不下 -> **翻到上方**
    */
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
 
@@ -91,10 +91,10 @@ export function ToolbarExportMenu(props: ToolbarExportMenuProps) {
     const rect = button.getBoundingClientRect();
 
     /*
-     * ⚠️ **菜单的尺寸**（要和 CSS 对上 ✅）。
+     * ⚠️ **菜单的尺寸**（要和 CSS 对上 ）。
      *
-     * -> 宽度固定 ✅ -> 高度按**项数**算 ✅
-     * -> 算不准 ✅ -> 会放不下 ✅ -> 被屏幕边缘裁掉 ✅
+     * -> 宽度固定 -> 高度按**项数**算
+     * -> 算不准 -> 会放不下 -> 被屏幕边缘裁掉
      */
     const menuWidth = 240;
     const menuHeight = 8 + items.length * 32 + 8;
@@ -112,7 +112,7 @@ export function ToolbarExportMenu(props: ToolbarExportMenuProps) {
   }, [open, items.length]);
 
   /*
-   * ⚠️ **点外面关闭** ✅（和高亮色板的行为一致 ✅）
+   * ⚠️ **点外面关闭** （和高亮色板的行为一致 ）
    */
   useEffect(() => {
     if (!open) {
@@ -144,10 +144,10 @@ export function ToolbarExportMenu(props: ToolbarExportMenuProps) {
   }, []);
 
   /*
-   * ⚠️ **一个可选项都没有** → **整个不渲染** ✅
+   * ⚠️ **一个可选项都没有** → **整个不渲染**
    *
-   * -> 宿主没接任何导出回调 ✅ -> 不该出现一个**点不动**的按钮 ✅
-   * -> 和 `onDownloadPdf` 不传就不渲染 ✅ 一个思路 ✅
+   * -> 宿主没接任何导出回调 -> 不该出现一个**点不动**的按钮
+   * -> 和 `onDownloadPdf` 不传就不渲染 一个思路
    */
   if (items.length === 0) {
     return null;

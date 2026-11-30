@@ -135,13 +135,13 @@ const Toast = lazy(() => import('./Toast').then((mod) => ({ default: mod.Toast }
  * -> 搜索面板 + 缩略图面板 + 目录面板 合计约 **13 kB**（brotli 后）
  * -> 但**只有用户点开才需要**
  * -> 静态 import -> 每个宿主都要背这 13 kB ❌
- * -> 懒加载 -> **不点就不加载** ✅
+ * -> 懒加载 -> **不点就不加载**
  *
  * ## 什么时候会加载
  *
- * -> `SearchPanel` -> 点【搜索】✅
- * -> `ThumbnailPanel` -> 点【缩略图】✅
- * -> `OutlinePanel` -> 点【目录】✅
+ * -> `SearchPanel` -> 点【搜索】
+ * -> `ThumbnailPanel` -> 点【缩略图】
+ * -> `OutlinePanel` -> 点【目录】
  */
 const SearchPanel = lazy(() =>
   import('./SearchPanel').then((mod) => ({ default: mod.SearchPanel })),
@@ -401,7 +401,7 @@ export interface PdfViewerProps {
    * -> **为什么需要**
    *    -> 我们是**用 DOM + canvas 打印**的
    *    -> -> **Chrome 的打印【不等】canvas**  （实测）
-   *    -> -> 打印快照时只有前几页画完 ✅ -> **后面全是空白页** ✅ ❌
+   *    -> -> 打印快照时只有前几页画完 -> **后面全是空白页** ❌
    *    -> -> **Chrome 原生 PDF 阅读器**  不打印 DOM  -> **直接打印 PDF 文件**
    *    -> -> **我们也这样**  -> **每一页都完整**
    *
@@ -489,52 +489,52 @@ export interface PdfViewerProps {
    */
   onExportHighlights?: () => void;
   /**
-   * **导出批注（便签）JSON**（和 `onExportHighlights` **一起**导出 ✅）。
+   * **导出批注（便签）JSON**（和 `onExportHighlights` **一起**导出 ）。
    *
-   * -> 高亮和批注**在一个文件**里 ✅
-   * -> 不传 -> 菜单里不出现 ✅
+   * -> 高亮和批注**在一个文件**里
+   * -> 不传 -> 菜单里不出现
    */
   onExportAnnotations?: () => void;
   /**
-   * **导出批注为 Markdown**（纯文本 ✅ -> 贴到笔记软件 ✅）。
+   * **导出批注为 Markdown**（纯文本 -> 贴到笔记软件 ）。
    *
-   * -> 不传 -> 菜单里不出现 ✅
+   * -> 不传 -> 菜单里不出现
    */
   onExportAnnotationsMarkdown?: () => void;
   /**
-   * **导出带批注和高亮的 PDF** ✅
+   * **导出带批注和高亮的 PDF**
    *
-   * -> 和 `onExportAnnotatedPdf`（**只有高亮** ✅）的区别 ✅
-   * -> 不传 -> 菜单里不出现 ✅
+   * -> 和 `onExportAnnotatedPdf`（**只有高亮** ）的区别
+   * -> 不传 -> 菜单里不出现
    */
   onExportAnnotatedPdfWithNotes?: () => void;
   /**
-   * **导出带批注的 PDF**（**只有批注** ✅）。
+   * **导出带批注的 PDF**（**只有批注** ）。
    *
-   * -> 批注写成 PDF 的 `/Subtype /Text` ✅ -> Acrobat / WPS 里是**黄色便签** ✅
-   * -> 不传 -> 菜单里不出现 ✅
+   * -> 批注写成 PDF 的 `/Subtype /Text` -> Acrobat / WPS 里是**黄色便签**
+   * -> 不传 -> 菜单里不出现
    */
   onExportNotesPdf?: () => void;
   /**
    * **清除全部高亮**（用户需求："包也内置一个清除高亮按钮吧"）。
    *
-   * -> 高亮数据在**宿主手里** ✅ -> 包只给按钮 ✅
-   * -> 不传 -> 工具栏**不渲染**这个按钮 ✅
+   * -> 高亮数据在**宿主手里** -> 包只给按钮
+   * -> 不传 -> 工具栏**不渲染**这个按钮
    */
   onClearHighlights?: () => void;
   /**
    * **导入高亮**（用户反馈："导入高亮的icon重新设计一个能看得出是导入高亮的"）。
    *
-   * -> 高亮数据在**宿主手里** ✅ -> 包只给按钮 ✅
-   * -> 不传 -> 工具栏**不渲染**这个按钮 ✅
+   * -> 高亮数据在**宿主手里** -> 包只给按钮
+   * -> 不传 -> 工具栏**不渲染**这个按钮
    */
   onImportHighlights?: () => void;
   /**
    * **pdf.js 静态资源的路径**（标准字体 / CMap / WASM）。
    *
-   * -> 标准字体**包已经内置** ✅ -> 一般不用传 ✅
-   * -> 宿主有自己的字体子集 / CMap 目录 -> 传这里**覆盖** ✅（浅覆盖 ✅）
-   * -> 只在用**默认接线**（没传 `getDocInfo`）时生效 ✅
+   * -> 标准字体**包已经内置** -> 一般不用传
+   * -> 宿主有自己的字体子集 / CMap 目录 -> 传这里**覆盖** （浅覆盖 ）
+   * -> 只在用**默认接线**（没传 `getDocInfo`）时生效
    */
   pdfJsResourcePaths?: PdfJsResourcePaths;
   /**
@@ -894,11 +894,11 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     file,
     documentId,
     /**
-     * ⚠️ **不能给默认值** ✅
+     * ⚠️ **不能给默认值**
      *
-     * -> `highlights = []` ✅ -> **分不清"宿主传了空数组"** 和 "**宿主没传**" ✅
-     * -> -> 包内兜底 ✅ -> **永远不生效** ✅
-     * -> -> 用户反馈："点高亮 宿主如果什么也没传 需要兜底" ✅
+     * -> `highlights = []` -> **分不清"宿主传了空数组"** 和 "**宿主没传**"
+     * -> -> 包内兜底 -> **永远不生效**
+     * -> -> 用户反馈："点高亮 宿主如果什么也没传 需要兜底"
      */
     highlights,
     cache,
@@ -1030,12 +1030,12 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   );
 
   /*
-   * ⚠️⚠️ **包内兜底的高亮管理** ✅
+   * ⚠️⚠️ **包内兜底的高亮管理**
    *
-   * -> 宿主**传了** `highlights` ✅ -> **完全用宿主的** ✅
-   * -> 宿主**没传** ✅ -> **包自己管** ✅
-   *    -> 高亮能显示 ✅ 能改色 ✅ 能删除 ✅ 能加批注 ✅
-   *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么什么效果 需要兜底" ✅
+   * -> 宿主**传了** `highlights` -> **完全用宿主的**
+   * -> 宿主**没传** -> **包自己管**
+   *    -> 高亮能显示 能改色 能删除 能加批注
+   *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么什么效果 需要兜底"
    */
   const internalHighlights = useInternalHighlights({
     highlights,
@@ -1050,16 +1050,16 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     },
   });
 
-  /** **实际要渲染的高亮** ✅（宿主的 ✅ 或包内兜底的 ✅） */
+  /** **实际要渲染的高亮** （宿主的 或包内兜底的 ） */
   const effectiveHighlights = internalHighlights.highlights;
 
   /*
-   * ⚠️ **兜底管理的引用** ✅
+   * ⚠️ **兜底管理的引用**
    *
-   * -> `internalHighlights` **每次渲染都是新对象** ✅
-   * -> 放进 `useCallback` 的依赖 ✅ -> **回调每次都变** ✅
-   *    -> 依赖它的 effect **每次都重跑** ✅
-   * -> 用 ref ✅ -> 依赖数组**干净** ✅
+   * -> `internalHighlights` **每次渲染都是新对象**
+   * -> 放进 `useCallback` 的依赖 -> **回调每次都变**
+   *    -> 依赖它的 effect **每次都重跑**
+   * -> 用 ref -> 依赖数组**干净**
    */
   const internalHighlightsRef = useRef(internalHighlights);
   internalHighlightsRef.current = internalHighlights;
@@ -1129,7 +1129,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    * ```
    *
    * -> 根因：`<Page renderCanvas={isVisible} />` -> 只渲染**可见**的页 ❌
-   * -> 打印时**没渲染的页 = 白页** ❌ -> 用户看到"只有标题没有内容" ✅
+   * -> 打印时**没渲染的页 = 白页** ❌ -> 用户看到"只有标题没有内容"
    * -> **不是缓存问题**（缓存是浏览器的事，和这个无关）
    *
    * ### 修法
@@ -1162,8 +1162,8 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
      *
      * -> `beforeprint`  触发时  -> `setPrinting(true)`  -> 开始渲染**所有页**
      * -> -> **但 canvas 渲染是异步的**
-     * -> -> **Chrome 的打印【不等】** ✅（实测：`page.pdf()` ✅ 和 **CDP** ✅ 都一样 ✅ ❌）
-     * -> -> 打印快照的时刻 ✅ -> **只有前 2~4 页画完** ✅ -> 后面**全是空白页** ✅ ❌
+     * -> -> **Chrome 的打印【不等】** （实测：`page.pdf()` 和 **CDP** 都一样 ❌）
+     * -> -> 打印快照的时刻 -> **只有前 2~4 页画完** -> 后面**全是空白页** ❌
      *
      * ## 解法：**提前【一点】开始渲染**
      *
@@ -1391,13 +1391,13 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   /**
    * **"清除全部高亮"的确认框是否打开**。
    *
-   * ⚠️ **清除全部高亮是不可撤销的** ✅ -> 必须先问一句 ✅
-   * -> 不用 `window.confirm` ✅ -> 那个**没法定制** ✅
+   * ⚠️ **清除全部高亮是不可撤销的** -> 必须先问一句
+   * -> 不用 `window.confirm` -> 那个**没法定制**
    *    -> 按钮文字跟随浏览器语言 ❌ -> 没法走 i18n ❌
    *    -> 样式跟随系统 ❌ -> 深色模式下可能看不清 ❌
    *    -> **没法截图** ❌ -> E2E 测不了 ❌
    *    -> 阻塞整个页面 ❌ -> 渲染线程**卡住** ❌
-   * -> 用包**自研**的 `ConfirmDialog` ✅
+   * -> 用包**自研**的 `ConfirmDialog`
    */
   const [clearHighlightsOpen, setClearHighlightsOpen] = useState(false);
 
@@ -1455,10 +1455,10 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   /**
    * ⚠️ **只在宿主没传自己的接线时**才加载默认的
    *
-   * ⚠️ **资源路径用 ref 拿** ✅
-   * -> 桥接是**模块级缓存**的 ✅（pdf.js 只能初始化一次 ✅）
-   * -> 路径变了**不能重建** ✅ -> 会重复初始化 pdf.js ❌
-   * -> -> 放进 ref ✅ -> effect 不依赖它 ✅ -> 不会反复重建 ✅
+   * ⚠️ **资源路径用 ref 拿**
+   * -> 桥接是**模块级缓存**的 （pdf.js 只能初始化一次 ）
+   * -> 路径变了**不能重建** -> 会重复初始化 pdf.js ❌
+   * -> -> 放进 ref -> effect 不依赖它 -> 不会反复重建
    */
   const pdfJsResourcePathsRef = useRef(pdfJsResourcePaths);
   pdfJsResourcePathsRef.current = pdfJsResourcePaths;
@@ -1802,10 +1802,10 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   /** 取各页尺寸（宿主注入；失败则用 A4 兜底） */
   useEffect(() => {
     /*
-     * ⚠️ **判断的是 `effectiveGetPageSizes`，不是 `getPageSizes`**（同上面的坑 ✅）。
+     * ⚠️ **判断的是 `effectiveGetPageSizes`，不是 `getPageSizes`**（同上面的坑 ）。
      *
-     * -> 宿主没传 `getPageSizes` 时 ✅ -> 用**包内置的默认接线** ✅
-     * -> 但这里判断的是 `getPageSizes` ✅ -> **没传就早退** ❌
+     * -> 宿主没传 `getPageSizes` 时 -> 用**包内置的默认接线**
+     * -> 但这里判断的是 `getPageSizes` -> **没传就早退** ❌
      *    -> 页尺寸一直是 **A4 兜底** ❌ -> 滚动条长度不准 ❌ -> 打印缩放偏 ❌
      */
     if (!effectiveGetPageSizes || numPages <= 0) {
@@ -1851,15 +1851,15 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     /*
      * ⚠️⚠️ **判断的是 `effectiveGetPage`，不是 `getPage`**（实测踩到的坑）。
      *
-     * -> `getPage` 是**宿主的 prop** ✅
-     * -> 宿主**没传** `getPage` 时 ✅ -> 用**包内置的默认接线** ✅
-     *    -> 默认接线是**能用的** ✅（动态 import pdf.js ✅ + 自动设 worker ✅）
-     * -> 但这里判断的是 `getPage` ✅ -> **没传就早退** ❌
+     * -> `getPage` 是**宿主的 prop**
+     * -> 宿主**没传** `getPage` 时 -> 用**包内置的默认接线**
+     *    -> 默认接线是**能用的** （动态 import pdf.js + 自动设 worker ）
+     * -> 但这里判断的是 `getPage` -> **没传就早退** ❌
      *    -> 一页都**不取** ❌ -> `pageProxies` 永远是空的 ❌
-     *    -> -> **文本层整个没了** ❌（canvas 还在 ✅ -> 不报错 ✅ -> 极难查 ❌）
+     *    -> -> **文本层整个没了** ❌（canvas 还在 -> 不报错 -> 极难查 ❌）
      * -> -> **默认接线等于白给** ❌
      *
-     * -> `effectiveGetPage` ✅ -> 宿主的和默认的**都算** ✅
+     * -> `effectiveGetPage` -> 宿主的和默认的**都算**
      */
     if (!effectiveGetPage || targetPages.length === 0 || !data) {
       return;
@@ -2104,7 +2104,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    *
    * -> 我们是**用 DOM + canvas 打印**的
    * -> -> **Chrome 的打印【不等】canvas**  （实测）
-   * -> -> 打印快照时只有前几页画完 ✅ -> **后面全是空白页** ✅ ❌
+   * -> -> 打印快照时只有前几页画完 -> **后面全是空白页** ❌
    * -> -> **Chrome 原生 PDF 阅读器**  不打印 DOM  -> **直接打印 PDF 文件**
    * -> -> **我们也这样**  -> **每一页都完整**
    *
@@ -2475,29 +2475,29 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         }
       }
       /*
-       * ⚠️⚠️ **最后用【包自带的桥接】解析** ✅
+       * ⚠️⚠️ **最后用【包自带的桥接】解析**
        *
-       * -> 命名目标（`"section.1"` ✅）只有 pdf.js 的 `getDestination()` 能展开 ✅
-       * -> 宿主不传 `resolvePageRef` ✅ -> **包自己也能解析** ✅
-       *    -> 否则内部链接**完全失效** ✅（用户反馈 ✅）
+       * -> 命名目标（`"section.1"` ）只有 pdf.js 的 `getDestination()` 能展开
+       * -> 宿主不传 `resolvePageRef` -> **包自己也能解析**
+       *    -> 否则内部链接**完全失效** （用户反馈 ）
        *
-       * ⚠️ **传的是原始的 dest** ✅（不是 `ref` ✅）
-       * -> 命名目标是**字符串** ✅ -> 桥接要靠它去 `getDestination()` ✅
+       * ⚠️ **传的是原始的 dest** （不是 `ref` ）
+       * -> 命名目标是**字符串** -> 桥接要靠它去 `getDestination()`
        */
       const bridge = defaultBridge ?? (await defaultBridgePromise.current?.catch(() => null));
       if (bridge?.resolvePageRef) {
         try {
           /*
-           * ⚠️ **传 `ref` 就行 ✅** -> 桥接**两种形态都认** ✅
-           *    - 字符串 ✅ -> 命名目标 ✅ -> `getDestination()` ✅
-           *    - 数组 ✅ -> 取第一个当页引用 ✅
+           * ⚠️ **传 `ref` 就行 ** -> 桥接**两种形态都认**
+           *    - 字符串 -> 命名目标 -> `getDestination()`
+           *    - 数组 -> 取第一个当页引用
            */
           const page = await bridge.resolvePageRef(ref);
           if (page !== null && page >= 1) {
             return page;
           }
         } catch {
-          // 解析失败 -> 当作解析不出来 ✅
+          // 解析失败 -> 当作解析不出来
         }
       }
       return null;
@@ -2593,14 +2593,14 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   const handleContainerClick = useCallback(
     async (event: React.MouseEvent<HTMLElement>) => {
       /*
-       * ⚠️⚠️ **不能因为宿主没传回调就早退** ✅
+       * ⚠️⚠️ **不能因为宿主没传回调就早退**
        *
-       * -> 内部链接的**跳转是包的能力** ✅（用户要求："包都自动跳" ✅）
-       * -> `onInternalLink` 只是**通知** ✅ -> 宿主不传 ✅ -> **包照样跳** ✅
-       * -> 之前这里有 `if (!onExternalLink && !onInternalLink) return` ✅
-       *    -> 宿主**什么都没传** ✅ -> 整个处理器不跑 ✅
-       *    -> **内部链接彻底失效** ✅（用户反馈："宿主现在无法跳转" ✅）
-       * -> 外部链接没传 ✅ -> 点了**什么都不做** ✅（合理 ✅）
+       * -> 内部链接的**跳转是包的能力** （用户要求："包都自动跳" ）
+       * -> `onInternalLink` 只是**通知** -> 宿主不传 -> **包照样跳**
+       * -> 之前这里有 `if (!onExternalLink && !onInternalLink) return`
+       *    -> 宿主**什么都没传** -> 整个处理器不跑
+       *    -> **内部链接彻底失效** （用户反馈："宿主现在无法跳转" ）
+       * -> 外部链接没传 -> 点了**什么都不做** （合理 ）
        */
       const target = event.target as HTMLElement | null;
 
@@ -3787,13 +3787,13 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       }
 
       /*
-       * ⚠️⚠️ **不能因为宿主没传 `onHighlightClick` 就早退** ✅
+       * ⚠️⚠️ **不能因为宿主没传 `onHighlightClick` 就早退**
        *
-       * -> 之前这里直接 `return` ✅ -> **高亮浮层根本不弹** ✅
-       * -> 宿主不传回调 ✅ -> 点高亮**一点反应都没有** ✅
-       * -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底" ✅
+       * -> 之前这里直接 `return` -> **高亮浮层根本不弹**
+       * -> 宿主不传回调 -> 点高亮**一点反应都没有**
+       * -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底"
        *
-       * -> 现在：**浮层照弹** ✅ -> 里面每个动作**自己判断**能不能做 ✅
+       * -> 现在：**浮层照弹** -> 里面每个动作**自己判断**能不能做
        */
       const id = highlightEl.getAttribute('data-highlight-id');
       if (!id) {
@@ -3938,21 +3938,21 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
            * → 之前是 \`undefined\` -> 宿主那边自己决定 -> **不统一** ❌
            */
           /*
-           * ⚠️⚠️ **宿主没接 `onHighlight` -> 包内自己存** ✅
+           * ⚠️⚠️ **宿主没接 `onHighlight` -> 包内自己存**
            *
-           * -> 宿主什么都不传 ✅ -> 高亮**点了没反应** ✅
-           *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底" ✅
-           * -> 宿主接了 ✅ -> **完全交给宿主** ✅（包的兜底不生效 ✅）
+           * -> 宿主什么都不传 -> 高亮**点了没反应**
+           *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底"
+           * -> 宿主接了 -> **完全交给宿主** （包的兜底不生效 ）
            */
           const color = pickedColor ?? merged.defaultHighlightColor;
           if (onHighlight) {
             onHighlight({ ...ctx, color });
           } else {
             /*
-             * ⚠️ **兜底：包自己建一条高亮** ✅
+             * ⚠️ **兜底：包自己建一条高亮**
              *
-             * -> 位置用当前选区的归一化坐标 ✅
-             * -> id 自己生成 ✅
+             * -> 位置用当前选区的归一化坐标
+             * -> id 自己生成
              */
             internalHighlightsRef.current.create({
               id: `scpdf-h-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -4214,46 +4214,46 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    *
    * ## 为什么放在包里
    *
-   * -> 选区是**包内部**的状态 ✅ -> 包才知道"有没有选中" ✅
+   * -> 选区是**包内部**的状态 -> 包才知道"有没有选中"
    * -> 放宿主那边 ❌ -> 每个宿主都要自己判断一遍 ❌
-   * -> 提示也用**包自己的 toast** ✅ -> 宿主传了 `onToast` 就会用宿主的 ✅
+   * -> 提示也用**包自己的 toast** -> 宿主传了 `onToast` 就会用宿主的
    *
    * ## 行为
    *
-   * -> **没有选区** -> `toast.info` ✅ + **不调** `onToolbarHighlight` ✅
+   * -> **没有选区** -> `toast.info` + **不调** `onToolbarHighlight`
    *    -> 免得宿主收到一个没有内容的回调 ❌ -> 宿主自己弹错提示 ❌
-   * -> **有选区** -> 照常调 `onToolbarHighlight(color)` ✅
+   * -> **有选区** -> 照常调 `onToolbarHighlight(color)`
    */
   const handleToolbarHighlight = useCallback(
     (color: string) => {
       /*
-       * ⚠️⚠️ **两边都要看** ✅
+       * ⚠️⚠️ **两边都要看**
        *
-       * -> `currentSelection` 是 React state ✅ -> 选区**可能已经过期** ✅
-       *    -> 用户选完又点空白 ✅ -> 浏览器选区没了 ✅
-       *    -> 但包的 `selectionchange` 处理器在"选区塌缩"时**直接 return** ✅
-       *       （`useTextSelection.ts` 的 `rangeCount === 0` 分支 ✅）
-       *    -> -> `currentSelection` 还留着**旧内容** ✅❌
-       *    -> 只看 state ❌ -> 以为还有选区 ✅ -> 不提示 ❌
+       * -> `currentSelection` 是 React state -> 选区**可能已经过期**
+       *    -> 用户选完又点空白 -> 浏览器选区没了
+       *    -> 但包的 `selectionchange` 处理器在"选区塌缩"时**直接 return**
+       *       （`useTextSelection.ts` 的 `rangeCount === 0` 分支 ）
+       *    -> -> `currentSelection` 还留着**旧内容** ❌
+       *    -> 只看 state ❌ -> 以为还有选区 -> 不提示 ❌
        *
-       * -> 浏览器的 `window.getSelection()` 是**实时真值** ✅
-       *    -> 但它可能选到**包外面**的东西 ❌ -> 所以还要看是不是在包里 ✅
+       * -> 浏览器的 `window.getSelection()` 是**实时真值**
+       *    -> 但它可能选到**包外面**的东西 ❌ -> 所以还要看是不是在包里
        *
-       * -> 结论：**浏览器的实时选区说了算** ✅
-       *    -> 它为空 ✅ -> 说明用户已经取消选择了 ✅ -> 提示 ✅
-       *    -> state 只是**兜底** ✅（浏览器选区可能被宿主拿走 ✅）
+       * -> 结论：**浏览器的实时选区说了算**
+       *    -> 它为空 -> 说明用户已经取消选择了 -> 提示
+       *    -> state 只是**兜底** （浏览器选区可能被宿主拿走 ）
        */
       const domSelection = typeof window === 'undefined' ? null : window.getSelection();
       const hasDomSelection = Boolean(
         domSelection && domSelection.rangeCount > 0 && !domSelection.isCollapsed,
       );
       /*
-       * ⚠️ **实时选区优先于 state** ✅
+       * ⚠️ **实时选区优先于 state**
        *
-       * -> state 可能是**过期的** ✅（用户取消选择后 ✅ state's `selectionchange` 处理器
-       *    在"选区塌缩"时**直接 return** ✅ -> 不通知 null ✅ -> state 留着旧内容 ✅）
-       * -> 浏览器选区是**实时真值** ✅ -> 空了就说明真的没选了 ✅
-       * -> 但要**确认这个选区在包里** ✅（宿主可能选中了别处的文字 ✅）
+       * -> state 可能是**过期的** （用户取消选择后 state's `selectionchange` 处理器
+       *    在"选区塌缩"时**直接 return** -> 不通知 null -> state 留着旧内容 ）
+       * -> 浏览器选区是**实时真值** -> 空了就说明真的没选了
+       * -> 但要**确认这个选区在包里** （宿主可能选中了别处的文字 ）
        */
       const container = containerRef.current;
       const domRange = domSelection?.rangeCount ? domSelection.getRangeAt(0) : null;
@@ -4262,17 +4262,17 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       );
 
       /*
-       * ⚠️ **浏览器里没有选区 -> 就是没选** ✅
+       * ⚠️ **浏览器里没有选区 -> 就是没选**
        *
-       * -> state 可能是**过期的** ✅（用户取消选择后 ✅
-       *    `selectionchange` 处理器在"选区塌缩"时**直接 return** ✅
-       *    -> 不通知 null ✅ -> state 留着旧内容 ✅）
-       * -> 所以**以浏览器选区为准** ✅
+       * -> state 可能是**过期的** （用户取消选择后
+       *    `selectionchange` 处理器在"选区塌缩"时**直接 return**
+       *    -> 不通知 null -> state 留着旧内容 ）
+       * -> 所以**以浏览器选区为准**
        *
-       * ⚠️ **例外** ✅：**宿主刚拿走选区** ✅
-       * -> 比如刚点完"高亮" ✅ -> 包的 `clearSelectionAfterHighlight` ✅
-       *    -> 已经把 state 清成 null 了 ✅ -> 下面 `stateHasText` 为 false ✅
-       * -> -> 这种情况下也会提示 ✅（合理 ✅ -> 用户确实该重新选 ✅）
+       * ⚠️ **例外** ：**宿主刚拿走选区**
+       * -> 比如刚点完"高亮" -> 包的 `clearSelectionAfterHighlight`
+       *    -> 已经把 state 清成 null 了 -> 下面 `stateHasText` 为 false
+       * -> -> 这种情况下也会提示 （合理 -> 用户确实该重新选 ）
        */
       if (!hasDomSelection) {
         toast.info(t('selection.selectFirst'));
@@ -4280,9 +4280,9 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       }
 
       /*
-       * ⚠️ **浏览器里有选区 -> 但要确认在包里** ✅
+       * ⚠️ **浏览器里有选区 -> 但要确认在包里**
        *
-       * -> 宿主可能选中了**包外面**的文字 ✅ -> 那不能拿来高亮 ✅
+       * -> 宿主可能选中了**包外面**的文字 -> 那不能拿来高亮
        */
       if (!inContainer) {
         toast.info(t('selection.selectFirst'));
@@ -4295,11 +4295,11 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   );
 
   /**
-   * **点"清除全部高亮"** -> 先弹确认框 ✅。
+   * **点"清除全部高亮"** -> 先弹确认框 。
    *
-   * ⚠️ **清除全部高亮是不可撤销的** ✅ -> 必须先问一句 ✅
-   * -> 这里**只开框** ✅ -> 宿主的高亮**不动** ✅
-   * -> 用户点"确定"才调 `onClearHighlights` ✅
+   * ⚠️ **清除全部高亮是不可撤销的** -> 必须先问一句
+   * -> 这里**只开框** -> 宿主的高亮**不动**
+   * -> 用户点"确定"才调 `onClearHighlights`
    */
   const handleRequestClearHighlights = useCallback(() => {
     setClearHighlightsOpen(true);
@@ -4342,8 +4342,8 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   /*
    * ⚠️ **容器矩形**（浮层 clamp 用）
    *
-   * -> 原来这段有 62 行 ✅ -> 抽到 `useContainerRect` ✅
-   * -> 逻辑**一个字都没改** ✅ -> 只是搬家 ✅
+   * -> 原来这段有 62 行 -> 抽到 `useContainerRect`
+   * -> 逻辑**一个字都没改** -> 只是搬家
    */
   const popoverContainerRect = useContainerRect(containerRef, scale);
 
@@ -4504,12 +4504,12 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       return [];
     }
     /*
-     * ⚠️⚠️ **宿主可以逐个开关这些按钮** ✅
+     * ⚠️⚠️ **宿主可以逐个开关这些按钮**
      *
      * -> 用户需求："这几个选项宿主都得能配置 可以配置哪个按钮加还是不加
-     *   如果没有配置就是默认都加" ✅
-     * -> `features.highlightXxx === false` ✅ -> **强制隐藏** ✅
-     * -> 不传 ✅ -> **默认全开** ✅
+     *   如果没有配置就是默认都加"
+     * -> `features.highlightXxx === false` -> **强制隐藏**
+     * -> 不传 -> **默认全开**
      */
     const toggles: Record<string, boolean | undefined> = {
       [HIGHLIGHT_ACTION_KEYS.comment]: merged.features?.highlightComment,
@@ -4524,11 +4524,11 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
        * ⚠️ 宿主没传 `onHighlightComment` ⇒ 这个按钮**不渲染**。
        */
       /*
-       * ⚠️⚠️ **宿主没接 -> 包内兜底** ✅
+       * ⚠️⚠️ **宿主没接 -> 包内兜底**
        *
-       * -> 加批注 ✅
-       * -> 宿主接了 ✅ -> 宿主负责弹编辑框 + 存 ✅
-       * -> 宿主没接 ✅ -> **包自己弹编辑框** ✅（默认全有 ✅）
+       * -> 加批注
+       * -> 宿主接了 -> 宿主负责弹编辑框 + 存
+       * -> 宿主没接 -> **包自己弹编辑框** （默认全有 ）
        */
       onHighlightComment: (id) => {
         if (onHighlightComment) {
@@ -4546,7 +4546,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
           if (onHighlightColorChange) {
             onHighlightColorChange(id, patch.color);
           } else {
-            /* 宿主没接 -> 包内改色 ✅ */
+            /* 宿主没接 -> 包内改色 */
             const current = effectiveHighlights.find((h) => h.id === id);
             internalHighlightsRef.current.update(id, {
               ...(current ?? {}),
@@ -4574,7 +4574,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         }
       },
       /*
-       * ⚠️ **删除** ✅ -> 宿主接了宿主删 ✅ -> 没接**包内删** ✅（兜底 ✅）
+       * ⚠️ **删除** -> 宿主接了宿主删 -> 没接**包内删** （兜底 ）
        */
       onHighlightRemove: (id) => {
         if (onHighlightRemove) {
@@ -5059,9 +5059,9 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   /*
    * ⚠️ **批注面板**（便利贴详情面板 + 锚点弹窗）
    *
-   * -> 原来这段有 252 行 ✅ -> 抽到 `useAnnotationPanel` ✅
-   * -> 逻辑**一个字都没改** ✅ -> 只是搬家 ✅
-   * -> `PdfViewer.tsx` 少了 252 行 ✅
+   * -> 原来这段有 252 行 -> 抽到 `useAnnotationPanel`
+   * -> 逻辑**一个字都没改** -> 只是搬家
+   * -> `PdfViewer.tsx` 少了 252 行
    */
   const {
     activeAnnotation,
@@ -5263,7 +5263,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       {children}
 
       {searchOpen ? (
-        /* ⚠️ **懒加载**（`Suspense`）→ 不点搜索就不加载 ✅ */
+        /* ⚠️ **懒加载**（`Suspense`）→ 不点搜索就不加载 */
         <Suspense fallback={null}>
           <SearchPanel
             search={searchEngine ?? null}
@@ -5294,7 +5294,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         ) : (
           <>
             {sidebar === 'thumbnails' && renderThumbnail ? (
-              /* ⚠️ **懒加载**（`Suspense`）→ 不点缩略图就不加载 ✅ */
+              /* ⚠️ **懒加载**（`Suspense`）→ 不点缩略图就不加载 */
               <Suspense fallback={null}>
                 <ThumbnailPanel
                   totalPages={numPages}
@@ -5311,7 +5311,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
             ) : null}
 
             {sidebar === 'outline' && getOutline ? (
-              /* ⚠️ **懒加载**（`Suspense`）→ 不点目录就不加载 ✅ */
+              /* ⚠️ **懒加载**（`Suspense`）→ 不点目录就不加载 */
               <Suspense fallback={null}>
                 <OutlinePanel
                   outline={outline}
@@ -5868,8 +5868,8 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       {/*
        * **"清除全部高亮"的确认框**。
        *
-       * ⚠️ **只有宿主传了 `onClearHighlights` 才弹** ✅
-       * -> 没传的话工具栏**不渲染**那个按钮 ✅ -> 也就无从点起 ✅
+       * ⚠️ **只有宿主传了 `onClearHighlights` 才弹**
+       * -> 没传的话工具栏**不渲染**那个按钮 -> 也就无从点起
        */}
       {onClearHighlights ? (
         <ConfirmDialog

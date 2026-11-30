@@ -104,29 +104,29 @@ export interface ToolbarProps {
    * **导出批注（便签）JSON**（用户需求："加三个按钮 导出带标注的pdf 导出标注
    * 导出带标注和高亮的pdf"）。
    *
-   * -> 高亮和批注**一起**导出 ✅ -> 一个文件 ✅
-   * -> 不传 -> 不渲染 ✅
+   * -> 高亮和批注**一起**导出 -> 一个文件
+   * -> 不传 -> 不渲染
    */
   onExportAnnotations?: () => void;
   /**
    * **导出批注（便签）为 Markdown**。
    *
-   * -> 纯文本 ✅ -> 贴到笔记软件 / 邮件里 ✅
-   * -> 不传 -> 不渲染 ✅
+   * -> 纯文本 -> 贴到笔记软件 / 邮件里
+   * -> 不传 -> 不渲染
    */
   onExportAnnotationsMarkdown?: () => void;
   /**
-   * **导出带批注和高亮的 PDF**（和 `onExportAnnotatedPdf` 的区别 ✅）：
+   * **导出带批注和高亮的 PDF**（和 `onExportAnnotatedPdf` 的区别 ）：
    *
-   * -> `onExportAnnotatedPdf` = **只有高亮** ✅
-   * -> `onExportAnnotatedPdfWithNotes` = **高亮 + 批注** ✅
-   * -> 不传 -> 不渲染 ✅
+   * -> `onExportAnnotatedPdf` = **只有高亮**
+   * -> `onExportAnnotatedPdfWithNotes` = **高亮 + 批注**
+   * -> 不传 -> 不渲染
    */
   onExportAnnotatedPdfWithNotes?: () => void;
   /**
-   * **导出带批注的 PDF**（只有批注 ✅）。
+   * **导出带批注的 PDF**（只有批注 ）。
    *
-   * -> 不传 -> 不渲染 ✅
+   * -> 不传 -> 不渲染
    */
   onExportNotesPdf?: () => void;
   /**
@@ -145,15 +145,15 @@ export interface ToolbarProps {
   /**
    * **清除全部高亮**（用户需求："包也内置一个清除高亮按钮吧"）。
    *
-   * -> 高亮数据在**宿主手里** ✅ -> 包只给按钮 ✅
-   * -> 不传 -> **不渲染** ✅（和 `onHighlightRemove` 一个思路 ✅）
+   * -> 高亮数据在**宿主手里** -> 包只给按钮
+   * -> 不传 -> **不渲染** （和 `onHighlightRemove` 一个思路 ）
    */
   onClearHighlights?: () => void;
   /**
    * **导入高亮**（用户反馈："导入高亮的icon重新设计一个能看得出是导入高亮的"）。
    *
-   * -> 高亮数据在**宿主手里** ✅ -> 包只给按钮 ✅
-   * -> 不传 -> **不渲染** ✅
+   * -> 高亮数据在**宿主手里** -> 包只给按钮
+   * -> 不传 -> **不渲染**
    */
   onImportHighlights?: () => void;
   /**
@@ -232,9 +232,9 @@ export function Toolbar(props: ToolbarProps) {
   /**
    * 文案解析（key → 文案）。
    *
-   * ⚠️ **必须用 `useCallback`** ✅
-   * -> 否则**每次渲染都是新函数** ✅
-   * -> 放进 `useMemo` 的依赖里 ✅ -> **每次都重算** ✅ -> 菜单项白白重建 ✅
+   * ⚠️ **必须用 `useCallback`**
+   * -> 否则**每次渲染都是新函数**
+   * -> 放进 `useMemo` 的依赖里 -> **每次都重算** -> 菜单项白白重建
    */
   const t = useCallback(
     (key: keyof Messages, vars?: Record<string, string | number>) =>
@@ -243,7 +243,7 @@ export function Toolbar(props: ToolbarProps) {
   );
 
   /*
-   * ⚠️ **显示开关的语义**（和选区浮层的动作开关一致 ✅）：
+   * ⚠️ **显示开关的语义**（和选区浮层的动作开关一致 ）：
    *
    * | 值 | 行为 |
    * |---|---|
@@ -270,10 +270,10 @@ export function Toolbar(props: ToolbarProps) {
   const showTheme = toolbar.showTheme !== false;
 
   /**
-   * ⚠️ **导出菜单的项**（用户需求 ✅）。
+   * ⚠️ **导出菜单的项**（用户需求 ）。
    *
-   * -> 只放**宿主真的接了**的 ✅ -> 不接就不出现 ✅
-   * -> **顺序 = 菜单里的顺序** ✅ -> 第一个也是**主按钮**的动作 ✅
+   * -> 只放**宿主真的接了**的 -> 不接就不出现
+   * -> **顺序 = 菜单里的顺序** -> 第一个也是**主按钮**的动作
    */
   const exportMenuItems = useMemo<ToolbarExportMenuItem[]>(() => {
     const list: ToolbarExportMenuItem[] = [];
@@ -297,12 +297,12 @@ export function Toolbar(props: ToolbarProps) {
     }
 
     /*
-     * ⚠️ **带标注的三个** ✅
+     * ⚠️ **带标注的三个**
      *
-     * -> 导出带标注的 PDF ✅
-     * -> 导出标注（JSON ✅）
-     * -> 导出带标注和高亮的 PDF ✅
-     * -> 导出标注为 Markdown ✅
+     * -> 导出带标注的 PDF
+     * -> 导出标注（JSON ）
+     * -> 导出带标注和高亮的 PDF
+     * -> 导出标注为 Markdown
      */
     if (onExportNotesPdf) {
       list.push({
@@ -590,21 +590,21 @@ export function Toolbar(props: ToolbarProps) {
          * 导出带标注和高亮的pdf 可以变成下拉框展示出来 跟之前的导出高亮pdf
          * 和导出高亮一起"）。
          *
-         * -> 导出功能**越来越多** ✅ -> 全排成按钮 ✅ -> 工具栏挤爆 ✅
-         * -> 收进**一个**下拉 ✅ -> 工具栏只多一个按钮 ✅
+         * -> 导出功能**越来越多** -> 全排成按钮 -> 工具栏挤爆
+         * -> 收进**一个**下拉 -> 工具栏只多一个按钮
          *
          * ### 菜单里有什么
          *
-         * - 导出带高亮的 PDF ✅（原有的 ✅）
-         * - 导出带**标注**的 PDF ✅（新 ✅）
-         * - 导出带**标注和高亮**的 PDF ✅（新 ✅）
-         * - 导出高亮 JSON ✅（原有的 ✅）
-         * - 导出**标注** JSON ✅（新 ✅）
-         * - 导出标注为 Markdown ✅（新 ✅）
+         * - 导出带高亮的 PDF （原有的 ）
+         * - 导出带**标注**的 PDF （新 ）
+         * - 导出带**标注和高亮**的 PDF （新 ）
+         * - 导出高亮 JSON （原有的 ）
+         * - 导出**标注** JSON （新 ）
+         * - 导出标注为 Markdown （新 ）
          *
-         * ⚠️ **主按钮 = 第一个可选项** ✅
-         * -> 点主按钮 ✅ -> 直接执行 ✅ -> 不用先展开 ✅
-         * -> 点箭头 ✅ -> 展开菜单 ✅ -> 选别的 ✅
+         * ⚠️ **主按钮 = 第一个可选项**
+         * -> 点主按钮 -> 直接执行 -> 不用先展开
+         * -> 点箭头 -> 展开菜单 -> 选别的
          */}
         <ToolbarExportMenu
           mainLabel={exportMenuItems[0]?.label ?? t('export.menu')}
@@ -619,8 +619,8 @@ export function Toolbar(props: ToolbarProps) {
          * ⚠️ **导入高亮**（用户反馈："导入高亮的icon重新设计一个
          * 能看得出是导入高亮的"）。
          *
-         * -> icon 是**文件 + 高亮块 + 向上箭头** ✅
-         *    -> 一眼看出"导入的是**高亮**" ✅（不是普通 JSON ✅）
+         * -> icon 是**文件 + 高亮块 + 向上箭头**
+         *    -> 一眼看出"导入的是**高亮**" （不是普通 JSON ）
          */}
         {showImportHighlights && onImportHighlights ? (
           <button
@@ -637,8 +637,8 @@ export function Toolbar(props: ToolbarProps) {
         {/*
          * ⚠️ **清除全部高亮**（用户需求："包也内置一个清除高亮按钮吧"）。
          *
-         * -> 高亮数据在宿主手里 ✅ -> 包只给按钮 ✅
-         * -> 不传 `onClearHighlights` -> 不渲染 ✅
+         * -> 高亮数据在宿主手里 -> 包只给按钮
+         * -> 不传 `onClearHighlights` -> 不渲染
          */}
         {showClearHighlights && onClearHighlights ? (
           <button
@@ -668,17 +668,17 @@ export function Toolbar(props: ToolbarProps) {
          *
          * -> **分裂按钮**：主按钮 = 用当前色高亮，▾ = 选颜色
          *
-         * ⚠️ **显示条件**（和选区浮层的动作开关一致 ✅）：
+         * ⚠️ **显示条件**（和选区浮层的动作开关一致 ）：
          *
          * | `toolbar.showHighlight` | 行为 |
          * |---|---|
          * | `undefined` | **保持原行为** —— 传了 `onToolbarHighlight` 才显示 |
-         * | `true` | **强制显示**（哪怕没传回调 ✅）|
+         * | `true` | **强制显示**（哪怕没传回调 ）|
          * | `false` | 强制隐藏 |
          *
-         * -> `true` 但没传回调 ✅ -> 按钮**只显示 UI** ✅
-         *    -> 点了**不会高亮** ✅（没回调可调 ✅）
-         *    -> -> 宿主可以先开 UI ✅ -> 之后再接上回调 ✅
+         * -> `true` 但没传回调 -> 按钮**只显示 UI**
+         *    -> 点了**不会高亮** （没回调可调 ）
+         *    -> -> 宿主可以先开 UI -> 之后再接上回调
          */}
         {showHighlight && (onToolbarHighlight || toolbar.showHighlight === true) ? (
           <ToolbarHighlightButton

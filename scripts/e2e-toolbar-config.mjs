@@ -88,12 +88,12 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
   const out = await page.evaluate(() => {
     const split = document.querySelector('.scpdf-toolbar__split');
     /*
-     * ⚠️ **箭头不唯一了** ✅
+     * ⚠️ **箭头不唯一了**
      *
-     * -> 工具栏现在有**两个**分割按钮 ✅
-     *    - 「导出」下拉 ✅ -> `aria-label="导出"` ✅
-     *    - 「高亮色板」✅ -> `aria-label="展开颜色下拉"` ✅
-     * -> 这里要的是**高亮色板**那个 ✅
+     * -> 工具栏现在有**两个**分割按钮
+     *    - 「导出」下拉 -> `aria-label="导出"`
+     *    - 「高亮色板」-> `aria-label="展开颜色下拉"`
+     * -> 这里要的是**高亮色板**那个
      */
     const arrow = document.querySelector(
       '.scpdf-toolbar__btn--split-arrow[aria-label="展开颜色下拉"]',
@@ -113,7 +113,7 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
     out.colorBarBg ?? '没有',
   );
 
-  // ⚠️ **点箭头 -> 展开色板** ✅
+  // ⚠️ **点箭头 -> 展开色板**
   await page.click('.scpdf-toolbar__btn--split-arrow[aria-label="展开颜色下拉"]');
   await page.waitForTimeout(600);
   const swatches = await page.evaluate(
@@ -124,10 +124,10 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
   /*
    * ⚠️ **色板必须完整可见**（用户反馈："下拉之后会出现滚动条 需要移出来"）
    *
-   * -> 之前是 `position: absolute` ✅
-   * -> 祖先 `.scpdf-toolbar__right` 的 `overflow-x: auto` ✅
-   *    -> 浏览器强制 `overflow-y: auto` ✅ -> 色板被裁 ✅
-   * -> 现在 `position: fixed` ✅ -> 不受祖先 overflow 影响 ✅
+   * -> 之前是 `position: absolute`
+   * -> 祖先 `.scpdf-toolbar__right` 的 `overflow-x: auto`
+   *    -> 浏览器强制 `overflow-y: auto` -> 色板被裁
+   * -> 现在 `position: fixed` -> 不受祖先 overflow 影响
    */
   const menuState = await page.evaluate(() => {
     const menu = document.querySelector('.scpdf-toolbar__color-menu');
@@ -135,14 +135,14 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
     const mr = menu.getBoundingClientRect();
     return {
       position: getComputedStyle(menu).position,
-      // ⚠️ **容器有没有多出纵向滚动条** ✅
+      // ⚠️ **容器有没有多出纵向滚动条**
       hasVScroll: right.scrollHeight > right.clientHeight,
       /*
-       * ⚠️ **色板有没有超出视口** ✅
+       * ⚠️ **色板有没有超出视口**
        *
-       * -> fixed 定位 ✅ -> 只受视口约束 ✅
-       * -> 之前是 absolute ✅ -> 被工具栏容器裁掉 ✅
-       *    -> 现在要比的是**视口** ✅ 而不是工具栏容器 ✅
+       * -> fixed 定位 -> 只受视口约束
+       * -> 之前是 absolute -> 被工具栏容器裁掉
+       *    -> 现在要比的是**视口** 而不是工具栏容器
        */
       outViewportBottom: mr.bottom - window.innerHeight,
       outViewportTop: -mr.top,
@@ -169,7 +169,7 @@ console.log('\n[2] 高亮按钮（分裂按钮）');
 /* ============ 3. 便签内容框在页边角不被裁 ============ */
 console.log('\n[3] 便签内容框在页边角不被裁');
 {
-  // ⚠️ **先造一个便签** ✅
+  // ⚠️ **先造一个便签**
   const t = await page.evaluate(() => {
     const c = document.querySelector('.scpdf-container');
     const cb = c.getBoundingClientRect();
@@ -218,10 +218,10 @@ console.log('\n[3] 便签内容框在页边角不被裁');
     if (noteCount > 0) {
       for (const pos of ['right', 'bottom-right']) {
         /*
-         * ⚠️ **把便签挪到页的边角** ✅
+         * ⚠️ **把便签挪到页的边角**
          *
-         * -> "bottom-right" 会把图标挪到**视口外** ✅（页很高 ✅）
-         * -> -> 先**滚到能看见的位置** ✅ 不然量不到任何东西 ✅
+         * -> "bottom-right" 会把图标挪到**视口外** （页很高 ）
+         * -> -> 先**滚到能看见的位置** 不然量不到任何东西
          */
         await page.evaluate((pos) => {
           const note = document.querySelector('.scpdf-sticky-note');
@@ -229,7 +229,7 @@ console.log('\n[3] 便签内容框在页边角不被裁');
           const nb = note.getBoundingClientRect();
           note.style.left = `${Math.round(pb.right - nb.left - 20)}px`;
           if (pos === 'bottom-right') {
-            // ⚠️ **放在【视口内**的右下角** ✅ 不然 hover 不到 ✅
+            // ⚠️ **放在【视口内**的右下角** 不然 hover 不到
             const cb = document.querySelector('.scpdf-container').getBoundingClientRect();
             note.style.top = `${Math.round(cb.bottom - nb.top - 40)}px`;
           }
@@ -273,17 +273,17 @@ console.log('\n[3] 便签内容框在页边角不被裁');
           /*
            * ⚠️ **离图标要近**（用户反馈："距离批注按钮太远"）
            *
-           * -> 之前翻到左边时 ✅ -> 框的**右边缘**贴着图标的左边缘 ✅
-           *    -> 框整个往左延伸 ✅ -> 框的主体离图标 142px ✅
-           * -> 现在改成**中心对齐** ✅ -> 框的中心 ≈ 图标的中心 ✅
+           * -> 之前翻到左边时 -> 框的**右边缘**贴着图标的左边缘
+           *    -> 框整个往左延伸 -> 框的主体离图标 142px
+           * -> 现在改成**中心对齐** -> 框的中心 ≈ 图标的中心
            */
           /*
-           * ⚠️ **量【边缘间距】和【重叠】** ✅
+           * ⚠️ **量【边缘间距】和【重叠】**
            *
-           * -> 用户反馈了两轮 ✅：
+           * -> 用户反馈了两轮 ：
            *    -> "距离批注按钮太远" ❌ -> 间距太大 ❌
            *    -> "离得又太近了 已经重叠上去了" ❌ -> 间距变成负数 ❌
-           * -> 目标：**间距 15~20px** ✅ 且**不重叠** ✅
+           * -> 目标：**间距 15~20px** 且**不重叠**
            */
           const iconRight = out.iconLeft + out.iconWidth;
           const gapRight = out.boxLeft - iconRight;
@@ -322,17 +322,17 @@ console.log('\n[3] 便签内容框在页边角不被裁');
 }
 
 /*
- * ⚠️ **没有选区时点【高亮】按钮 → toast 提示**（用户需求 ✅）。
+ * ⚠️ **没有选区时点【高亮】按钮 → toast 提示**（用户需求 ）。
  *
- * -> 选区是包内部的状态 ✅ -> 只有包知道有没有选中 ✅
- * -> 没有选区时 ✅ -> 弹 toast ✅ + **不调** `onToolbarHighlight` ✅
+ * -> 选区是包内部的状态 -> 只有包知道有没有选中
+ * -> 没有选区时 -> 弹 toast + **不调** `onToolbarHighlight`
  */
 console.log('\n[4] 无选区点高亮按钮的提示');
 /*
- * ⚠️ **必须先清掉选区** ✅
+ * ⚠️ **必须先清掉选区**
  *
- * -> 上一段测便签的时候**选过文字** ✅ -> 选区还在 ✅
- * -> 有选区就不会弹这个提示 ✅ -> 测的就不是"无选区"了 ❌
+ * -> 上一段测便签的时候**选过文字** -> 选区还在
+ * -> 有选区就不会弹这个提示 -> 测的就不是"无选区"了 ❌
  */
 await page.evaluate(() => {
   window.getSelection()?.removeAllRanges();
@@ -356,7 +356,7 @@ check(
 );
 check('提示是 info 类型', noSelectionToast.isInfo, noSelectionToast.isInfo ? 'info' : '不是');
 
-// ⚠️ **清掉 toast ✅**
+// ⚠️ **清掉 toast **
 await page.evaluate(() => {
   document.querySelectorAll('.scpdf-toast__close').forEach((b) => {
     b.click();
@@ -365,7 +365,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(400);
 
 /*
- * ⚠️ **有选区时点【高亮】按钮 → 不该弹这个提示** ✅
+ * ⚠️ **有选区时点【高亮】按钮 → 不该弹这个提示**
  */
 const hasSelection = await page.evaluate(() => {
   const c = document.querySelector('.scpdf-container');

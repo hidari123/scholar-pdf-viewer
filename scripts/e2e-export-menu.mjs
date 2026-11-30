@@ -3,15 +3,15 @@
  *
  * ## 覆盖
  *
- * 1. 工具栏有「导出」按钮 ✅（分割按钮 ✅）
- * 2. 点箭头 ✅ -> 菜单展开 ✅
- * 3. 菜单里有 6 项 ✅（含 3 个新增的 ✅）
- * 4. 菜单**在视口内** ✅（不被裁掉 ✅）
- * 5. 点菜单项 ✅ -> 菜单关闭 ✅
- * 6. Esc ✅ -> 菜单关闭 ✅
- * 7. 点外面 ✅ -> 菜单关闭 ✅
- * 8. 导出**批注** ✅ -> 文件里**有**批注 ✅
- * 9. 导出**批注（Markdown）** ✅ -> 内容对 ✅
+ * 1. 工具栏有「导出」按钮 （分割按钮 ）
+ * 2. 点箭头 -> 菜单展开
+ * 3. 菜单里有 6 项 （含 3 个新增的 ）
+ * 4. 菜单**在视口内** （不被裁掉 ）
+ * 5. 点菜单项 -> 菜单关闭
+ * 6. Esc -> 菜单关闭
+ * 7. 点外面 -> 菜单关闭
+ * 8. 导出**批注** -> 文件里**有**批注
+ * 9. 导出**批注（Markdown）** -> 内容对
  */
 
 import { existsSync, readdirSync } from 'node:fs';
@@ -102,7 +102,7 @@ check(
   items.some((t) => t.includes('Markdown')),
 );
 
-// [4] 菜单在视口内（不被裁掉 ✅）
+// [4] 菜单在视口内（不被裁掉 ）
 const pos = await page.evaluate(() => {
   const m = document.querySelector('.scpdf-toolbar__export-menu');
   if (!m) return null;
@@ -117,7 +117,7 @@ const pos = await page.evaluate(() => {
     ok: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth,
   };
 });
-check('菜单完整在视口内（不被裁掉 ✅）', pos?.ok === true, JSON.stringify(pos));
+check('菜单完整在视口内（不被裁掉 ）', pos?.ok === true, JSON.stringify(pos));
 
 // [5] Esc 关闭
 await page.keyboard.press('Escape');
@@ -132,11 +132,11 @@ await page.waitForTimeout(400);
 check('点外面关闭菜单', (await page.locator('.scpdf-toolbar__export-menu').count()) === 0);
 
 /*
- * ⚠️ **先造一条批注** ✅
+ * ⚠️ **先造一条批注**
  *
- * -> 没有批注 ✅ -> 导出的 JSON 里**没有** `annotations` 字段 ✅（设计如此 ✅）
- * -> 所以要**先造** ✅
- * -> 走 UI ✅：选字 ✅ -> 点浮层的「加批注」✅
+ * -> 没有批注 -> 导出的 JSON 里**没有** `annotations` 字段 （设计如此 ）
+ * -> 所以要**先造**
+ * -> 走 UI ：选字 -> 点浮层的「加批注」
  */
 const sel = await page.evaluate(() => {
   const items = document.querySelectorAll('.scpdf-text-layer__item');
@@ -161,7 +161,7 @@ if (sel) {
     await noteBtn.click();
     await page.waitForTimeout(900);
 
-    // ⚠️ **填内容 + 保存** ✅（包自带的富文本弹窗 ✅）
+    // ⚠️ **填内容 + 保存** （包自带的富文本弹窗 ）
     const editor = page.locator('.scpdf-annotation-dialog [contenteditable="true"]').first();
     if ((await editor.count()) > 0) {
       await editor.click();
@@ -193,7 +193,7 @@ let parsed = null;
 try {
   parsed = JSON.parse(text);
 } catch {
-  /* 忽略 ✅ */
+  /* 忽略 */
 }
 check('导出批注 JSON 能下载', Boolean(parsed), download.suggestedFilename());
 check(

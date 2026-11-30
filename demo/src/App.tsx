@@ -156,11 +156,11 @@ export default function App() {
       /**
        * **打开工具栏的"高亮"按钮**（E2E 用）
        *
-       * -> 现在高亮按钮**默认就显示** ✅ -> 这个开关不再需要 ✅
-       * -> 保留是为了不破坏已有的 E2E 脚本 ✅
+       * -> 现在高亮按钮**默认就显示** -> 这个开关不再需要
+       * -> 保留是为了不破坏已有的 E2E 脚本
        */
       enableToolbarHighlight() {
-        /* 现在默认显示 ✅ -> 什么都不用做 ✅ */
+        /* 现在默认显示 -> 什么都不用做 */
       },
       /**
        * **开关功能**（第 29 轮新增）。
@@ -354,14 +354,14 @@ export default function App() {
   /**
    * 传给包的高亮色板（语义 key → CSS 颜色）。
    *
-   * ⚠️ **不传也能用** ✅
-   * -> 包内置了一份色板 ✅（`BUILTIN_HIGHLIGHT_PALETTE` ✅）
-   * -> 之前 demo 自己组装一份 ✅ + 在 header 放了个取色器 ✅
-   *    -> 和包工具栏的**颜色下拉重复** ✅ ❌
-   *    -> 还把 header 撑高 ✅ -> 色板被裁 ✅ ❌
-   * -> 现在直接用包内置的 ✅
+   * ⚠️ **不传也能用**
+   * -> 包内置了一份色板 （`BUILTIN_HIGHLIGHT_PALETTE` ）
+   * -> 之前 demo 自己组装一份 + 在 header 放了个取色器
+   *    -> 和包工具栏的**颜色下拉重复** ❌
+   *    -> 还把 header 撑高 -> 色板被裁 ❌
+   * -> 现在直接用包内置的
    *
-   * -> 宿主要**自定义色** ✅ -> 传自己的 `highlightPalette` ✅（会完全覆盖 ✅）
+   * -> 宿主要**自定义色** -> 传自己的 `highlightPalette` （会完全覆盖 ）
    */
   const highlightPalette = BUILTIN_HIGHLIGHT_PALETTE;
 
@@ -456,7 +456,7 @@ export default function App() {
        * ⚠️⚠️ **换文档 → 换 documentId**  （用户反馈："换文章后旧高亮残留"）
        *
        * -> 之前用的是 `'local'`  -> **和更早的文档撞了**
-       * -> -> 旧文档的高亮**直接漏到新文档上** ✅ ❌
+       * -> -> 旧文档的高亮**直接漏到新文档上** ❌
        * -> -> 给每份文档**独立的 id**
        */
       setDocumentId('local-paper');
@@ -809,9 +809,9 @@ export default function App() {
      * -> 不配 `standardFontDataUrl` ❌
      *    -> pdf.js 请求不到标准字体 ❌
      *    -> 文档里**没内嵌字体**的页会画歪 ❌（首次打开乱码、刷新就没 ❌）
-     * -> `resolvePdfJsResourcePaths` 是包提供的 ✅
-     *    -> 标准字体用包内置的 ✅
-     *    -> 宿主要覆盖就传第二个参数 ✅
+     * -> `resolvePdfJsResourcePaths` 是包提供的
+     *    -> 标准字体用包内置的
+     *    -> 宿主要覆盖就传第二个参数
      */
     const resources = resolvePdfJsResourcePaths();
     const doc = await pdfjs.getDocument({
@@ -976,7 +976,7 @@ export default function App() {
   }, [documentId, highlights]);
 
   /**
-   * **导出批注（标注）JSON**（和高亮**一个文件** ✅）。
+   * **导出批注（标注）JSON**（和高亮**一个文件** ）。
    */
   const handleExportAnnotations = useCallback(() => {
     const doc = exportHighlights(documentId, highlights, stickyNotes);
@@ -985,7 +985,7 @@ export default function App() {
   }, [documentId, highlights, stickyNotes]);
 
   /**
-   * **导出批注为 Markdown**（纯文本 ✅ -> 贴到笔记软件 ✅）。
+   * **导出批注为 Markdown**（纯文本 -> 贴到笔记软件 ）。
    */
   const handleExportAnnotationsMarkdown = useCallback(() => {
     const md = exportMarkdown({
@@ -998,9 +998,9 @@ export default function App() {
   }, [documentId, highlights, stickyNotes]);
 
   /**
-   * **导出带批注的 PDF**（**只有批注** ✅）。
+   * **导出带批注的 PDF**（**只有批注** ）。
    *
-   * -> 批注写成 PDF 的 `/Subtype /Text` ✅ -> Acrobat / WPS 里是**黄色便签** ✅
+   * -> 批注写成 PDF 的 `/Subtype /Text` -> Acrobat / WPS 里是**黄色便签**
    */
   const handleExportNotesPdf = useCallback(() => {
     if (!sampleUrl) {
@@ -1014,7 +1014,7 @@ export default function App() {
         exportHighlightedPdf({
           pdfBytes: buffer,
           highlights: [],
-          // ⚠️ **不写高亮 ✅ 但要用它定位批注 ✅**
+          // ⚠️ **不写高亮 但要用它定位批注 **
           highlightPositions: highlights,
           annotations: stickyNotes,
           pageSizesPt: viewerRef.current?.getPageSizesPt() ?? [],
@@ -1035,9 +1035,9 @@ export default function App() {
   }, [sampleUrl, documentId, highlights, stickyNotes, t]);
 
   /**
-   * **导出带批注和高亮的 PDF** ✅
+   * **导出带批注和高亮的 PDF**
    *
-   * -> 和 `handleExportAnnotatedPdf`（只有高亮 ✅）的区别 ✅
+   * -> 和 `handleExportAnnotatedPdf`（只有高亮 ）的区别
    */
   const handleExportAnnotatedPdfWithNotes = useCallback(() => {
     if (!sampleUrl) {
@@ -1319,17 +1319,17 @@ export default function App() {
         </span>
 
         {/*
-          ⚠️ **这里原来有个高亮颜色选择器** ✅ -> **删掉了** ✅
+          ⚠️ **这里原来有个高亮颜色选择器** -> **删掉了** 
           *
-          * -> 包的工具栏**自带**颜色下拉 ✅（🖍 + ▾ ✅）
-          *    -> 里面有内置色板 ✅ -> 宿主不传也能选色 ✅
-          * -> demo 再放一个 ✅ -> **功能重复** ✅ ❌
-          * -> 而且那个取色器把 header 撑高了 ✅
-          *    -> header 是 `height: 46` + `overflowY: hidden` ✅
-          *    -> 色板被**拦腰裁掉** ✅ ❌（用户反馈"最上面出现乱码" ✅）
-          *    -> 截图确认：右上角的色块只显示下半截 ✅ ✅
+          * -> 包的工具栏**自带**颜色下拉 （🖍 + ▾ ）
+          *    -> 里面有内置色板 -> 宿主不传也能选色 
+          * -> demo 再放一个 -> **功能重复** ❌
+          * -> 而且那个取色器把 header 撑高了 
+          *    -> header 是 `height: 46` + `overflowY: hidden` 
+          *    -> 色板被**拦腰裁掉** ❌（用户反馈"最上面出现乱码" ）
+          *    -> 截图确认：右上角的色块只显示下半截 
           *
-          * -> 宿主要自定义色 ✅ -> 传 `highlightPalette` ✅（包会覆盖内置的 ✅）
+          * -> 宿主要自定义色 -> 传 `highlightPalette` （包会覆盖内置的 ）
           */}
       </div>
 
@@ -1426,22 +1426,22 @@ export default function App() {
            */
           printOrientation={printOrientation}
           /*
-           * ⚠️ **包的工具栏高亮按钮**（分裂按钮 🖍 + ▾ ✅）。
+           * ⚠️ **包的工具栏高亮按钮**（分裂按钮 🖍 + ▾ ）。
            *
-           * -> 之前藏在 `showToolbarHighlight` 后面 ✅（默认 false ✅）
-           *    -> 注释写的是"E2E 才打开" ✅
-           * -> 现在**默认打开** ✅ -> 宿主不用传 `showHighlight: true` ✅
-           * -> 包里已有内置色板和默认色 ✅ -> 宿主不传色板也能用 ✅
+           * -> 之前藏在 `showToolbarHighlight` 后面 （默认 false ）
+           *    -> 注释写的是"E2E 才打开"
+           * -> 现在**默认打开** -> 宿主不用传 `showHighlight: true`
+           * -> 包里已有内置色板和默认色 -> 宿主不传色板也能用
            */
           onToolbarHighlight={(color: string) => {
             setHighlightColor(color);
             /*
-             * ⚠️ **没有选区的提示由包弹** ✅
+             * ⚠️ **没有选区的提示由包弹**
              *
-             * -> 包知道有没有选区 ✅（选区是包内部的状态 ✅）
-             * -> 包会弹 toast ✅（宿主传了 `onToast` 就用宿主的 ✅）
-             * -> 而且**没有选区时根本不会调这个回调** ✅
-             * -> 所以这里不用再判断 ✅
+             * -> 包知道有没有选区 （选区是包内部的状态 ）
+             * -> 包会弹 toast （宿主传了 `onToast` 就用宿主的 ）
+             * -> 而且**没有选区时根本不会调这个回调**
+             * -> 所以这里不用再判断
              */
             if (!selection) {
               return;
