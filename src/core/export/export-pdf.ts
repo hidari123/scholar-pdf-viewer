@@ -641,10 +641,15 @@ export async function exportHighlightedPdf(
          * -> `of` 会按 PDFDocEncoding 写 ✅ -> 中文全变乱码 ✅（实测踩过的坑 ✅）
          */
         const contents = note.text.slice(0, 4000);
-        if (contents) {
-          const hex = pdfLib.PDFHexString.fromText
+        /*
+         * ⚠️ **`hex` 要在外面用** ✅（`/Popup` 也要写内容 ✅）
+         */
+        const hex = contents
+          ? pdfLib.PDFHexString.fromText
             ? pdfLib.PDFHexString.fromText(contents)
-            : pdfLib.PDFHexString.of(contents);
+            : pdfLib.PDFHexString.of(contents)
+          : null;
+        if (hex) {
           dict.set(pdfLib.PDFName.of('Contents'), hex);
         }
 
@@ -674,6 +679,50 @@ export async function exportHighlightedPdf(
         }
 
         annotsArray.push(context.register(context.obj(dict)));
+
+        /*
+         * ⚠️⚠️ **必须写 `/Popup`** ✅
+         *
+         * ## 为什么
+         *
+         * -> PDF 的 `/Text` 批注 ✅ -> **图标** ✅
+         * -> **hover 出来的文字** ✅ -> 来自 **`/Popup`** ✅（不是 `/Contents` ✅）
+         * -> 用户反馈："hover 到批注按钮上没效果" ✅
+         *
+         * ## pdf.js 怎么找它 ✅
+         *
+         * -> `AnnotationElement.hasPopupElement` ✅
+         *    -> `!!(popupElement || popup || data.popupRef)` ✅
+         * -> `popupRef` 来自 `/Popup` ✅ -> **有 `/Popup` 才会显示 tooltip** ✅
+         * -> `_hasPopupData` ✅ -> 看 `contentsObj.str` ✅ -> 有文字才显示 ✅
+         *
+         * ## `/Popup` 自己也要有 `/Parent` ✅
+         *
+         * -> pdf.js 的 `PopupAnnotation` ✅ -> 读 **`/Parent` 的 `/Contents`** ✅
+         *    -> 所以内容**要写两遍** ✅（父批注 ✅ + popup ✅）
+         */
+        const popup = pdfLib.PDFDict.withContext(context);
+        popup.set(pdfLib.PDFName.of('Type'), pdfLib.PDFName.of('Annot'));
+        popup.set(pdfLib.PDFName.of('Subtype'), pdfLib.PDFName.of('Popup'));
+
+        // ⚠️ **弹窗的位置** ✅ -> 图标的右边 ✅ -> 往下一格 ✅
+        const popupRectArray = pdfLib.PDFArray.withContext(context);
+        pushNumbers(popupRectArray, [
+          note.rect[2],
+          note.rect[1],
+          note.rect[2] + 160,
+          note.rect[1] - 80,
+        ]);
+        popup.set(pdfLib.PDFName.of('Rect'), context.register(popupRectArray));
+
+        if (contents) {
+          popup.set(pdfLib.PDFName.of('Contents'), hex);
+        }
+
+        // ⚠️ **`/Parent` 指回图标批注** ✅（pdf.js 从父对象读内容 ✅）
+        popup.set(pdfLib.PDFName.of('Parent'), context.register(context.obj(dict)));
+
+        dict.set(pdfLib.PDFName.of('Popup'), context.register(context.obj(popup)));
       }
 
       page.node.set(pdfLib.PDFName.of('Annots'), annotsArray);

@@ -354,6 +354,93 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
     expect(subtypes.filter((s) => s === '/Highlight')).toHaveLength(1);
     expect(subtypes.filter((s) => s === '/Text')).toHaveLength(1);
   });
+
+  /*
+   * ⚠️⚠️ **回归测试：便签要有 `/Popup`**（实测踩到的坑）。
+   *
+   * 用户反馈：
+   * > "我hover到批注按钮上没效果"
+   *
+   * ## 原因
+   *
+   * -> PDF 的 `/Text` 批注 ✅ -> 只是**图标** ✅
+   * -> **hover 出来的文字** ✅ -> 来自 **`/Popup`** ✅（不是 `/Contents` ✅）
+   * -> pdf.js 的 `hasPopupElement` ✅ -> 看 `data.popupRef` ✅
+   *    -> 没有 `/Popup` ✅ -> **不显示 tooltip** ✅
+   *
+   * ## `/Popup` 自己也要有 `/Parent` ✅
+   *
+   * -> pdf.js 的 `PopupAnnotation` ✅ -> 读**父对象的 `/Contents`** ✅
+   * -> 所以内容**要写两遍** ✅
+   */
+  it('**便签带 /Popup**（hover 能出内容）', async () => {
+    const doc = await pdfLib.PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.drawText('Hello World', { x: 10, y: 760, size: 12 });
+    const original = await doc.save();
+
+    const result = await exportHighlightedPdf({
+      pdfBytes: original,
+      highlights: [],
+      annotations: [{ id: 'n1', highlightId: 'h1', content: '<p>便签内容</p>' }],
+      highlightPositions: [makeHighlight()],
+      pageSizesPt,
+      pdfLib: pdfLib as unknown as PdfLibLike,
+    });
+
+    const reloaded = await pdfLib.PDFDocument.load(
+      result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) as ArrayBuffer,
+    );
+    const reloadedPage = reloaded.getPages()[0];
+    if (!reloadedPage) {
+      throw new Error('重新加载后没有页');
+    }
+
+    const annotsArray = reloadedPage.node.get(pdfLib.PDFName.of('Annots')) as
+      | { asArray?: () => unknown[] }
+      | undefined;
+    const refs = (annotsArray?.asArray?.() ?? []) as Parameters<
+      typeof reloaded.context.lookup
+    >[0][];
+    const textAnnots = refs
+      .map((ref) => reloaded.context.lookup(ref) as { get?: (k: unknown) => unknown })
+      .filter((dict) => {
+        const sub = dict.get?.(pdfLib.PDFName.of('Subtype')) as
+          | { toString?: () => string }
+          | undefined;
+        return sub?.toString?.() === '/Text';
+      });
+
+    expect(textAnnots).toHaveLength(1);
+
+    const noteDict = textAnnots[0];
+    // ⚠️ **`/Popup` 要在** ✅
+    const popupRef = noteDict?.get?.(pdfLib.PDFName.of('Popup'));
+    expect(popupRef).toBeTruthy();
+
+    // ⚠️ **`/Popup` 要有 `/Parent`** ✅（pdf.js 从父对象读内容 ✅）
+    const popup = reloaded.context.lookup(
+      popupRef as Parameters<typeof reloaded.context.lookup>[0],
+    ) as {
+      get?: (k: unknown) => unknown;
+    };
+    expect(popup.get?.(pdfLib.PDFName.of('Parent'))).toBeTruthy();
+
+    // ⚠️ **`/Popup` 自己也要有内容** ✅
+    const popupContents = popup.get?.(pdfLib.PDFName.of('Contents')) as
+      | { asString?: () => string; decodeText?: () => string }
+      | undefined;
+    // ⚠️ **是 hex 字符串 ✅**（UTF-16BE + BOM ✅）-> 要**解码** ✅
+    const hex = popupContents?.asString?.() ?? '';
+    expect(hex).toMatch(/^[0-9A-Fa-f]+$/);
+    const bytes = Buffer.from(hex, 'hex');
+    expect(bytes.subarray(0, 2).toString('hex')).toBe('feff');
+    const text = bytes.subarray(2).toString('utf16le');
+    // ⚠️ **UTF-16BE ✅** -> 换字节序 ✅
+    const beText = Buffer.from(bytes.subarray(2)).swap16().toString('utf16le');
+    expect(beText).toContain('便签内容');
+    expect(text.length).toBeGreaterThan(0);
+  });
 });
 
 /*
