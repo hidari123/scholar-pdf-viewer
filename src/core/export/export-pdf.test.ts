@@ -424,6 +424,29 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
     expect(noteDict?.get?.(pdfLib.PDFName.of('AP'))).toBeTruthy();
 
     /*
+     * ⚠️⚠️ **`/AP` 的 `/N` 必须真的是"流"**
+     *
+     * -> 之前多套了一层字典 -> `/N` 指向一个**空字典**
+     * -> 真正的外观流**没人引用**
+     * -> 阅读器**画不出图标** -> **便签图标整个消失**
+     *    -> 用户反馈："改之后无论是 chrome 还是 wps 都看不到批注图标了"
+     *
+     * -> 所以这里要**顺着 `/AP` -> `/N` 查到底**
+     * -> 查出来必须**有内容**（`getContentsString` 能读到）
+     */
+    const apRef = noteDict?.get?.(pdfLib.PDFName.of('AP'));
+    const apDict = reloaded.context.lookup(
+      apRef as Parameters<typeof reloaded.context.lookup>[0],
+    ) as { get?: (k: unknown) => unknown };
+    const nRef = apDict.get?.(pdfLib.PDFName.of('N'));
+    const appearance = reloaded.context.lookup(
+      nRef as Parameters<typeof reloaded.context.lookup>[0],
+    ) as { getContentsString?: () => string };
+    // ⚠️ **流才有 `getContentsString`** -> 字典没有
+    expect(typeof appearance.getContentsString).toBe('function');
+    expect(appearance.getContentsString?.()).toContain('re f');
+
+    /*
      * ⚠️⚠️ **`/Popup` 的 Rect y 必须从小到大**
      *
      * -> 之前写的是 `y1 - 80` -> **y1 比 y2 大**

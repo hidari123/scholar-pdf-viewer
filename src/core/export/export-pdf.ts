@@ -403,7 +403,13 @@ export async function exportHighlightedPdf(
     }
     dict.set(lib.PDFName.of('BBox'), context.register(bbox));
 
-    return context.register(context.obj(rawStream.of(dict, bytes)));
+    /*
+     * ⚠️ **返回流对象本身**（不要 register）
+     *
+     * -> 调用方会把 `/N` 直接指向它
+     * -> register 之后是间接引用 -> 再包一层就成空字典了
+     */
+    return rawStream.of(dict, bytes);
   };
 
   /**
@@ -838,10 +844,22 @@ export async function exportHighlightedPdf(
          */
         const appearance = buildNoteAppearanceStream(note.rect, note.color, context, pdfLib);
         if (appearance) {
+          /*
+           * ⚠️⚠️ **`/N` 必须直接指向那个流**
+           *
+           * -> 不能先 `context.register(...)` 再塞进去
+           * -> register 之后拿到的是**间接引用**（`767 0 R`）
+           * -> 再 `context.obj(...)` 会被**包成一个新的字典**
+           * -> 结果 `/AP << /N 768 0 R >>` 里的 768 是个**空字典**
+           *    -> 真正的外观流（767）**没人引用**
+           *    -> 阅读器**画不出图标** -> **便签图标整个消失**
+           *    -> 用户反馈："改之后无论是 chrome 还是 wps 都看不到批注图标了"
+           *
+           * -> 正确做法：`/N` 直接放**流对象本身**
+           * -> pdf-lib 保存时会自己把它写成间接引用
+           */
           const ap = pdfLib.PDFDict.withContext(context);
-          const normal = pdfLib.PDFDict.withContext(context);
-          normal.set(pdfLib.PDFName.of('N'), appearance);
-          ap.set(pdfLib.PDFName.of('N'), context.register(context.obj(normal)));
+          ap.set(pdfLib.PDFName.of('N'), appearance);
           dict.set(pdfLib.PDFName.of('AP'), context.register(context.obj(ap)));
         }
       }
