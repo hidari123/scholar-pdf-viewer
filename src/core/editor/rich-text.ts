@@ -140,23 +140,33 @@ export function defaultRichTextToolbar(
   }
 
   /*
-   * ⚠️⚠️ **"文字高亮"按钮已从默认工具栏移除**（用户反馈：
-   * "把富文本编辑框里的文字高亮这个按钮去掉吧 功能和高亮重复了而且图标很丑"）。
+   * "文字背景颜色"（`textHighlight`）。
    *
-   * ### 为什么去掉
+   * ### 和"高亮"的区别
    *
-   * -> 实现上它就是 \`hiliteColor\` 的**别名**
-   *    -> \`execCommand(command === 'textHighlight' ? 'hiliteColor' : command, ...)\`
-   * -> 功能**完全重复** ❌
-   * -> 图标（"A" + 背景块）**不好看** ❌
+   * -> `hiliteColor` = **荧光笔**（背景 + 字色一起变）
+   * -> `textHighlight` = **纯背景**（字色完全不变）
    *
-   * ### 但是**命令和图标保留**
+   * ### 为什么又加回来了
    *
-   * -> 宿主可以自己在 \`annotationToolbar\` 里加回来
-   * -> 命令（\`textHighlight\`）保留 -> 宿主的自定义工具栏能用
-   * -> 图标（\`textHighlight\`）保留 -> 宿主想用能用
-   * -> **不破坏**已有宿主的自定义工具栏
+   * -> 之前被移出过（理由是"功能重复"）
+   * -> 但这两个**在浏览器里表现不一样**：`hiliteColor` 会连带改字色
+   * -> 用户反馈："新建批注的时候为什么没有文字颜色/文字背景颜色的功能"
+   * -> 宿主想要"只改底色"时，**没有按钮可用**
+   *
+   * ### 图标
+   *
+   * -> "A" + **背后**的色块（马克笔涂在字上）
+   * -> 和 `textColor`（"A" + **下面**的色条）**区分得开**
    */
+  if (palette) {
+    items.push({
+      command: 'textHighlight',
+      label: '{richtext.textHighlight}',
+      icon: 'textHighlight',
+      palette,
+    });
+  }
 
   items.push(
     // ⚠️ **文字颜色用【深色】色板**（浅色当字色看不见）

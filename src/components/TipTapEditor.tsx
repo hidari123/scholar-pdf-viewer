@@ -167,6 +167,16 @@ export function TipTapEditor(props: TipTapEditorProps) {
    */
   const lastHtmlRef = useRef<string>(value);
 
+  /**
+   * **初始内容**（用 ref 存）。
+   *
+   * -> 创建编辑器时读它 -> 加载 effect 的依赖数组就能是空的
+   * -> 直接读 `value` 的话 -> 依赖数组得写 `[value]`
+   *    -> 每次外部改内容都**重建编辑器** -> 光标跳回开头 -> 输入被打断
+   */
+  const initialValueRef = useRef(value);
+  initialValueRef.current = value;
+
   // 动态加载 TipTap
   useEffect(() => {
     let cancelled = false;
@@ -176,7 +186,7 @@ export function TipTapEditor(props: TipTapEditorProps) {
         const mod = await import('./tiptap/runtime');
         if (cancelled) return;
         const created = mod.createTipTapEditor(hostRef.current, {
-          content: value,
+          content: initialValueRef.current,
           placeholder: placeholderRef.current ?? '',
           onChange: (html: string) => {
             lastHtmlRef.current = html;
@@ -200,11 +210,16 @@ export function TipTapEditor(props: TipTapEditorProps) {
     /*
      * ⚠️⚠️ **依赖数组必须是空的**（只在挂载时加载一次）。
      *
-     * → 如果依赖了 `value` → **每敲一个字就重建编辑器** → **输入全丢** ❌
+     * → 如果依赖了 `value` → **每敲一个字就重建编辑器** → **输入全丢**
      *   （实测：打字后 ProseMirror 里还是空的）
      * → 内容的同步交给下面那个 effect
+     *
+     * ⚠️⚠️ **之前这里写的是 `[value]`** → 注释和代码矛盾
+     * → 宿主改一次内容 → 整个编辑器**重建** → **光标跳回开头** → **输入被打断**
+     * → 初始内容走 `initialValueRef` → 依赖数组**真的是空的**
+     * → 内容的同步交给下面那个 effect
      */
-  }, [value]);
+  }, []);
 
   // 外部内容变化 → 同步到编辑器
   useEffect(() => {
@@ -313,6 +328,14 @@ export function TipTapEditor(props: TipTapEditorProps) {
         items={items}
         icons={icons}
         palette={palette}
+        /*
+         * ⚠️⚠️ **必须传 `textPalette`**
+         *
+         * -> 工具栏里 `foreColor` 的面板用它当色板
+         * -> 不传 -> 宿主**自定义工具栏**（`annotationToolbar`）里
+         *    那一项没有自带 `palette` -> 面板**是空的**
+         */
+        textPalette={textPalette}
         t={t}
         locale={locale}
         onOverlayStateChange={onOverlayStateChange}

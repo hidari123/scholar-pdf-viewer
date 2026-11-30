@@ -884,8 +884,19 @@
  * -> 但为了稳妥（宿主也可能把编辑器放在插槽里）
  * -> 这里**显式恢复**
  */
+/*
+ * -> 便利贴面板（`AnnotationPanel`）是 `position: absolute`
+ *    -> **在 `.scpdf-root` 里面**
+ *    -> 命中上面那条 `.scpdf-root ::selection { background: transparent }`
+ *    -> 选区**看不见** -> 用户以为**框选不了**
+ *
+ * 原来的 `.scpdf-rich-text-editor` 类名少了一个下划线
+ * -> 真实类名是 `.scpdf-rich-text__editor`
+ * -> 那条规则**从来没匹配到过**
+ */
 .scpdf-annotation-dialog ::selection,
-.scpdf-rich-text-editor ::selection {
+.scpdf-annotation-panel ::selection,
+.scpdf-rich-text__editor ::selection {
   background: var(--scpdf-editor-selection-color, rgba(0, 90, 255, 0.22));
 }
 

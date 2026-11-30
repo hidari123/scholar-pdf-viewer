@@ -127,8 +127,9 @@ try {
     ),
   );
   check('有"高亮"按钮', labels.includes('高亮'), labels.join(','));
-  // ⚠️ **"文字高亮"已从默认工具栏移除**（用户反馈："功能重复 + 图标很丑"）
-  check('**没有"文字高亮"按钮**（功能和高亮重复）', !labels.includes('文字高亮'), labels.join(','));
+  // "文字高亮"（纯背景色，字色不变）又加回了默认工具栏
+  // 用户反馈："新建批注的时候为什么没有文字颜色/文字背景颜色的功能"
+  check('**有"文字高亮"按钮**（纯背景色，字色不变）', labels.includes('文字高亮'), labels.join(','));
   check('有"文字颜色"按钮', labels.includes('文字颜色'), '');
   check('有"清除格式"按钮', labels.includes('清除格式'), '');
 
@@ -137,7 +138,7 @@ try {
     const out = {};
     for (const b of document.querySelectorAll('.scpdf-annotation-dialog .scpdf-rich-text__btn')) {
       const label = b.getAttribute('aria-label');
-      if (label && ['高亮', '文字颜色', '清除格式'].includes(label)) {
+      if (label && ['高亮', '文字高亮', '文字颜色', '清除格式'].includes(label)) {
         out[label] = b.querySelector('svg')?.innerHTML ?? '';
       }
     }
@@ -145,8 +146,8 @@ try {
   });
   const iconValues = Object.values(icons);
   check(
-    '**3 个图标互不相同**',
-    new Set(iconValues).size === iconValues.length && iconValues.length === 3,
+    '**4 个图标互不相同**',
+    new Set(iconValues).size === iconValues.length && iconValues.length === 4,
     Object.entries(icons)
       .map(([k, v]) => `${k}=${v.length}字符`)
       .join(' '),

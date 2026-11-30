@@ -148,26 +148,36 @@ describe('defaultRichTextToolbar', () => {
     expect(commands).toContain('hiliteColor');
   });
 
-  it('**按钮顺序固定**（加粗 -> 斜体 -> 下划线 -> 删除线 -> 高亮 -> 文字颜色）', () => {
+  it('**按钮顺序固定**（加粗 -> 斜体 -> 下划线 -> 删除线 -> 高亮 -> 文字高亮 -> 文字颜色）', () => {
     const commands = defaultRichTextToolbar({ yellow: '#ff0' }).map((i) => i.command);
-    expect(commands.slice(0, 6)).toEqual([
+    expect(commands.slice(0, 7)).toEqual([
       'bold',
       'italic',
       'underline',
       'strikeThrough',
       'hiliteColor',
+      'textHighlight',
       'foreColor',
     ]);
   });
 
   /*
-   * ⚠️ **"文字高亮"不在默认工具栏里**（用户反馈：
-   * "把富文本编辑框里的文字高亮这个按钮去掉吧 功能和高亮重复了而且图标很丑"）。
+   * "文字高亮"（纯背景色，字色不变）在默认工具栏里。
    *
-   * -> 但**命令保留** -> 宿主可以自己加回来
+   * -> 之前被移除过（理由是"功能和高亮重复"）
+   * -> 但用户反馈："新建批注的时候为什么没有文字颜色/文字背景颜色的功能"
+   * -> 宿主想要"只改底色"时没有按钮可用
    */
-  it('**默认工具栏没有"文字高亮"**（功能和高亮重复）', () => {
+  it('**默认工具栏有"文字高亮"**（纯背景色，字色不变）', () => {
     const commands = defaultRichTextToolbar({ yellow: '#ff0' }).map((i) => i.command);
+    expect(commands).toContain('textHighlight');
+  });
+
+  /*
+   * 不带色板时，"文字高亮"没有色板可用 -> 不显示这个按钮。
+   */
+  it('不带色板时**没有"文字高亮"按钮**', () => {
+    const commands = defaultRichTextToolbar().map((i) => i.command);
     expect(commands).not.toContain('textHighlight');
   });
 

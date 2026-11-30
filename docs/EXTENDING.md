@@ -326,32 +326,41 @@ function MyEditor(props: {
 
 > ⚠️ `onChange` 的第二个参数是**纯文本** -> 存的时候可以用它做搜索/复制 
 
-### ⚠️ 自定义编辑器要支持这三个颜色命令
+### ⚠️ 自定义编辑器要支持这几个颜色命令
 
-包会调这三个命令名：
+包会调这几个命令名：
 
-| 命令            | 作用             |
-| --------------- | ---------------- |
-| `textColor`     | 改文字颜色       |
-| `textHighlight` | 给文字加背景高亮 |
-| `clearFormat`   | 清除格式         |
+| 命令            | 作用                         | 用哪个色板 |
+| --------------- | ---------------------------- | ---------- |
+| `hiliteColor`   | 荧光笔（背景 + 字色一起变）  | `palette`  |
+| `textHighlight` | 纯背景色（字色不变）         | `palette`  |
+| `foreColor`     | 改文字颜色                   | `textPalette` |
+| `removeFormat`  | 清除格式                     | —          |
 
 ```tsx
 import { execRichTextCommand } from '@scholar-space/pdf-viewer';
 
-execRichTextCommand('textColor', { color: '#ff0000' });
-execRichTextCommand('textHighlight', { color: '#ffff00' });
+execRichTextCommand('foreColor', '#ff0000');
+execRichTextCommand('hiliteColor', '#ffff00');
+execRichTextCommand('textHighlight', '#ffff00');
 execRichTextCommand('removeFormat');
 ```
 
+### ⚠️ 自定义工具栏时，色板从 prop 取
+
+-> 宿主传 `annotationToolbar` 的话 ✅ 每一项**不会自带色板** ✅
+-> 面板的色板从 `palette` / `textPalette` **prop** 取 ✅
+-> **不传这两个 prop 的话，面板是空的** ✅
+
 ### ⚠️ 图标要能区分开
 
-- `textColor` = A + **色条**
-- `textHighlight` = **粗色带**
+- `foreColor` = A + **色条**
+- `textHighlight` = A + **背景块**
 - `clearFormat` = A + **斜杠**
+- `highlightColor` = 马克笔 + **色条**
 - `eraser` = **橡皮擦**（清除全部高亮 ）
 
-四个都**不能画成一样**
+五个都**不能画成一样**
 
 ---
 

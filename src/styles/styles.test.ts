@@ -168,4 +168,26 @@ describe('CSS 隔离（不影响宿主 ）', () => {
     const offenders = collectSelectors(css).filter((s) => !isPackageScoped(s));
     expect(offenders).toEqual([]);
   });
+
+  /*
+   * 批注编辑器里的选区要**看得见**。
+   *
+   * -> `.scpdf-root ::selection` 把选区背景改成透明（为了不让批注里打字时
+   *    下面的高亮块也"被选中"）
+   * -> 但**便利贴面板**（`AnnotationPanel`）在 `.scpdf-root` 里面
+   * -> 命中那条规则 -> 选区看不见 -> 用户以为**框选不了**
+   */
+  it('**批注编辑器恢复原生选区高亮**', () => {
+    const css = stripComments(readCss('viewer.css'));
+
+    // 便利贴面板（在里面）
+    expect(css).toMatch(/\.scpdf-annotation-panel\s*::selection/);
+    // 锚点弹窗
+    expect(css).toMatch(/\.scpdf-annotation-dialog\s*::selection/);
+    /*
+     * 原来的类名少了一个下划线 -> 那条规则**从来没匹配到过**
+     * -> 真实类名是 `.scpdf-rich-text__editor`
+     */
+    expect(css).toMatch(/\.scpdf-rich-text__editor\s*::selection/);
+  });
 });
