@@ -414,6 +414,39 @@ describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
     expect(textAnnots).toHaveLength(1);
 
     const noteDict = textAnnots[0];
+
+    /*
+     * ⚠️⚠️ **`/AP`（外观流）要在** ✅
+     *
+     * -> 没有 `/AP` ✅ -> 阅读器自己画图标 ✅ -> 长得不一样 ✅
+     *    -> 有的画不出来 ✅ -> **hover 光标是文字光标** ✅（用户反馈 ✅）
+     */
+    expect(noteDict?.get?.(pdfLib.PDFName.of('AP'))).toBeTruthy();
+
+    /*
+     * ⚠️⚠️ **`/Popup` 的 Rect y 必须从小到大** ✅
+     *
+     * -> 之前写的是 `y1 - 80` ✅ -> **y1 比 y2 大** ✅
+     * -> 阅读器算不出弹窗位置 ✅ -> tooltip **不出现** ✅（用户反馈 ✅）
+     */
+    const popupRefEarly = noteDict?.get?.(pdfLib.PDFName.of('Popup'));
+    const popupDictEarly = reloaded.context.lookup(
+      popupRefEarly as Parameters<typeof reloaded.context.lookup>[0],
+    ) as { get?: (k: unknown) => unknown };
+    /*
+     * ⚠️ **`/Rect` 是引用 ✅** -> 要 `context.lookup` ✅ 才是数组 ✅
+     */
+    const popupRectRef = popupDictEarly.get?.(pdfLib.PDFName.of('Rect'));
+    const popupRect = reloaded.context.lookup(
+      popupRectRef as Parameters<typeof reloaded.context.lookup>[0],
+    ) as { asArray?: () => number[] } | undefined;
+    const raw = popupRect?.asArray?.() ?? [];
+    expect(raw).toHaveLength(4);
+    // ⚠️ **数组里是 `PDFNumber` 对象 ✅** -> 要取 `asNumber()` ✅
+    const values = raw.map((n) => (n as { asNumber?: () => number }).asNumber?.() ?? 0);
+    // ⚠️ **y1 必须 <= y2** ✅
+    expect(values[1]).toBeLessThanOrEqual(values[3] ?? 0);
+
     // ⚠️ **`/Popup` 要在** ✅
     const popupRef = noteDict?.get?.(pdfLib.PDFName.of('Popup'));
     expect(popupRef).toBeTruthy();

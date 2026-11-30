@@ -323,6 +323,90 @@ export async function exportHighlightedPdf(
   const pages = doc.getPages();
 
   /**
+   * ⚠️⚠️ **画便签图标的外观流（`/AP`）** ✅
+   *
+   * ## 为什么要有
+   *
+   * -> 没有 `/AP` ✅ -> 阅读器**自己画** ✅ -> 长得不一样 ✅
+   *    -> 有的**根本画不出来** ✅ -> 只剩透明方块 ✅
+   *    -> **hover 光标是文字光标** ✅（用户反馈 ✅）
+   * -> 有 `/AP` ✅ -> **PDF 自己画** ✅ -> 到处一样 ✅ -> 光标是手型 ✅
+   *
+   * ## 画的是什么
+   *
+   * -> **黄色便签** ✅（`/Name /Comment` ✅ 的标准长相 ✅）
+   * -> 22×22 pt ✅ -> 里面三条**横线** ✅（像便签上的字 ✅）
+   *
+   * @param rect 图标的 PDF 点坐标矩形
+   * @param rgb 图标背景色（0~1 ✅）
+   * @param context pdf-lib 上下文
+   * @param lib pdf-lib 模块
+   * @returns 外观流；pdf-lib 没有 `PDFRawStream` 时返回 null ✅
+   */
+  const buildNoteAppearanceStream = (
+    rect: readonly number[],
+    rgb: readonly number[],
+    context: PdfContextLike,
+    lib: PdfLibLike,
+  ): unknown | null => {
+    const rawStream = (lib as { PDFRawStream?: { of: (d: unknown, c: Uint8Array) => unknown } })
+      .PDFRawStream;
+    if (!rawStream) {
+      return null;
+    }
+
+    const width = (rect[2] ?? 0) - (rect[0] ?? 0);
+    const height = (rect[3] ?? 0) - (rect[1] ?? 0);
+    if (width <= 0 || height <= 0) {
+      return null;
+    }
+
+    const r = rgb[0] ?? 1;
+    const g = rgb[1] ?? 0.85;
+    const b = rgb[2] ?? 0.3;
+    /*
+     * ⚠️ **外观流的坐标系** ✅
+     *
+     * -> 批注的外观流 ✅ -> 原点在**批注矩形的左下角** ✅
+     * -> 不是页面坐标 ✅ -> 所以直接用 0~宽 ✅
+     */
+    const lines = [
+      'q',
+      `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg`,
+      '0 0 ' + width.toFixed(2) + ' ' + height.toFixed(2) + ' re f',
+      'Q',
+      // ⚠️ **便签上的横线** ✅（深色 ✅）
+      'q',
+      '0.45 0.35 0.05 rg',
+      `${(width * 0.18).toFixed(2)} ${(height * 0.68).toFixed(2)} ${(width * 0.64).toFixed(2)} ${(height * 0.07).toFixed(2)} re f`,
+      `${(width * 0.18).toFixed(2)} ${(height * 0.48).toFixed(2)} ${(width * 0.64).toFixed(2)} ${(height * 0.07).toFixed(2)} re f`,
+      `${(width * 0.18).toFixed(2)} ${(height * 0.28).toFixed(2)} ${(width * 0.42).toFixed(2)} ${(height * 0.07).toFixed(2)} re f`,
+      'Q',
+    ].join('\n');
+
+    const bytes = new TextEncoder().encode(lines);
+
+    /*
+     * ⚠️ **外观流的字典** ✅
+     *
+     * -> `/Type /XObject` ✅
+     * -> `/Subtype /Form` ✅
+     * -> `/BBox [0 0 宽 高]` ✅ -> **在批注矩形内** ✅
+     * -> `/Resources` ✅ -> 空的也行 ✅（我们只用纯色 ✅）
+     */
+    const dict = lib.PDFDict.withContext(context);
+    dict.set(lib.PDFName.of('Type'), lib.PDFName.of('XObject'));
+    dict.set(lib.PDFName.of('Subtype'), lib.PDFName.of('Form'));
+    const bbox = lib.PDFArray.withContext(context);
+    for (const value of [0, 0, width, height]) {
+      bbox.push(lib.PDFNumber.of(value));
+    }
+    dict.set(lib.PDFName.of('BBox'), context.register(bbox));
+
+    return context.register(context.obj(rawStream.of(dict, bytes)));
+  };
+
+  /**
    * ⚠️⚠️ **读页上已有的批注**（返回**可直接 push** 的数组 ✅）
    *
    * ## 为什么不能直接用 `page.node.getAnnots?.()`
@@ -705,13 +789,24 @@ export async function exportHighlightedPdf(
         popup.set(pdfLib.PDFName.of('Type'), pdfLib.PDFName.of('Annot'));
         popup.set(pdfLib.PDFName.of('Subtype'), pdfLib.PDFName.of('Popup'));
 
-        // ⚠️ **弹窗的位置** ✅ -> 图标的右边 ✅ -> 往下一格 ✅
+        // ⚠️ **弹窗的位置** ✅ -> 图标的右边 ✅ -> 往下一点 ✅
+        /*
+         * ⚠️⚠️ **y 必须从小到大** ✅（PDF 的矩形规范 ✅）
+         *
+         * -> 之前写的是 `y1 - 80` ✅ -> **y1 反而比 y2 大** ✅
+         * -> 阅读器算不出弹窗位置 ✅ -> tooltip **跑到怪地方** ✅ 或者**不出现** ✅
+         * -> 用户反馈："hover 到批注上还是文字光标" ✅
+         *
+         * -> 用 `Math.min/Math.max` ✅ -> 保证 y1 < y2 ✅
+         */
+        const popupTop = note.rect[1] - 80;
+        const popupBottom = note.rect[3];
         const popupRectArray = pdfLib.PDFArray.withContext(context);
         pushNumbers(popupRectArray, [
           note.rect[2],
-          note.rect[1],
+          Math.min(popupTop, popupBottom),
           note.rect[2] + 160,
-          note.rect[1] - 80,
+          Math.max(popupTop, popupBottom),
         ]);
         popup.set(pdfLib.PDFName.of('Rect'), context.register(popupRectArray));
 
@@ -723,6 +818,32 @@ export async function exportHighlightedPdf(
         popup.set(pdfLib.PDFName.of('Parent'), context.register(context.obj(dict)));
 
         dict.set(pdfLib.PDFName.of('Popup'), context.register(context.obj(popup)));
+
+        /*
+         * ⚠️⚠️ **必须写 `/AP`（外观流）** ✅
+         *
+         * ## 为什么
+         *
+         * -> 没有 `/AP` ✅ -> 阅读器**自己画图标** ✅ -> 长得千奇百怪 ✅
+         *    -> 有的**画不出来** ✅ -> 只剩一个**透明方块** ✅
+         *    -> **hover 的光标是文字光标** ✅（点不到东西 ✅）
+         *    -> 用户反馈："hover在批注按钮上还是文字光标" ✅
+         * -> 有 `/AP` ✅ -> 用 PDF **自己画的图标** ✅ -> 哪个阅读器都一样 ✅
+         *    -> 光标也是**手型** ✅
+         *
+         * ## 画什么
+         *
+         * -> 一个**黄色便签** ✅（`/Name /Comment` ✅ 的标准样子 ✅）
+         * -> 22×22 pt ✅ -> 里面画几条**横线** ✅（像便签 ✅）
+         */
+        const appearance = buildNoteAppearanceStream(note.rect, note.color, context, pdfLib);
+        if (appearance) {
+          const ap = pdfLib.PDFDict.withContext(context);
+          const normal = pdfLib.PDFDict.withContext(context);
+          normal.set(pdfLib.PDFName.of('N'), appearance);
+          ap.set(pdfLib.PDFName.of('N'), context.register(context.obj(normal)));
+          dict.set(pdfLib.PDFName.of('AP'), context.register(context.obj(ap)));
+        }
       }
 
       page.node.set(pdfLib.PDFName.of('Annots'), annotsArray);

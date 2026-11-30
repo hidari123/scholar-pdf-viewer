@@ -41,13 +41,17 @@ describe('annotationsToPdfTextAnnots', () => {
     expect(annots[0]?.rect).toHaveLength(4);
   });
 
-  it('位置在高亮的右上角 ✅', () => {
+  it('位置在高亮的右上角**外侧** ✅', () => {
     const annots = annotationsToPdfTextAnnots([note], [highlight as never], pageSizes);
     const rect = annots[0]?.rect;
     expect(rect).toBeTruthy();
-    // ⚠️ **x2 应该在高亮的右边缘附近 ✅**
-    // -> 高亮右边缘 = 0.3 * 595 = 178.5 ✅
-    expect(rect?.[2]).toBeLessThanOrEqual(178.5);
+    /*
+     * ⚠️ **图标要在高亮右边缘的【外侧】** ✅
+     * -> 高亮右边缘 = 0.3 * 595 = 178.5 ✅
+     * -> 图标 x1 = 178.5 + 4 = **182.5** ✅ -> 不压在高亮上 ✅
+     * -> 用户反馈："觉得好像被压在文字下面了" ✅
+     */
+    expect(rect?.[0]).toBeGreaterThan(178.5);
     expect(rect?.[0]).toBeLessThan(rect?.[2] ?? 0);
   });
 

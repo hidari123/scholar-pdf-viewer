@@ -44,6 +44,17 @@ export interface PdfTextAnnot {
 /** 便签图标的边长（PDF 点 ✅） */
 export const PDF_NOTE_ICON_SIZE = 22;
 
+/**
+ * **便签图标和高亮之间的间隙**（PDF 点 ✅）。
+ *
+ * ⚠️ **为什么要留间隙** ✅
+ *
+ * -> 图标**贴在高亮右边缘** ✅ -> 会**压在高亮上** ✅
+ * -> 高亮是半透明黄底 ✅ -> 便签看着像"被文字压住" ✅
+ * -> 用户反馈："觉得好像被压在文字下面了" ✅
+ */
+export const NOTE_ICON_GAP = 4;
+
 /** 便签图标默认的颜色（PDF 点坐标 ✅）—— 和屏幕上的便签一致 ✅ */
 const DEFAULT_NOTE_RGB: [number, number, number] = [1, 0.85, 0.3];
 
@@ -120,13 +131,28 @@ export function noteIconRect(
   }
 
   /*
-   * ⚠️ **贴在右上角** ✅
+   * ⚠️ **贴在高亮的右上角** ✅
+   *
    * -> 屏幕上是 `高亮右上角 + (6, -10)` ✅
-   * -> PDF 里简化成：**右上角对齐** ✅ -> 往左下各让一点 ✅
+   * -> PDF 里：**往右让一点** ✅ -> 不然**压在高亮上** ✅
+   *    -> 高亮是半透明黄底 ✅ -> 便签看着像"被压住" ✅
+   *    -> 用户反馈："觉得好像被压在文字下面了" ✅
+   *
+   * ⚠️ **图标大小 22pt** ✅ -> 高亮一行高 22pt ✅ -> 正好错开 ✅
    */
   const size = PDF_NOTE_ICON_SIZE;
-  const x1 = Math.max(0, pdfRect[2] - size);
-  const y1 = Math.max(0, pdfRect[3] - size);
+  /*
+   * ⚠️ **不能超出页面** ✅
+   *
+   * -> 往右让了间隙 ✅ -> 高亮靠右的时候 ✅ -> 图标**跑出页面** ✅
+   * -> 阅读器**不显示**跑出去的批注 ✅ -> 又变成"没导出" ✅
+   */
+  const maxX = pageSize.width - size;
+  const x1 = Math.min(Math.max(0, pdfRect[2] + NOTE_ICON_GAP), Math.max(0, maxX));
+  const y1 = Math.min(
+    Math.max(0, pdfRect[3] - size + NOTE_ICON_GAP),
+    Math.max(0, pageSize.height - size),
+  );
   return [x1, y1, x1 + size, y1 + size];
 }
 
