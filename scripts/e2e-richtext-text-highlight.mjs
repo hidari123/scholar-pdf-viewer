@@ -1,12 +1,11 @@
 /**
- * E2E：文字颜色用**深色** + 三个按钮的图标各不相同 + **"文字高亮"已移除**。
+ * E2E：文字颜色用**深色** + 三个按钮的图标各不相同 + **"文字高亮"整个移除**。
  *
  * ## 用户反馈
  *
- * > "1. 富文本的那个文字颜色 如果是放在文字上 就太浅了 文字可以适当加深颜色；
- *    但是这个颜色可以放在文字的高亮上 增加一个添加文字高亮的按钮"
+ * > "1. 富文本的那个文字颜色 如果是放在文字上 就太浅了 文字可以适当加深颜色"
  * > "2. 富文本的清除格式按钮没生效 并且图标还是跟文字颜色相同 需要重新设计过图标"
- * > "把富文本编辑框里的文字高亮这个按钮去掉吧 功能和高亮重复了而且图标很丑"  ← **第 27 轮**
+ * > "文字高亮这个按钮去掉 只要高亮就行了 这两个按钮重复 你从根源上把它去掉"
  *
  * ## 修法
  *
@@ -14,8 +13,8 @@
  * - **三个图标** -> `highlightColor`（笔）/ `textColor`（A+横条）/ `clearFormat`（A+斜杠）
  *   -> **各不相同**
  * - **清除格式** -> TipTap 加 `unsetColor` + `unsetHighlight` -> **真清干净**
- * - **"文字高亮"** -> **从默认工具栏移除**（功能重复 + 图标丑）❌
- *   -> 但**命令和图标保留** -> 宿主可自己加回来
+ * - **"文字高亮"** -> **从根源上整个移除**（命令 / 图标 / 文案都没了）
+ *   -> 实测它和高亮输出的 HTML **完全一样** -> 纯重复
  *
  * 用法：`node scripts/e2e-richtext-text-highlight.mjs`
  */
@@ -127,9 +126,13 @@ try {
     ),
   );
   check('有"高亮"按钮', labels.includes('高亮'), labels.join(','));
-  // "文字高亮"（纯背景色，字色不变）又加回了默认工具栏
-  // 用户反馈："新建批注的时候为什么没有文字颜色/文字背景颜色的功能"
-  check('**有"文字高亮"按钮**（纯背景色，字色不变）', labels.includes('文字高亮'), labels.join(','));
+  // "文字高亮"命令整个移除了（和高亮重复）
+  // 用户反馈："文字高亮这个按钮去掉 只要高亮就行了 这两个按钮重复"
+  check(
+    '**没有"文字高亮"按钮**（和高亮重复，整个移除了）',
+    !labels.includes('文字高亮'),
+    labels.join(','),
+  );
   check('有"文字颜色"按钮', labels.includes('文字颜色'), '');
   check('有"清除格式"按钮', labels.includes('清除格式'), '');
 
@@ -138,7 +141,7 @@ try {
     const out = {};
     for (const b of document.querySelectorAll('.scpdf-annotation-dialog .scpdf-rich-text__btn')) {
       const label = b.getAttribute('aria-label');
-      if (label && ['高亮', '文字高亮', '文字颜色', '清除格式'].includes(label)) {
+      if (label && ['高亮', '文字颜色', '清除格式'].includes(label)) {
         out[label] = b.querySelector('svg')?.innerHTML ?? '';
       }
     }
@@ -146,8 +149,8 @@ try {
   });
   const iconValues = Object.values(icons);
   check(
-    '**4 个图标互不相同**',
-    new Set(iconValues).size === iconValues.length && iconValues.length === 4,
+    '**3 个图标互不相同**',
+    new Set(iconValues).size === iconValues.length && iconValues.length === 3,
     Object.entries(icons)
       .map(([k, v]) => `${k}=${v.length}字符`)
       .join(' '),

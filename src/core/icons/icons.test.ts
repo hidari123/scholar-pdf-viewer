@@ -53,7 +53,6 @@ const ALL_ICONS: IconName[] = [
   'italic',
   'underline',
   'textColor',
-  'textHighlight',
   'list',
   'listOrdered',
   'menu',
@@ -83,7 +82,7 @@ describe('内置图标集', () => {
    * "清空format这个功能的按钮和修改文字颜色的按钮一样 需要区分开"）。
    */
   it('**颜色相关的图标互不相同**（用户分不清哪个是哪个）', () => {
-    const colorIcons: IconName[] = ['highlightColor', 'textHighlight', 'textColor', 'clearFormat'];
+    const colorIcons: IconName[] = ['highlightColor', 'textColor', 'clearFormat'];
     const shapes = colorIcons.map((name) => JSON.stringify(getIconShape(name)));
     expect(new Set(shapes).size, '颜色图标有重复的').toBe(colorIcons.length);
   });

@@ -215,8 +215,6 @@ export interface Messages {
   'richtext.underline': string;
   'richtext.strikeThrough': string;
   'richtext.highlight': string;
-  /** 文字高亮（背景色，字色不变） */
-  'richtext.textHighlight': string;
   /** "无背景色"（色板第一个斜杠色块） */
   'richtext.noColor': string;
   'richtext.textColor': string;
@@ -394,7 +392,6 @@ export const ZH_MESSAGES: Messages = {
   'richtext.underline': '下划线',
   'richtext.strikeThrough': '删除线',
   'richtext.highlight': '高亮',
-  'richtext.textHighlight': '文字高亮',
   'richtext.noColor': '无背景色',
   'richtext.textColor': '文字颜色',
   'richtext.link': '链接',
@@ -524,7 +521,6 @@ export const EN_MESSAGES: Messages = {
   'richtext.underline': 'Underline',
   'richtext.strikeThrough': 'Strikethrough',
   'richtext.highlight': 'Highlight',
-  'richtext.textHighlight': 'Text highlight',
   'richtext.noColor': 'No color',
   'richtext.textColor': 'Text color',
   'richtext.link': 'Link',

@@ -16,6 +16,8 @@ import type {
   SelectionData,
 } from '@scholar-space/pdf-viewer';
 import {
+  BUILTIN_ANNOTATION_PALETTE,
+  BUILTIN_ANNOTATION_TEXT_PALETTE,
   BUILTIN_HIGHLIGHT_PALETTE,
   downloadFile,
   exportHighlightedPdf,
@@ -364,6 +366,15 @@ export default function App() {
    * -> 宿主要**自定义色** -> 传自己的 `highlightPalette` （会完全覆盖 ）
    */
   const highlightPalette = BUILTIN_HIGHLIGHT_PALETTE;
+
+  /**
+   * **批注编辑器的两个色板**。
+   *
+   * -> `ANNOTATION_PALETTE` = 高亮底色（浅色 ✅）
+   * -> `ANNOTATION_TEXT_PALETTE` = 文字颜色（深色 ✅）
+   */
+  const ANNOTATION_PALETTE = BUILTIN_ANNOTATION_PALETTE;
+  const ANNOTATION_TEXT_PALETTE = BUILTIN_ANNOTATION_TEXT_PALETTE;
 
   /** 选区（宿主拿到的几何） */
   const [selection, setSelection] = useState<SelectionData | null>(null);
@@ -1603,6 +1614,15 @@ export default function App() {
             setHint(t('demo.savedNote'));
           }}
           locale={locale}
+          /*
+           * 色板和编辑器（和包自带的弹窗**完全一致**）。
+           *
+           * -> 不传色板 -> "高亮"按钮不渲染 + 颜色面板是空的
+           * -> 包内部有兜底，但 demo 这里显式传一遍，和另一个入口保持一致
+           */
+          palette={ANNOTATION_PALETTE}
+          textPalette={ANNOTATION_TEXT_PALETTE}
+          editor={TipTapEditor}
         />
       </div>
     </div>

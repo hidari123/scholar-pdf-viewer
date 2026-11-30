@@ -451,14 +451,13 @@ import { buildLocaleTable } from '@scholar-space/pdf-viewer';
 | `annotationTextPalette` | 文字的**颜色 / 高亮**    | 内置         |
 | `highlightPalette`      | **选区高亮**的颜色       | 内置（8 色） |
 
-### 工具栏里的四个颜色命令
+### 工具栏里的两个颜色命令
 
-| 命令            | 作用                         | 色板         |
-| --------------- | ---------------------------- | ------------ |
-| `hiliteColor`   | 荧光笔（背景 + 字色一起变）  | `annotationPalette` |
-| `textHighlight` | 纯背景色（字色不变）         | `annotationPalette` |
-| `foreColor`     | 改文字颜色                   | `annotationTextPalette` |
-| `removeFormat`  | 清除格式（**A + 斜杠**）     | —            |
+| 命令           | 作用                     | 色板                    |
+| -------------- | ------------------------ | ----------------------- |
+| `hiliteColor`  | 背景色（荧光笔效果）     | `annotationPalette`     |
+| `foreColor`    | 改文字颜色               | `annotationTextPalette` |
+| `removeFormat` | 清除格式（**A + 斜杠**） | —                       |
 
 > ⚠️ `clearFormat`（清格式）和 `eraser`（清除全部高亮）是**两个不同的图标** 
 

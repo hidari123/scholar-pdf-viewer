@@ -148,36 +148,28 @@ describe('defaultRichTextToolbar', () => {
     expect(commands).toContain('hiliteColor');
   });
 
-  it('**按钮顺序固定**（加粗 -> 斜体 -> 下划线 -> 删除线 -> 高亮 -> 文字高亮 -> 文字颜色）', () => {
+  it('**按钮顺序固定**（加粗 -> 斜体 -> 下划线 -> 删除线 -> 高亮 -> 文字颜色）', () => {
     const commands = defaultRichTextToolbar({ yellow: '#ff0' }).map((i) => i.command);
-    expect(commands.slice(0, 7)).toEqual([
+    expect(commands.slice(0, 6)).toEqual([
       'bold',
       'italic',
       'underline',
       'strikeThrough',
       'hiliteColor',
-      'textHighlight',
       'foreColor',
     ]);
   });
 
   /*
-   * "文字高亮"（纯背景色，字色不变）在默认工具栏里。
+   * "文字高亮"命令**整个移除**了（用户反馈："文字高亮这个按钮去掉
+   * 只要高亮就行了 这两个按钮重复 你从根源上把它去掉"）。
    *
-   * -> 之前被移除过（理由是"功能和高亮重复"）
-   * -> 但用户反馈："新建批注的时候为什么没有文字颜色/文字背景颜色的功能"
-   * -> 宿主想要"只改底色"时没有按钮可用
+   * -> 实测：`hiliteColor` 和 `textHighlight` 输出的 HTML **完全一样**
+   *   -> 都是 `<span style="background-color: ...">`
+   * -> 纯重复 -> 命令类型、图标、文案**全部删掉**
    */
-  it('**默认工具栏有"文字高亮"**（纯背景色，字色不变）', () => {
+  it('**没有"文字高亮"命令**（和高亮重复，整个移除了）', () => {
     const commands = defaultRichTextToolbar({ yellow: '#ff0' }).map((i) => i.command);
-    expect(commands).toContain('textHighlight');
-  });
-
-  /*
-   * 不带色板时，"文字高亮"没有色板可用 -> 不显示这个按钮。
-   */
-  it('不带色板时**没有"文字高亮"按钮**', () => {
-    const commands = defaultRichTextToolbar().map((i) => i.command);
     expect(commands).not.toContain('textHighlight');
   });
 
@@ -200,18 +192,6 @@ describe('defaultRichTextToolbar', () => {
     expect(isNoColor(undefined)).toBe(false);
   });
 
-  it('**"文字高亮"命令仍然保留**（宿主可以自己加回来）', () => {
-    const custom = [
-      ...defaultRichTextToolbar({ yellow: '#ff0' }),
-      {
-        command: 'textHighlight' as const,
-        label: '{richtext.textHighlight}',
-        icon: 'textHighlight' as const,
-      },
-    ];
-    expect(custom.map((i) => i.command)).toContain('textHighlight');
-  });
-
   /*
    * ⚠️ **文字颜色必须用【深色】色板**（用户反馈：
    * "富文本的那个文字颜色 如果是放在文字上 就太浅了 文字可以适当加深颜色"）。
@@ -220,20 +200,6 @@ describe('defaultRichTextToolbar', () => {
     const items = defaultRichTextToolbar({ yellow: '#fff3a3' }, { red: '#c62828' });
     const fore = items.find((i) => i.command === 'foreColor');
     expect(fore?.palette).toEqual({ red: '#c62828' });
-  });
-
-  it('**"文字高亮"用高亮板**（浅色 -> 适合当背景）', () => {
-    // ⚠️ 默认工具栏里**没有**它（用户要求去掉）-> 宿主自己加 -> 用高亮板
-    const custom = [
-      ...defaultRichTextToolbar({ yellow: '#fff3a3' }, { red: '#c62828' }),
-      {
-        command: 'textHighlight' as const,
-        label: '{richtext.textHighlight}',
-        palette: { yellow: '#fff3a3' },
-      },
-    ];
-    const highlight = custom.find((i) => i.command === 'textHighlight');
-    expect(highlight?.palette).toEqual({ yellow: '#fff3a3' });
   });
 
   it('每个按钮都有 i18n 占位符（宿主才能翻译）', () => {

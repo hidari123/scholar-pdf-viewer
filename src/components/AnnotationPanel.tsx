@@ -31,6 +31,10 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnnotationRecord } from '../core/annotation/sticky-note';
+import {
+  BUILTIN_ANNOTATION_PALETTE,
+  BUILTIN_ANNOTATION_TEXT_PALETTE,
+} from '../core/config/builtin-defaults';
 import { sanitizeRichTextHtml } from '../core/editor/render-rich-text';
 import type { RichTextPalette, RichTextToolbarItem } from '../core/editor/rich-text';
 import { richTextToPlain, sanitizeRichText } from '../core/editor/rich-text';
@@ -151,8 +155,13 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     onDelete,
     onClose,
     toolbar,
-    palette,
-    textPalette,
+    /*
+     * ⚠️ **色板必须有内置兜底**（和 `AnnotationDialog` 一样）。
+     *
+     * -> 宿主直接用这个组件而不传色板 -> "高亮"按钮不渲染 + 颜色面板是空的
+     */
+    palette = BUILTIN_ANNOTATION_PALETTE,
+    textPalette = BUILTIN_ANNOTATION_TEXT_PALETTE,
     readOnly = false,
     icons,
     locale = 'zh',

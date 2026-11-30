@@ -42,6 +42,14 @@ export type { Features, PdfViewerConfig } from './core/config';
 export { mergeConfig, resolveConfigValue } from './core/config';
 export {
   /**
+   * **包内置的批注色板**（高亮底色 + 文字颜色）。
+   *
+   * -> 宿主直接用 `AnnotationDialog` 而不传色板时 -> 用这一份
+   * -> 传了就覆盖
+   */
+  BUILTIN_ANNOTATION_PALETTE,
+  BUILTIN_ANNOTATION_TEXT_PALETTE,
+  /**
    * **包内置的高亮色板**（宿主不传也能用）。
    *
    * -> 用户需求："高亮色…是包需要内置的 但是有接口宿主可以配置"

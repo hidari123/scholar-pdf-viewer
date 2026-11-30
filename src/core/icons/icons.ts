@@ -111,7 +111,6 @@ export type IconName =
   | 'redo'
   | 'textColor'
   /** 文字高亮（"A" + 背景块） */
-  | 'textHighlight'
   | 'list'
   | 'listOrdered'
   | 'menu'
@@ -433,21 +432,6 @@ export function getIconShape(name: IconName): IconShape | null {
         paths: ['M14 4l6 6-8 8H6v-6l8-8Z'],
         rects: [{ x: 4, y: 20, width: 16, height: 2, rx: 1 }],
       };
-    case 'textHighlight':
-      /*
-       * **文字高亮**（"A" + 文字**后面**的色块）。
-       *
-       * ⚠️ **必须和 `textColor` / `clearFormat` 长得不一样**（用户反馈：
-       * "清空format这个功能的按钮和修改文字颜色的按钮一样 需要区分开"）。
-       *
-       * -> `textColor`     = "A" + **下面**的色条
-       * -> `textHighlight` = "A" + **背后**的色块（像马克笔涂在字上）
-       * -> `clearFormat`   = "A" + **斜杠**划掉
-       */
-      return {
-        paths: ['M8 17 12 5l4 12', 'M9.5 13h5'],
-        rects: [{ x: 6, y: 8, width: 12, height: 9, rx: 1.5 }],
-      };
     case 'comment':
       // 对话气泡
       return {
@@ -678,7 +662,7 @@ export function getIconShape(name: IconName): IconShape | null {
        * **文字颜色**："A" + **下面一条粗色带**。
        *
        * ⚠️ **之前和 `clearFormat` 的几何完全一样** ❌
-       *    -> 现在：**粗**色带（`clearFormat` 是斜杠，`textHighlight` 是背景块）
+       *    -> 现在：**粗**色带（`clearFormat` 是斜杠）
        */
       return {
         paths: ['M8 17 12 5l4 12', 'M9.5 13h5'],

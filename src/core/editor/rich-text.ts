@@ -45,18 +45,6 @@ export type RichTextCommand =
   | 'strikeThrough'
   /** 高亮（背景色） */
   | 'hiliteColor'
-  /**
-   * **文字高亮**（背景色，**字色不变**）。
-   *
-   * ⚠️ **和 `hiliteColor` 的区别**：
-   * -> `hiliteColor` = 荧光笔效果（背景色 + 可能带浅色）
-   * -> `textHighlight` = 纯背景色，**字色完全不变**  （用户需求：
-   *    "这个颜色可以放在文字的高亮上"）
-   *
-   * ⚠️⚠️ **不在默认工具栏里**（用户反馈："功能和高亮重复了而且图标很丑"）❌
-   * -> 宿主可以自己在 `annotationToolbar` 里加回来
-   */
-  | 'textHighlight'
   /** 文字颜色 */
   | 'foreColor'
   /** 链接 */
@@ -99,7 +87,6 @@ export interface RichTextPalette {
  * | 高亮底色 | `hiliteColor` |  （有 palette 时） |
  * | A 文字颜色 | `foreColor` |  |
  *
- * ⚠️ **`textHighlight`（文字高亮）不在默认工具栏里**（用户反馈："功能重复 + 图标很丑"）❌
  * -> 但**命令和图标保留** -> 宿主可自己加回来
  * | 链接 | `createLink` |  |
  * | 无序列表 | `insertUnorderedList` |  |
@@ -115,7 +102,7 @@ export interface RichTextPalette {
  * -> 拿来当**文字颜色** -> **浅得看不见** ❌
  * -> 所以 `foreColor` **必须**用 `textPalette`（深色）
  *
- * @param palette 高亮色板（用于 `hiliteColor` / `textHighlight`）
+ * @param palette 高亮色板（用于 `hiliteColor`）
  * @param textPalette **文字颜色**色板（深色，用于 `foreColor`）
  * @returns 默认工具栏项
  */
@@ -135,35 +122,6 @@ export function defaultRichTextToolbar(
       command: 'hiliteColor',
       label: '{richtext.highlight}',
       icon: 'highlightColor',
-      palette,
-    });
-  }
-
-  /*
-   * "文字背景颜色"（`textHighlight`）。
-   *
-   * ### 和"高亮"的区别
-   *
-   * -> `hiliteColor` = **荧光笔**（背景 + 字色一起变）
-   * -> `textHighlight` = **纯背景**（字色完全不变）
-   *
-   * ### 为什么又加回来了
-   *
-   * -> 之前被移出过（理由是"功能重复"）
-   * -> 但这两个**在浏览器里表现不一样**：`hiliteColor` 会连带改字色
-   * -> 用户反馈："新建批注的时候为什么没有文字颜色/文字背景颜色的功能"
-   * -> 宿主想要"只改底色"时，**没有按钮可用**
-   *
-   * ### 图标
-   *
-   * -> "A" + **背后**的色块（马克笔涂在字上）
-   * -> 和 `textColor`（"A" + **下面**的色条）**区分得开**
-   */
-  if (palette) {
-    items.push({
-      command: 'textHighlight',
-      label: '{richtext.textHighlight}',
-      icon: 'textHighlight',
       palette,
     });
   }
@@ -285,20 +243,13 @@ export function execRichTextCommand(command: RichTextCommand, value?: string): v
    * execCommand('styleWithCSS', false, 'true')  再执行  → <span style="color: rgb(255,0,0)">
    * ```
    */
-  if (command === 'hiliteColor' || command === 'foreColor' || command === 'textHighlight') {
+  if (command === 'hiliteColor' || command === 'foreColor') {
     // ⚠️ **先开 CSS 模式**（全局状态，但只在执行前设置一次）
     try {
       document.execCommand('styleWithCSS', false, 'true');
     } catch {
       // 浏览器不支持 -> 退回默认（会生成 <font>，但至少不崩）
     }
-    /*
-     * ⚠️ **"文字高亮" -> 用 `hiliteColor` 实现**（用户需求：
-     * "这个颜色可以放在文字的高亮上 增加一个添加文字高亮的按钮"）。
-     *
-     * -> `hiliteColor` 在浏览器里就是**设置背景色**
-     * -> **不会改字色**  -> 正好是"文字高亮"要的效果
-     */
     /*
      * ⚠️⚠️ **"无背景色"**（用户需求："高亮这个按钮需要加上一个无背景颜色的选项，如飞书样式"）。
      *
@@ -317,11 +268,7 @@ export function execRichTextCommand(command: RichTextCommand, value?: string): v
       return;
     }
 
-    document.execCommand(
-      command === 'textHighlight' ? 'hiliteColor' : command,
-      false,
-      value ?? '#ffff00',
-    );
+    document.execCommand(command, false, value ?? '#ffff00');
     return;
   }
 

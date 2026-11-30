@@ -474,19 +474,15 @@ export function RichTextEditor(props: RichTextEditorProps) {
       <div className="scpdf-rich-text__toolbar" role="toolbar" ref={toolbarRef}>
         {items.map((item) => {
           /*
-           * ⚠️ **三个颜色命令都会弹面板**（用户需求）。
+           * ⚠️ **两个颜色命令都会弹面板**（用户需求）。
            *
-           * -> `hiliteColor`    = 高亮底色（浅色）
-           * -> `textHighlight` = 文字高亮（背景色，**字色不变**）
-           * -> `foreColor`     = 文字颜色（**深色**）
+           * -> `hiliteColor` = 高亮底色（浅色）
+           * -> `foreColor`  = 文字颜色（**深色**）
            *
            * -> `removeFormat`（清除格式）**不弹面板** -> 直接执行
            *    （用户反馈："清空format这个功能的按钮和修改文字颜色的按钮一样 需要区分开"）
            */
-          const hasPalette =
-            item.command === 'hiliteColor' ||
-            item.command === 'textHighlight' ||
-            item.command === 'foreColor';
+          const hasPalette = item.command === 'hiliteColor' || item.command === 'foreColor';
           const paletteOpen = openPalette === item.command;
           /*
            * ⚠️ **按下态**（用户需求：

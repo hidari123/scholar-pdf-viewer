@@ -730,7 +730,6 @@ function TipTapToolbar(props: {
       underline: 'toggleUnderline',
       strikeThrough: 'toggleStrike',
       hiliteColor: 'toggleHighlight',
-      textHighlight: 'toggleHighlight',
       foreColor: 'setColor',
       createLink: 'setLink',
       insertUnorderedList: 'toggleBulletList',
@@ -777,7 +776,7 @@ function TipTapToolbar(props: {
       return;
     }
 
-    if (command === 'hiliteColor' || command === 'textHighlight') {
+    if (command === 'hiliteColor') {
       if (value && !isNone) {
         fn({ color: value } as never).run();
       } else {
@@ -991,17 +990,13 @@ function TipTapToolbar(props: {
            * -> 和内置编辑器（`RichTextEditor`）**保持一致**
            */
           /*
-           * ⚠️ **三个颜色命令都会弹面板**（用户需求）。
+           * ⚠️ **两个颜色命令都会弹面板**（用户需求）。
            *
            * -> `hiliteColor`    = 高亮底色
-           * -> `textHighlight` = 文字高亮（背景色，字色不变）
            * -> `foreColor`     = 文字颜色（深色）
            * -> `removeFormat`（清除格式）**不弹面板** -> 直接执行
            */
-          const hasPalette =
-            item.command === 'hiliteColor' ||
-            item.command === 'textHighlight' ||
-            item.command === 'foreColor';
+          const hasPalette = item.command === 'hiliteColor' || item.command === 'foreColor';
           return (
             <button
               key={item.command}

@@ -573,23 +573,24 @@ interface ToastController {
 import { defaultRichTextToolbar, execRichTextCommand } from '@scholar-space/pdf-viewer';
 ```
 
-### 四个颜色命令的区别（**别搞混**）
+### 两个颜色命令的区别（**别搞混**）
 
-| 命令            | 作用                       | 图标           | 默认工具栏 |
-| --------------- | -------------------------- | -------------- | ---------- |
-| `hiliteColor`   | **荧光笔**（背景 + 字色一起变） | 马克笔 + 色条 | 有         |
-| `textHighlight` | **纯背景色**（字色不变）   | A + 背景块     | 有         |
-| `foreColor`     | 改**文字颜色**             | A + 色条       | 有         |
-| `clearFormat`   | **清除格式**               | A + 斜杠       | 有         |
+| 命令          | 作用                     | 图标          | 用哪个色板    |
+| ------------- | ------------------------ | ------------- | ------------- |
+| `hiliteColor` | **背景色**（荧光笔效果） | 马克笔 + 色条 | `palette`     |
+| `foreColor`   | 改**文字颜色**           | A + 色条      | `textPalette` |
 
-> ⚠️ **`hiliteColor` 和 `textHighlight` 都要 `palette`（浅色板）**
+> ⚠️ **`palette` 是浅色板**（当背景用）—— `textPalette` 是**深色板**（当字色用）
 >
-> -> `foreColor` 用 `textPalette`（**深色板**）—— 浅色当字色**看不见**
+> -> 浅色当字色**看不见**
 >
 > ⚠️ **宿主传 `annotationToolbar`（自定义工具栏）时**
 >
 > -> 每一项**不会自带色板** -> 面板的色板从 `palette` / `textPalette` 取
 > -> **不传这两个 prop 的话，面板是空的**
+
+
+
 
 > ⚠️ `clearFormat`（清文字格式）和 `eraser`（**清除全部高亮**）是**两个不同的图标** 
 
@@ -628,7 +629,7 @@ const shape = getIconShape('highlight'); // { paths, circles, rects, lines, poly
 `highlight` `highlightColor` `comment` `copy` `trash` `more` `note` `stickyNote`
 `translate` `ask` `explain` `plus` `minus` `close` `check` `alert` `info` `edit`
 `link` `bold` `italic` `underline` `strike` `quote` `clearFormat` `undo` `redo`
-`textColor` `textHighlight` `list` `listOrdered` `menu` `settings` `palette`
+`textColor` `list` `listOrdered` `menu` `settings` `palette`
 
 ---
 

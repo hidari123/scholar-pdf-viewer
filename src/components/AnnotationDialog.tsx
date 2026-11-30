@@ -29,6 +29,10 @@
 
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BUILTIN_ANNOTATION_PALETTE,
+  BUILTIN_ANNOTATION_TEXT_PALETTE,
+} from '../core/config/builtin-defaults';
 import type { RichTextPalette, RichTextToolbarItem } from '../core/editor/rich-text';
 import { richTextToPlain, sanitizeRichText } from '../core/editor/rich-text';
 import { computeDialogPosition } from '../core/selection/dialog-position';
@@ -71,13 +75,19 @@ export interface AnnotationDialogProps {
   anchorVersion?: number;
   /** 富文本工具栏（宿主可配；不传 → 默认的） */
   toolbar?: RichTextToolbarItem[];
-  /** 高亮色板（**浅色**，当"高亮底色"用） */
+  /**
+   * 高亮色板（**浅色**，当"高亮底色"用）。
+   *
+   * ⚠️ **不传也有内置的**（浅色 6 色 ✅）
+   */
   palette?: RichTextPalette;
   /**
    * **"文字颜色"色板**（**深色**）。
    *
    * ⚠️ **和 `palette` 分开**（用户反馈：
    * "富文本的那个文字颜色 如果是放在文字上 就太浅了 文字可以适当加深颜色"）。
+   *
+   * ⚠️ **不传也有内置的**（深色 7 色 ✅）
    */
   textPalette?: RichTextPalette;
   /**
@@ -132,8 +142,18 @@ export function AnnotationDialog(props: AnnotationDialogProps) {
     anchorRect = null,
     anchorVersion = 0,
     toolbar,
-    palette,
-    textPalette,
+    /*
+     * ⚠️⚠️ **色板必须有内置兜底**（用户反馈：
+     * "新建批注的时候为什么没有文字颜色/文字背景颜色的功能"）。
+     *
+     * -> 之前没传就是 `undefined`
+     * -> -> `defaultRichTextToolbar` 里 `if (palette)` 不成立 -> **"高亮"按钮不渲染**
+     * -> -> `foreColor` 的面板**没有色块** -> 点开是空的
+     * -> 宿主直接用这个组件（`@scholar-space/pdf-viewer/dialog`）时**必然中招**
+     * -> 包内部用的时候传的是 `merged.annotationPalette`（有兜底）-> 所以包自己看不出来
+     */
+    palette = BUILTIN_ANNOTATION_PALETTE,
+    textPalette = BUILTIN_ANNOTATION_TEXT_PALETTE,
     icons,
     locale = 'zh',
     locales,
