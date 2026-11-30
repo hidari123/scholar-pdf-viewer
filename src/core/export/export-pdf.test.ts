@@ -280,6 +280,83 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
 });
 
 /*
+ * ⚠️⚠️ **回归测试：高亮和批注【同时】导出**（实测踩到的坑）。
+ *
+ * 用户反馈：
+ * > "导出高亮和批注的时候 只能看到有批注 没有高亮"
+ *
+ * ## 原因
+ *
+ * -> pdf-lib **没有** `getAnnots` 方法 ✅ -> `?? []` 兜底 ✅ -> **永远读到空数组** ✅
+ * -> 写批注时**重建**了一个 `/Annots` 数组 ✅ -> 里面**只有便签** ✅
+ * -> **高亮被冲掉** ✅
+ *
+ * -> 修法：用 pdf-lib 自己的 `page.node.Annots()` ✅ -> 能跟着引用找到原数组 ✅
+ */
+describe('高亮 + 批注同时导出（真 pdf-lib）', async () => {
+  let pdfLib: typeof import('pdf-lib') | null = null;
+  try {
+    pdfLib = await import('pdf-lib');
+  } catch {
+    pdfLib = null;
+  }
+
+  if (!pdfLib) {
+    it('跳过（没装 pdf-lib）', () => {
+      expect(true).toBe(true);
+    });
+    return;
+  }
+
+  it('**两种批注都在 /Annots 里**（高亮不会被冲掉）', async () => {
+    const doc = await pdfLib.PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.drawText('Hello World', { x: 10, y: 760, size: 12 });
+    const original = await doc.save();
+
+    const result = await exportHighlightedPdf({
+      pdfBytes: original,
+      highlights: [makeHighlight()],
+      annotations: [
+        {
+          id: 'n1',
+          highlightId: 'h1',
+          content: '<p>批注</p>',
+        },
+      ],
+      pageSizesPt,
+      pdfLib: pdfLib as unknown as PdfLibLike,
+    });
+
+    const reloaded = await pdfLib.PDFDocument.load(
+      result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) as ArrayBuffer,
+    );
+    const reloadedPage = reloaded.getPages()[0];
+    if (!reloadedPage) {
+      throw new Error('重新加载后没有页');
+    }
+
+    const annotsArray = reloadedPage.node.get(pdfLib.PDFName.of('Annots')) as
+      | { asArray?: () => unknown[] }
+      | undefined;
+    const refs = (annotsArray?.asArray?.() ?? []) as Parameters<
+      typeof reloaded.context.lookup
+    >[0][];
+    const subtypes = refs.map((ref) => {
+      const dict = reloaded.context.lookup(ref) as { get?: (k: unknown) => unknown };
+      const sub = dict.get?.(pdfLib.PDFName.of('Subtype')) as
+        | { toString?: () => string }
+        | undefined;
+      return sub?.toString?.() ?? '?';
+    });
+
+    // ⚠️ **高亮和便签都要在** ✅
+    expect(subtypes.filter((s) => s === '/Highlight')).toHaveLength(1);
+    expect(subtypes.filter((s) => s === '/Text')).toHaveLength(1);
+  });
+});
+
+/*
  * ⚠️⚠️ **导出的高亮【默认不带批注文字】**（实测踩到的坑）。
  *
  * 用户反馈：

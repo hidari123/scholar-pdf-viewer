@@ -143,6 +143,14 @@ interface PdfPageNodeLike {
   setRectangle?(key: unknown, value: number[]): void;
   getAnnots?(): unknown[];
   setAnnots?(annots: unknown[]): void;
+  /**
+   * ⚠️ **pdf-lib 读 `/Annots` 的正规入口** ✅
+   *
+   * -> 走 `lookupMaybe` ✅ -> **能跟着引用找到真正的数组** ✅
+   * -> ⚠️ **没有 `getAnnots`** ✅ -> 之前用它兜底 ✅ -> 永远读到空数组 ✅
+   */
+  Annots?(): PdfArrayLike | undefined;
+  get?(key: unknown): unknown;
 }
 
 /** 导出参数 */
@@ -313,6 +321,67 @@ export async function exportHighlightedPdf(
 
   const doc = await pdfLib.PDFDocument.load(buffer);
   const pages = doc.getPages();
+
+  /**
+   * ⚠️⚠️ **读页上已有的批注**（返回**可直接 push** 的数组 ✅）
+   *
+   * ## 为什么不能直接用 `page.node.getAnnots?.()`
+   *
+   * -> pdf-lib **没有** `getAnnots` 这个方法 ✅（实测 ✅）
+   * -> `?? []` 兜底 ✅ -> **永远是空的** ✅
+   * -> 于是每次写批注都**重建**一个 `/Annots` 数组 ✅
+   *    -> 里面只有**刚写的这一个** ✅
+   *    -> **前面写的全被冲掉** ✅
+   * -> 用户反馈："导出高亮和批注的时候 只能看到有批注 没有高亮" ✅
+   *
+   * ## 正确做法
+   *
+   * -> 用 pdf-lib 自己的 `page.node.Annots()` ✅
+   *    -> 它走 `lookupMaybe` ✅ -> **能跟着引用找到真正的数组** ✅
+   * -> 拿到后**复制一份** ✅ -> 在副本上 push ✅
+   *    -> 不能直接改原数组 ✅ -> 那样改的是**原 PDF 的数组对象** ✅
+   *
+   * @param page 页
+   * @param context pdf-lib 的上下文
+   * @param pdfLib pdf-lib 模块
+   * @returns 一个新的 `/Annots` 数组（**含原有的批注** ✅）
+   */
+  const readExistingAnnots = (
+    page: PdfPageLike,
+    context: PdfContextLike,
+    lib: PdfLibLike,
+  ): PdfArrayLike => {
+    const annotsArray = lib.PDFArray.withContext(context);
+
+    /*
+     * ⚠️ **优先用 pdf-lib 的 `Annots()`** ✅
+     * -> 老版本可能没有 ✅ -> 退回 `get()` ✅
+     */
+    const existing =
+      typeof page.node.Annots === 'function'
+        ? page.node.Annots()
+        : page.node.get?.(lib.PDFName.of('Annots'));
+
+    /*
+     * ⚠️ **`lookupMaybe` 可能返回空数组** ✅（页上没有批注时 ✅）
+     * -> 那就是**没有原有批注** ✅ -> 直接返回空数组 ✅
+     */
+    if (!existing || typeof (existing as { size?: () => number }).size !== 'function') {
+      return annotsArray;
+    }
+
+    const array = existing as { size: () => number; lookup: (i: number) => unknown };
+    for (let i = 0; i < array.size(); i += 1) {
+      /*
+       * ⚠️ **`lookup` 跟着引用找到真正的对象** ✅
+       * -> 再 `context.obj()` 拿回引用 ✅
+       */
+      const annot = array.lookup(i);
+      annotsArray.push(context.obj(annot));
+    }
+
+    return annotsArray;
+  };
 
   /** 按页分组（同一页的多个矩形 → 一个批注对象） */
   const byPage = new Map<number, PdfAnnot[]>();
@@ -495,14 +564,9 @@ export async function exportHighlightedPdf(
      * ⚠️ **挂到页的 /Annots 数组上**。
      *
      * → 原来的批注要保留（PDF 里可能有别的批注）
+     * → ⚠️ **必须用 `readExistingAnnots`** ✅（见上面的说明 ✅）
      */
-    const existing = page.node.getAnnots?.() ?? [];
-    const refs = existing.map((annot) => context.obj(annot));
-
-    const annotsArray = pdfLib.PDFArray.withContext(context);
-    for (const ref of refs) {
-      annotsArray.push(ref);
-    }
+    const annotsArray = readExistingAnnots(page, context, pdfLib);
     annotsArray.push(context.register(context.obj(dict)));
 
     page.node.set(pdfLib.PDFName.of('Annots'), annotsArray);
@@ -542,13 +606,13 @@ export async function exportHighlightedPdf(
       }
 
       const context = doc.context;
-      const existing = page.node.getAnnots?.() ?? [];
-      const refs = existing.map((annot) => context.obj(annot));
-
-      const annotsArray = pdfLib.PDFArray.withContext(context);
-      for (const ref of refs) {
-        annotsArray.push(ref);
-      }
+      /*
+       * ⚠️⚠️ **必须用 `readExistingAnnots`** ✅
+       *
+       * -> 不然读出来是空的 ✅ -> 数组里只剩便签 ✅ -> **高亮被冲掉** ✅
+       * -> 用户反馈："导出高亮和批注的时候 只能看到有批注 没有高亮" ✅
+       */
+      const annotsArray = readExistingAnnots(page, context, pdfLib);
 
       for (const note of pageNotes) {
         const dict = pdfLib.PDFDict.withContext(context);
