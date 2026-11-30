@@ -389,10 +389,12 @@ export function Reader({ url, paperId }: { url: string; paperId: string }) {
 
 > 💡 **存高亮一定要用归一化坐标** —— 换缩放、换设备、换 PDF 大小，落点都对。
 
-## 命令式句柄（`ref`）
+## 命令式句柄（`viewerRef`）
 
 ```tsx
 const viewerRef = useRef<PdfViewerHandle>(null);
+
+<PdfViewer file={url} viewerRef={viewerRef} />;
 
 viewerRef.current?.zoomIn(); // 放大
 viewerRef.current?.zoomOut(); // 缩小
@@ -401,6 +403,26 @@ viewerRef.current?.fitPage(); // 适应整页
 viewerRef.current?.goToPage(5); // 跳页
 viewerRef.current?.print(); // 打印
 viewerRef.current?.clearSelection();
+```
+
+> ⚠️ **用 `viewerRef` 而不是 `ref`**
+>
+> -> React 19 才把 `ref` 当普通 prop 传，React 18 的 `<PdfViewer ref={r} />` 拿不到
+> -> `viewerRef` 是真的普通 prop，两个版本都能用
+> -> 不想管 ref 的话还有回调形式：`<PdfViewer onReady={(h) => { viewerRef.current = h; }} />`
+
+### 跳到某一页
+
+两种方式，任选一个：
+
+```tsx
+// ① 改 initialPage -> 包会跳
+const [page, setPage] = useState(1);
+<PdfViewer file={url} initialPage={page} />;
+setPage(3); // -> 跳到第 3 页
+
+// ② 拿句柄直接跳
+viewerRef.current?.goToPage(3);
 ```
 
 全部 11 个方法见 [API 参考](./docs/API.md#3-pdfviewerhandle命令式句柄)。
