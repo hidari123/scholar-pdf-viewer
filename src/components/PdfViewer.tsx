@@ -73,6 +73,7 @@ import { EMPTY_NORM_POSITION } from '../core/types';
 import { useAnnotationPanel } from '../hooks/useAnnotationPanel';
 import { useContainerRect } from '../hooks/useContainerRect';
 import { useCurrentPage } from '../hooks/useCurrentPage';
+import { useInternalHighlights } from '../hooks/useInternalHighlights';
 import { usePdfDocument } from '../hooks/usePdfDocument';
 import { usePrint } from '../hooks/usePrint';
 import { usePrintOriginal } from '../hooks/usePrintOriginal';
@@ -892,7 +893,14 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     ref,
     file,
     documentId,
-    highlights = [],
+    /**
+     * ⚠️ **不能给默认值** ✅
+     *
+     * -> `highlights = []` ✅ -> **分不清"宿主传了空数组"** 和 "**宿主没传**" ✅
+     * -> -> 包内兜底 ✅ -> **永远不生效** ✅
+     * -> -> 用户反馈："点高亮 宿主如果什么也没传 需要兜底" ✅
+     */
+    highlights,
     cache,
     loadOptions,
     password,
@@ -1020,6 +1028,41 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       props.allowScaleInput,
     ],
   );
+
+  /*
+   * ⚠️⚠️ **包内兜底的高亮管理** ✅
+   *
+   * -> 宿主**传了** `highlights` ✅ -> **完全用宿主的** ✅
+   * -> 宿主**没传** ✅ -> **包自己管** ✅
+   *    -> 高亮能显示 ✅ 能改色 ✅ 能删除 ✅ 能加批注 ✅
+   *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么什么效果 需要兜底" ✅
+   */
+  const internalHighlights = useInternalHighlights({
+    highlights,
+    callbacks: {
+      onCreate: onHighlightCreate,
+      onUpdate: onHighlightUpdate,
+      onRemove: onHighlightRemove,
+      onClick: onHighlightClick,
+      onColorChange: onHighlightColorChange,
+      onCopy: onHighlightCopy,
+      onComment: onHighlightComment,
+    },
+  });
+
+  /** **实际要渲染的高亮** ✅（宿主的 ✅ 或包内兜底的 ✅） */
+  const effectiveHighlights = internalHighlights.highlights;
+
+  /*
+   * ⚠️ **兜底管理的引用** ✅
+   *
+   * -> `internalHighlights` **每次渲染都是新对象** ✅
+   * -> 放进 `useCallback` 的依赖 ✅ -> **回调每次都变** ✅
+   *    -> 依赖它的 effect **每次都重跑** ✅
+   * -> 用 ref ✅ -> 依赖数组**干净** ✅
+   */
+  const internalHighlightsRef = useRef(internalHighlights);
+  internalHighlightsRef.current = internalHighlights;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pageElementsRef = useRef(new Map<number, HTMLElement>());
@@ -3633,7 +3676,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   const findHighlightByElement = useCallback(
     (element: HTMLElement, id: string): HighlightRecord | undefined => {
       const r = element.getBoundingClientRect();
-      const candidates = highlights.filter((h) => h.id === id);
+      const candidates = effectiveHighlights.filter((h) => h.id === id);
 
       // ⚠️ **多个同 id** -> 按**几何**挑
       return pickHighlightByRect(candidates, r, (candidate) => {
@@ -3661,7 +3704,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         return null;
       });
     },
-    [highlights],
+    [effectiveHighlights],
   );
 
   /**
@@ -3743,10 +3786,15 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         return;
       }
 
-      if (!onHighlightClick) {
-        return;
-      }
-
+      /*
+       * ⚠️⚠️ **不能因为宿主没传 `onHighlightClick` 就早退** ✅
+       *
+       * -> 之前这里直接 `return` ✅ -> **高亮浮层根本不弹** ✅
+       * -> 宿主不传回调 ✅ -> 点高亮**一点反应都没有** ✅
+       * -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底" ✅
+       *
+       * -> 现在：**浮层照弹** ✅ -> 里面每个动作**自己判断**能不能做 ✅
+       */
       const id = highlightEl.getAttribute('data-highlight-id');
       if (!id) {
         return;
@@ -3784,7 +3832,6 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       handleHighlightClick(highlight);
     },
     [
-      onHighlightClick,
       findHighlightAtPoint,
       handleHighlightClick,
       highlightPopover,
@@ -3816,7 +3863,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         return false;
       }
       const norm = currentSelection.norm;
-      return highlights.some((h) => {
+      return effectiveHighlights.some((h) => {
         if (h.selectedText.trim() !== trimmed) {
           return false;
         }
@@ -3834,7 +3881,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         );
       });
     },
-    [highlights, currentSelection],
+    [currentSelection, effectiveHighlights],
   );
 
   /**
@@ -3890,7 +3937,31 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
            * → 没有 -> **默认色**（宿主可配 \`defaultHighlightColor\`）
            * → 之前是 \`undefined\` -> 宿主那边自己决定 -> **不统一** ❌
            */
-          onHighlight?.({ ...ctx, color: pickedColor ?? merged.defaultHighlightColor });
+          /*
+           * ⚠️⚠️ **宿主没接 `onHighlight` -> 包内自己存** ✅
+           *
+           * -> 宿主什么都不传 ✅ -> 高亮**点了没反应** ✅
+           *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底" ✅
+           * -> 宿主接了 ✅ -> **完全交给宿主** ✅（包的兜底不生效 ✅）
+           */
+          const color = pickedColor ?? merged.defaultHighlightColor;
+          if (onHighlight) {
+            onHighlight({ ...ctx, color });
+          } else {
+            /*
+             * ⚠️ **兜底：包自己建一条高亮** ✅
+             *
+             * -> 位置用当前选区的归一化坐标 ✅
+             * -> id 自己生成 ✅
+             */
+            internalHighlightsRef.current.create({
+              id: `scpdf-h-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              text: ctx.text,
+              selectedText: ctx.text,
+              color,
+              position: ctx.position,
+            } as NewHighlight);
+          }
           // 包自己清选区（"清选区"是 UI 行为，属于包）
           clearSelectionAfterHighlight();
         },
@@ -4320,7 +4391,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    */
   const findHighlightPosition = useCallback(
     (id: string): NormPosition | undefined => {
-      const candidates = highlights.filter((h) => h.id === id);
+      const candidates = effectiveHighlights.filter((h) => h.id === id);
       if (candidates.length <= 1) {
         return candidates[0]?.position;
       }
@@ -4354,7 +4425,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       // ⚠️ **消歧不了** -> 退回第一个（老行为）
       return candidates[0]?.position;
     },
-    [highlights, activeHighlightRect],
+    [activeHighlightRect, effectiveHighlights.filter],
   );
 
   /** 高亮浮层：关闭 */
@@ -4384,7 +4455,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     let raf = 0;
     const remeasure = () => {
       raf = 0;
-      const highlight = highlights.find((h) => h.id === highlightPopover.id);
+      const highlight = effectiveHighlights.find((h) => h.id === highlightPopover.id);
       const rect = highlight ? measureHighlightRect(highlight) : null;
       // 只在真的变了才 setState（避免每次滚动都重渲染）
       const prev = highlightPopover.rect;
@@ -4418,7 +4489,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         cancelAnimationFrame(raf);
       }
     };
-  }, [highlightPopover, highlights, measureHighlightRect]);
+  }, [highlightPopover, measureHighlightRect, effectiveHighlights.find]);
 
   /**
    * 高亮浮层的**动作列表**。
@@ -4432,31 +4503,87 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     if (!highlightPopover) {
       return [];
     }
-    return buildHighlightActions(highlightPopover.id, highlightPopover.text, {
+    /*
+     * ⚠️⚠️ **宿主可以逐个开关这些按钮** ✅
+     *
+     * -> 用户需求："这几个选项宿主都得能配置 可以配置哪个按钮加还是不加
+     *   如果没有配置就是默认都加" ✅
+     * -> `features.highlightXxx === false` ✅ -> **强制隐藏** ✅
+     * -> 不传 ✅ -> **默认全开** ✅
+     */
+    const toggles: Record<string, boolean | undefined> = {
+      [HIGHLIGHT_ACTION_KEYS.comment]: merged.features?.highlightComment,
+      [HIGHLIGHT_ACTION_KEYS.color]: merged.features?.highlightColor,
+      [HIGHLIGHT_ACTION_KEYS.copy]: merged.features?.highlightCopy,
+      [HIGHLIGHT_ACTION_KEYS.remove]: merged.features?.highlightRemove,
+    };
+    const actions = buildHighlightActions(highlightPopover.id, highlightPopover.text, {
       /*
        * 添加批注 → 直接抛给宿主（宿主负责弹编辑框 + 存）。
        *
        * ⚠️ 宿主没传 `onHighlightComment` ⇒ 这个按钮**不渲染**。
        */
-      onHighlightComment,
+      /*
+       * ⚠️⚠️ **宿主没接 -> 包内兜底** ✅
+       *
+       * -> 加批注 ✅
+       * -> 宿主接了 ✅ -> 宿主负责弹编辑框 + 存 ✅
+       * -> 宿主没接 ✅ -> **包自己弹编辑框** ✅（默认全有 ✅）
+       */
+      onHighlightComment: (id) => {
+        if (onHighlightComment) {
+          onHighlightComment(id);
+          return;
+        }
+        setPendingNote({
+          id,
+          text: highlightPopover.text,
+          position: findHighlightPosition(id) ?? EMPTY_NORM_POSITION,
+        } as never);
+      },
       onHighlightUpdate: (id, patch) => {
         if (patch.color) {
-          onHighlightColorChange?.(id, patch.color);
+          if (onHighlightColorChange) {
+            onHighlightColorChange(id, patch.color);
+          } else {
+            /* 宿主没接 -> 包内改色 ✅ */
+            const current = effectiveHighlights.find((h) => h.id === id);
+            internalHighlightsRef.current.update(id, {
+              ...(current ?? {}),
+              selectedText: current?.selectedText ?? highlightPopover.text,
+              position: current?.position ?? EMPTY_NORM_POSITION,
+              color: patch.color,
+            } as NewHighlight);
+          }
           return;
         }
         const position = findHighlightPosition(id);
         if (!position) {
           return;
         }
-        const current = highlights.find((h) => h.id === id);
-        onHighlightUpdate?.(id, {
+        const current = effectiveHighlights.find((h) => h.id === id);
+        const patchData = {
           selectedText: highlightPopover.text,
           position,
           color: current?.color ?? 'label-6',
-        });
+        };
+        if (onHighlightUpdate) {
+          onHighlightUpdate(id, patchData);
+        } else {
+          internalHighlightsRef.current.update(id, patchData as NewHighlight);
+        }
       },
-      onHighlightRemove: onHighlightRemove ? (id) => onHighlightRemove?.(id) : undefined,
-      onHighlightCopy: onHighlightCopy,
+      /*
+       * ⚠️ **删除** ✅ -> 宿主接了宿主删 ✅ -> 没接**包内删** ✅（兜底 ✅）
+       */
+      onHighlightRemove: (id) => {
+        if (onHighlightRemove) {
+          onHighlightRemove(id);
+          return;
+        }
+        internalHighlightsRef.current.remove(id);
+      },
+      onHighlightCopy,
       onHighlightMore,
       /*
        * ⚠️ **传 `t`**（审计发现的：之前标签是**硬编码中文**）。
@@ -4467,6 +4594,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
        */
       t,
     });
+    return actions.filter((action) => toggles[action.key] !== false);
   }, [
     highlightPopover,
     onHighlightComment,
@@ -4475,9 +4603,13 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     onHighlightRemove,
     onHighlightCopy,
     onHighlightMore,
-    highlights.find,
+    effectiveHighlights.find,
     findHighlightPosition,
     t,
+    merged.features?.highlightCopy,
+    merged.features?.highlightRemove,
+    merged.features?.highlightComment,
+    merged.features?.highlightColor,
   ]);
 
   /** 高亮浮层：点动作 */
@@ -5625,7 +5757,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
                       annotations={annotations.get(pageNumber) ?? null}
                       searchRects={searchRectsByPage.get(pageNumber)}
                       activeSearchRectIndex={activeSearchIndexOnPage(pageNumber)}
-                      highlights={highlights}
+                      highlights={effectiveHighlights}
                       activeHighlightId={activeHighlightId}
                       palette={merged.highlightPalette}
                       stickyNotes={stickyNotes}

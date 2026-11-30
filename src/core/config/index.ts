@@ -297,6 +297,28 @@ export interface Features {
   selectionExplain?: boolean;
   /** 选区浮层：笔记 */
   selectionNote?: boolean;
+  /*
+   * ⚠️ **高亮浮层**（点高亮块弹出来的那个 ✅）的按钮开关 ✅
+   *
+   * -> 之前只有"传了回调才显示" ✅
+   *    -> 宿主不传 `onHighlightClick` ✅ -> **浮层根本不弹** ✅
+   *    -> 用户反馈："点高亮 宿主如果什么也没传 现在是什么效果 需要兜底" ✅
+   * -> 现在：**包内兜底** ✅ -> 浮层**照弹** ✅
+   *    -> 每个按钮**还能单独开关** ✅
+   *
+   * -> 语义和上面一样 ✅
+   *    - `undefined`（不传）-> **默认全开** ✅
+   *    - `true`  -> **强制显示**
+   *    - `false` -> **强制隐藏**
+   */
+  /** 高亮浮层：加批注 */
+  highlightComment?: boolean;
+  /** 高亮浮层：换颜色 */
+  highlightColor?: boolean;
+  /** 高亮浮层：复制 */
+  highlightCopy?: boolean;
+  /** 高亮浮层：删除 */
+  highlightRemove?: boolean;
 }
 
 /**

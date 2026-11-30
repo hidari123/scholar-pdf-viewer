@@ -75,7 +75,7 @@ const items = await page.evaluate(() =>
 );
 check('菜单有 6 项', items.length === 6, `count=${items.length}`);
 
-const labels = items.map((t) => t.replace(/^(.+?)\1$/, '$1'));
+const _labels = items.map((t) => t.replace(/^(.+?)\1$/, '$1'));
 check(
   '菜单含「导出带标注的 PDF」',
   items.some((t) => t.includes('导出带标注的 PDF')),

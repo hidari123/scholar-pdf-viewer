@@ -373,7 +373,7 @@ export async function exportHighlightedPdf(
     const lines = [
       'q',
       `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg`,
-      '0 0 ' + width.toFixed(2) + ' ' + height.toFixed(2) + ' re f',
+      `0 0 ${width.toFixed(2)} ${height.toFixed(2)} re f`,
       'Q',
       // ⚠️ **便签上的横线** ✅（深色 ✅）
       'q',
