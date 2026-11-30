@@ -78,6 +78,20 @@ export interface PdfJsBridge {
   getPage: (pageNumber: number) => Promise<unknown>;
   /** 各页尺寸（pt） */
   getPageSizes: (numPages: number) => Promise<{ width: number; height: number }[]>;
+  /**
+   * **把一个链接目标（dest）解析成页码** ✅
+   *
+   * ⚠️ **为什么需要** ✅
+   *
+   * -> PDF 里的内部链接**大量是"命名目标"** ✅（`"section.1"` ✅）
+   * -> 命名目标要 `getDestination()`（**异步** ✅）才能展开成页引用 ✅
+   * -> 包**自己有这个能力** ✅（pdf.js 的 `doc.getDestination()` ✅）
+   * -> 宿主不传 `resolvePageRef` ✅ -> **包自己也能解析** ✅
+   *
+   * @param dest 命名目标（字符串 ✅）或页引用数组 ✅
+   * @returns 页码（1 起 ✅）；解析不出来返回 null ✅
+   */
+  resolvePageRef?: (dest: unknown) => Promise<number | null>;
 }
 
 /**
@@ -310,6 +324,63 @@ export async function createDefaultPdfJsBridge(
             sizes.push({ width: viewport.width, height: viewport.height });
           }
           return sizes;
+        },
+
+        /*
+         * ⚠️⚠️ **解析命名目标**（内部链接用 ✅）
+         *
+         * -> PDF 的内部链接**大量是命名目标** ✅（`"section.1"` ✅）
+         * -> 命名目标是**字符串** ✅ -> 要 `getDestination(name)` 展开 ✅
+         * -> 展开后是**页引用数组** ✅ -> 再 `getPageIndex()` 换成页码 ✅
+         *
+         * -> 没有这一步 ✅ -> 命名目标**永远解析不出来** ✅
+         *    -> 用户点内部链接**没反应** ❌（用户反馈 ✅）
+         */
+        async resolvePageRef(dest: unknown) {
+          await waitForOpen();
+          const doc = currentDoc as
+            | {
+                getDestination?: (name: string) => Promise<unknown[] | null>;
+                getPageIndex?: (ref: unknown) => Promise<number>;
+              }
+            | undefined;
+          if (!doc) {
+            return null;
+          }
+
+          try {
+            let ref: unknown = dest;
+
+            /*
+             * ⚠️ **命名目标（字符串）** ✅ -> 先展开成数组 ✅
+             */
+            if (typeof dest === 'string') {
+              if (!doc.getDestination) {
+                return null;
+              }
+              const expanded = await doc.getDestination(dest);
+              if (!expanded || expanded.length === 0) {
+                return null;
+              }
+              ref = expanded[0];
+            } else if (Array.isArray(dest)) {
+              if (dest.length === 0) {
+                return null;
+              }
+              ref = dest[0];
+            } else {
+              return null;
+            }
+
+            if (!doc.getPageIndex) {
+              return null;
+            }
+            const index = await doc.getPageIndex(ref);
+            return Number.isInteger(index) && index >= 0 ? index + 1 : null;
+          } catch {
+            // 解析失败 -> 当作解析不出来 ✅
+            return null;
+          }
         },
       };
     })();

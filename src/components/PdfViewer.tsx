@@ -2431,9 +2431,35 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
           return page;
         }
       }
+      /*
+       * ⚠️⚠️ **最后用【包自带的桥接】解析** ✅
+       *
+       * -> 命名目标（`"section.1"` ✅）只有 pdf.js 的 `getDestination()` 能展开 ✅
+       * -> 宿主不传 `resolvePageRef` ✅ -> **包自己也能解析** ✅
+       *    -> 否则内部链接**完全失效** ✅（用户反馈 ✅）
+       *
+       * ⚠️ **传的是原始的 dest** ✅（不是 `ref` ✅）
+       * -> 命名目标是**字符串** ✅ -> 桥接要靠它去 `getDestination()` ✅
+       */
+      const bridge = defaultBridge ?? (await defaultBridgePromise.current?.catch(() => null));
+      if (bridge?.resolvePageRef) {
+        try {
+          /*
+           * ⚠️ **传 `ref` 就行 ✅** -> 桥接**两种形态都认** ✅
+           *    - 字符串 ✅ -> 命名目标 ✅ -> `getDestination()` ✅
+           *    - 数组 ✅ -> 取第一个当页引用 ✅
+           */
+          const page = await bridge.resolvePageRef(ref);
+          if (page !== null && page >= 1) {
+            return page;
+          }
+        } catch {
+          // 解析失败 -> 当作解析不出来 ✅
+        }
+      }
       return null;
     },
-    [resolvePageRef, pageRefToNumber, outlinePageMapper],
+    [resolvePageRef, pageRefToNumber, outlinePageMapper, defaultBridge],
   );
 
   /**
@@ -2523,10 +2549,16 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    */
   const handleContainerClick = useCallback(
     async (event: React.MouseEvent<HTMLElement>) => {
-      if (!onExternalLink && !onInternalLink) {
-        return;
-      }
-
+      /*
+       * ⚠️⚠️ **不能因为宿主没传回调就早退** ✅
+       *
+       * -> 内部链接的**跳转是包的能力** ✅（用户要求："包都自动跳" ✅）
+       * -> `onInternalLink` 只是**通知** ✅ -> 宿主不传 ✅ -> **包照样跳** ✅
+       * -> 之前这里有 `if (!onExternalLink && !onInternalLink) return` ✅
+       *    -> 宿主**什么都没传** ✅ -> 整个处理器不跑 ✅
+       *    -> **内部链接彻底失效** ✅（用户反馈："宿主现在无法跳转" ✅）
+       * -> 外部链接没传 ✅ -> 点了**什么都不做** ✅（合理 ✅）
+       */
       const target = event.target as HTMLElement | null;
 
       /*
