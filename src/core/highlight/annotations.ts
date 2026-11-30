@@ -24,6 +24,18 @@ export type PdfBbox = [number, number, number, number];
 
 /** 一条 PDF 批注 */
 export interface PdfAnnot {
+  /**
+   * **所属高亮的 id**。
+   *
+   * ⚠️ **为什么必须有** ✅
+   *
+   * -> 导出时按它**分组** ✅ -> **一条高亮 = 一个 PDF 批注** ✅
+   * -> 不分组的话 -> **整页的高亮挤进一个** `/Highlight` ✅
+   *    -> 在 PDF 阅读器里点其中一个 -> **整批全选** ✅
+   *    -> 删除也是**一起删** ✅
+   *    -> 用户反馈："高亮导出成 pdf 之后 选中其中一个 所有高亮都被选中了"
+   */
+  id: string;
   /** 页码（1 起） */
   pageNumber: number;
   /** PDF 点坐标的矩形 */
@@ -122,6 +134,7 @@ export function highlightToPdfAnnots(
      * 翻转后 top 会变成 bottom → 要重新排。
      */
     result.push({
+      id: highlight.id,
       pageNumber,
       rect: [left, Math.min(pdfTop, pdfBottom), right, Math.max(pdfTop, pdfBottom)],
       text: highlight.selectedText,

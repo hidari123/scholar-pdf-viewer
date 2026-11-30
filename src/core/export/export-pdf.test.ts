@@ -219,6 +219,136 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
   });
 
   /*
+   * ⚠️⚠️ **多条高亮 -> 多个 `/Highlight` 批注**（实测踩到的坑）。
+   *
+   * ### 问题
+   *
+   * -> 之前**按页分组** -> 一页的高亮**全挤进一个** `/Highlight` ✅
+   * -> 在 PDF 阅读器里点其中一个 -> **整页所有高亮都被选中** ✅
+   * -> 删除也是**一起删** ✅
+   * -> 用户反馈："高亮导出成 pdf 之后 选中其中一个 所有高亮都被选中了"
+   *
+   * ### 现在
+   *
+   * -> 按**高亮 id** 分组 -> 一条高亮 = 一个批注 ✅
+   */
+  it('**多条高亮 -> 多个 /Highlight 批注**（点一个只选一个）', async () => {
+    const doc = await pdfLib.PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.drawText('Hello World', { x: 10, y: 760, size: 12 });
+    const original = await doc.save();
+
+    const result = await exportHighlightedPdf({
+      pdfBytes: original,
+      highlights: [
+        makeHighlight({ id: 'h1' }),
+        makeHighlight({ id: 'h2', color: 'green' }),
+      ],
+      pageSizesPt,
+      pdfLib: pdfLib as unknown as PdfLibLike,
+    });
+
+    const reloaded = await pdfLib.PDFDocument.load(
+      result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) as ArrayBuffer,
+    );
+    const reloadedPage = reloaded.getPages()[0];
+    if (!reloadedPage) {
+      throw new Error('重新加载后没有页');
+    }
+    const annotsArray = reloadedPage.node.get(pdfLib.PDFName.of('Annots')) as
+      | { asArray?: () => unknown[] }
+      | undefined;
+    const refs = (annotsArray?.asArray?.() ?? []) as Parameters<
+      typeof reloaded.context.lookup
+    >[0][];
+    const highlightAnnots = refs
+      .map((ref) => reloaded.context.lookup(ref) as { get?: (k: unknown) => unknown })
+      .filter((dict) => {
+        const sub = dict.get?.(pdfLib.PDFName.of('Subtype')) as
+          | { toString?: () => string }
+          | undefined;
+        return sub?.toString?.() === '/Highlight';
+      });
+
+    // ⚠️ **两条高亮 -> 两个批注** ✅
+    expect(highlightAnnots).toHaveLength(2);
+
+    /*
+     * ⚠️ **每个批注的 `/QuadPoints` 只含自己那一条** ✅
+     *
+     * -> 一条高亮 2 行 -> 16 个数 ✅
+     * -> 如果两条挤在一起 -> 32 个数 ✅
+     */
+    for (const dict of highlightAnnots) {
+      const ref = dict.get?.(pdfLib.PDFName.of('QuadPoints'));
+      const array = reloaded.context.lookup(
+        ref as Parameters<typeof reloaded.context.lookup>[0],
+      ) as { size?: () => number };
+      expect(array.size?.()).toBe(16);
+    }
+  });
+
+  /*
+   * ⚠️ **同页不同色 -> 颜色各自正确**（实测踩到的坑）。
+   *
+   * -> 之前颜色取的是**那一页第一个**高亮的颜色 ✅
+   * -> 同页两条不同色的高亮 -> **第二条被写成第一条的颜色** ✅
+   */
+  it('**同页不同色 -> 颜色各自正确**', async () => {
+    const doc = await pdfLib.PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.drawText('Hello World', { x: 10, y: 760, size: 12 });
+    const original = await doc.save();
+
+    const result = await exportHighlightedPdf({
+      pdfBytes: original,
+      highlights: [
+        makeHighlight({ id: 'h1', color: 'yellow' }),
+        makeHighlight({ id: 'h2', color: 'green' }),
+      ],
+      pageSizesPt,
+      pdfLib: pdfLib as unknown as PdfLibLike,
+    });
+
+    const reloaded = await pdfLib.PDFDocument.load(
+      result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) as ArrayBuffer,
+    );
+    const reloadedPage = reloaded.getPages()[0];
+    if (!reloadedPage) {
+      throw new Error('重新加载后没有页');
+    }
+    const annotsArray = reloadedPage.node.get(pdfLib.PDFName.of('Annots')) as
+      | { asArray?: () => unknown[] }
+      | undefined;
+    const refs = (annotsArray?.asArray?.() ?? []) as Parameters<
+      typeof reloaded.context.lookup
+    >[0][];
+    const colors = refs
+      .map((ref) => reloaded.context.lookup(ref) as { get?: (k: unknown) => unknown })
+      .filter((dict) => {
+        const sub = dict.get?.(pdfLib.PDFName.of('Subtype')) as
+          | { toString?: () => string }
+          | undefined;
+        return sub?.toString?.() === '/Highlight';
+      })
+      .map((dict) => {
+        const ref = dict.get?.(pdfLib.PDFName.of('C'));
+        const array = reloaded.context.lookup(
+          ref as Parameters<typeof reloaded.context.lookup>[0],
+        ) as { get?: (index: number) => { asNumber?: () => number } };
+        return [0, 1, 2].map((i) => array.get?.(i)?.asNumber?.() ?? NaN);
+      });
+
+    expect(colors).toHaveLength(2);
+    // ⚠️ **一个黄一个绿** ✅
+    // ⚠️ **yellow = [1, 0.92, 0.23]** ✅ **green = [0.55, 0.87, 0.55]** ✅
+    expect(colors.some((c) => Math.abs((c[0] ?? 0) - 1) < 0.01)).toBe(true);
+    expect(colors.some((c) => Math.abs((c[0] ?? 0) - 0.55) < 0.01)).toBe(true);
+    // ⚠️ **两个颜色不能一样** ✅
+    expect(colors[0]?.[0]).not.toBeCloseTo(colors[1]?.[0] ?? 0, 2);
+  });
+
+  /*
    * ⚠️ **批注文字的编码**（用户反馈"导出后 hover 出现乱码批注"）。
    *
    * ```
