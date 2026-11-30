@@ -193,6 +193,32 @@ interface PdfJsResourcePaths {
 | `onAnnotationEdit`   | `(a: AnnotationRecord) => void` | 点「编辑」         |
 | `onAnnotationExpand` | `(a: AnnotationRecord) => void` | 点「展开」         |
 
+### 2.9.1 内部链接：包自己跳，宿主可拦截
+
+点 PDF 里的内部链接 ✅：
+
+| 宿主传了什么 | 谁跳 |
+| ------------ | ---- |
+| **什么都不传** | **包自己跳** ✅ |
+| 传了 `onInternalLink` ✅ 但**没调** `cancel()` | **包跳** ✅（通知宿主一声 ✅） |
+| 传了 `onInternalLink` ✅ 且**调了** `cancel()` | **不跳** ✅（宿主接管 ✅） |
+
+```tsx
+<PdfViewer
+  file={url}
+  onInternalLink={({ targetPage, cancel }) => {
+    // ⚠️ **想自己跳** -> 调 cancel() ✅ 然后自己滚 ✅
+    // cancel();
+    console.log('要跳到第', targetPage, '页');
+  }}
+/>
+```
+
+> ⚠️ **跳转只有一个执行者** ✅ —— 不会跳两次 ✅
+>
+> ⚠️ **命名目标**（`"section.1"` ✅）包自己也能解析 ✅
+> -> 宿主传 `resolvePageRef` ✅ -> **优先用宿主的** ✅
+
 ### 2.10 工具栏的导入 / 导出 / 清除
 
 | prop                            | 类型         | 说明                                    |
@@ -236,6 +262,52 @@ interface PdfJsResourcePaths {
 > ⚠️ **一项都没接** → 整个「导出」按钮**不渲染**
 
 ---
+
+### 2.10.1 宿主不传回调时，包内兜底
+
+高亮数据**在宿主手里** ✅ —— 这是包的边界 ✅。但宿主**完全不接** ✅ 时：
+
+| 宿主传了什么 | 包的行为 |
+| ------------ | -------- |
+| `highlights` | **完全用宿主的** ✅（包不碰 ✅） |
+| 不传 `highlights` | **包自己管一份** ✅ |
+
+包内兜底时 ✅：
+
+- 选区点「高亮」✅ -> **包自己创建** ✅
+- 点高亮块 ✅ -> **浮层照弹** ✅（改色 ✅ / 删除 ✅ / 复制 ✅ / 加批注 ✅）
+- 改色 ✅ / 删除 ✅ -> **包自己改** ✅
+- 宿主**中途接管** ✅ -> 包内那份**丢掉** ✅（不会重复 ✅）
+
+> ⚠️ **每个动作优先交给宿主** ✅ —— 宿主传了回调 ✅ -> 走宿主 ✅
+
+#### 高亮浮层的按钮开关
+
+```tsx
+<PdfViewer
+  file={url}
+  config={{
+    features: {
+      highlightComment: false, // 隐藏「加批注」
+      highlightColor: true, // 强制显示「换色」
+      highlightCopy: false, // 隐藏「复制」
+      highlightRemove: false, // 隐藏「删除」
+    },
+  }}
+/>
+```
+
+| 开关 | 默认 | 说明 |
+| ---- | ---- | ---- |
+| `highlightComment` | **全开** ✅ | 加批注 |
+| `highlightColor` | **全开** ✅ | 换颜色 |
+| `highlightCopy` | **全开** ✅ | 复制 |
+| `highlightRemove` | **全开** ✅ | 删除 |
+
+> ⚠️ **不配置就是默认全加** ✅
+>
+> `false` -> **强制隐藏** ✅（哪怕宿主传了回调 ✅）
+> `true` -> **强制显示** ✅
 
 ### 2.11 清除全部高亮的确认框
 
