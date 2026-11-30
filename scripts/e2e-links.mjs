@@ -124,8 +124,25 @@ try {
     `link=${linkPointerEvents.link} layer=${linkPointerEvents.layer}`,
   );
 
-  // click a link -> host handler fires (demo shows a hint)
-  const linkWithHref = page.locator('.scpdf-link[data-link-url]').first();
+  /*
+   * ⚠️ **必须挑一个"够宽"的链接**（实测踩到的坑）
+   *
+   * -> 第一个带 url 的链接可能只有 **4px** 宽（crossmark 图标的碎片）✅
+   * -> 从它身上拖选 60px ✅ -> 那里**不一定有文字** ✅
+   * -> 选中 0 个字符 ✅ -> 断言"能选出文字"**失败** ✅
+   * -> 换个视口/渲染位置就会踩到 ✅ -> **CI 上一直挂** ✅
+   *
+   * -> 改成挑宽度 **>= 60px** 的 ✅ -> 后面一定有文字 ✅
+   */
+  const wideLinkIndex = await page.evaluate(() => {
+    const links = [...document.querySelectorAll('.scpdf-link[data-link-url]')];
+    const idx = links.findIndex((l) => l.getBoundingClientRect().width >= 60);
+    return idx;
+  });
+  const linkWithHref =
+    wideLinkIndex >= 0
+      ? page.locator('.scpdf-link[data-link-url]').nth(wideLinkIndex)
+      : page.locator('.scpdf-link[data-link-url]').first();
   const hasHref = (await linkWithHref.count()) > 0;
   if (hasHref) {
     const box = await linkWithHref.boundingBox();
@@ -147,7 +164,7 @@ try {
    * （真实 PDF 的摘要里有个 GitHub 链接，正好在正文中间。）
    */
   if (hasHref) {
-    const link = page.locator('.scpdf-link[data-link-url]').first();
+    const link = linkWithHref;
     const box = await link.boundingBox();
     if (box) {
       await page.mouse.move(box.x + 2, box.y + box.height / 2);
