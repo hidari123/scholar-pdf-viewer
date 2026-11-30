@@ -72,10 +72,10 @@ export type IconName =
   | 'importJson'
   | 'exportAnnotated'
   /**
-   * ⚠️ **两个新图标**（用户反馈 ✅）
+   * ⚠️ **两个新图标**（用户反馈 ）
    *
-   * -> `eraser`：清除高亮 ✅（橡皮擦 ✅）
-   * -> `importHighlight`：导入高亮 ✅（要显出"导入的是高亮" ✅）
+   * -> `eraser`：清除高亮 （橡皮擦 ）
+   * -> `importHighlight`：导入高亮 （要显出"导入的是高亮" ）
    */
   | 'eraser'
   | 'importHighlight'
@@ -325,11 +325,11 @@ export function getIconShape(name: IconName): IconShape | null {
        * ⚠️ **文件 + 向下箭头**（用户反馈："导入高亮的那个icon
        * 把它作为下载pdf的icon"❌）。
        *
-       * -> 这个图形**更适合"下载 PDF"** ✅（文件 + 往下拿 ✅）
-       * -> "导入高亮"另起一个图标 ✅（`importHighlight` ✅）
+       * -> 这个图形**更适合"下载 PDF"** （文件 + 往下拿 ）
+       * -> "导入高亮"另起一个图标 （`importHighlight` ）
        *
        * -> 和 `exportPdf`（文件 + 向下箭头 ✅）重复 ❌
-       *    -> `exportPdf` 现在**没在工具栏用** ✅（用的是 `exportAnnotated` ✅）
+       *    -> `exportPdf` 现在**没在工具栏用** （用的是 `exportAnnotated` ）
        */
       return {
         paths: [
@@ -346,14 +346,14 @@ export function getIconShape(name: IconName): IconShape | null {
        * ⚠️ **导入高亮**（用户反馈："就是要显出导入的是高亮"❌）。
        *
        * -> 光有"文件 + 箭头"看不出**导入的是高亮** ❌
-       * -> 加上**高亮块**才认得出 ✅（和 `exportAnnotated` 一个套路 ✅）
+       * -> 加上**高亮块**才认得出 （和 `exportAnnotated` 一个套路 ）
        *
-       * ## 和其它图标的区别 ✅
+       * ## 和其它图标的区别
        *
-       * -> `exportAnnotated` = 文件 + **高亮块**（导出 ✅）
-       * -> `importHighlight` = 文件 + **高亮块 + 向上箭头**（导入 ✅）
-       *    -> 方向相反 ✅ -> 一眼能分"进"和"出" ✅
-       * -> `importJson` = 文件 + **向下箭头**（纯 JSON ✅）
+       * -> `exportAnnotated` = 文件 + **高亮块**（导出 ）
+       * -> `importHighlight` = 文件 + **高亮块 + 向上箭头**（导入 ）
+       *    -> 方向相反  -> 一眼能分"进"和"出"
+       * -> `importJson` = 文件 + **向下箭头**（纯 JSON ）
        */
       return {
         paths: [
@@ -371,16 +371,16 @@ export function getIconShape(name: IconName): IconShape | null {
       /*
        * ⚠️ **橡皮擦**（用户反馈："画个橡皮擦"❌）。
        *
-       * -> 用于"清除高亮" ✅
-       * -> 和 `clearFormat`（A + 斜杠 ✅）区分开 ✅
-       *    -> `clearFormat` = **文字**格式 ✅
-       *    -> `eraser` = **橡皮擦** ✅ -> 一眼知道"擦掉" ✅
+       * -> 用于"清除高亮"
+       * -> 和 `clearFormat`（A + 斜杠 ）区分开
+       *    -> `clearFormat` = **文字**格式
+       *    -> `eraser` = **橡皮擦**  -> 一眼知道"擦掉"
        */
       return {
         paths: [
           // 橡皮擦主体（斜着的方块）
           'M8.5 20.5 3.8 15.8a2 2 0 0 1 0-2.8l8-8a2 2 0 0 1 2.8 0l6.2 6.2a2 2 0 0 1 0 2.8L14 20.5',
-          // 分界线（橡皮擦的斜面 ✅）
+          // 分界线（橡皮擦的斜面 ）
           'M8.5 9.5 15.5 16.5',
         ],
       };

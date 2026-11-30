@@ -3,12 +3,12 @@
  *
  * ## 覆盖
  *
- * 1. 点「清除全部高亮」-> **弹确认框**（不是直接清除 ✅）
- * 2. 点「取消」-> **不调**宿主的回调 ✅ -> 高亮还在 ✅
- * 3. 点「清除」-> **才调**宿主的回调 ✅ -> 高亮没了 ✅
- * 4. 按 Esc -> 关闭 ✅ -> 不清除 ✅
- * 5. 确认框是**自研的** ✅ -> 不用浏览器的 `window.confirm` ✅
- * 6. 危险按钮的样式（红色 ✅）-> 不会被 CSS 变量缺失搞成隐形 ✅
+ * 1. 点「清除全部高亮」-> **弹确认框**（不是直接清除 ）
+ * 2. 点「取消」-> **不调**宿主的回调  -> 高亮还在
+ * 3. 点「清除」-> **才调**宿主的回调  -> 高亮没了
+ * 4. 按 Esc -> 关闭  -> 不清除
+ * 5. 确认框是**自研的**  -> 不用浏览器的 `window.confirm`
+ * 6. 危险按钮的样式（红色 ）-> 不会被 CSS 变量缺失搞成隐形
  */
 
 import { existsSync, readdirSync } from 'node:fs';
@@ -64,10 +64,10 @@ check('工具栏有「清除全部高亮」按钮', hasBtn);
 
 // [2] 先造一个高亮
 //
-// ⚠️ **用真的选字来造** ✅
-// -> 直接往 localStorage 塞 ✅ -> 位置对不上 ✅ -> **画不出来** ✅
-//    -> 归一化坐标必须和文档实际排版对得上 ✅ -> 手工造**不可靠** ✅
-// -> 所以：**选中一段字** ✅ -> 点浮层的「高亮」✅ -> 让包自己算坐标 ✅
+// ⚠️ **用真的选字来造**
+// -> 直接往 localStorage 塞  -> 位置对不上  -> **画不出来**
+//    -> 归一化坐标必须和文档实际排版对得上  -> 手工造**不可靠**
+// -> 所以：**选中一段字**  -> 点浮层的「高亮」 -> 让包自己算坐标
 const sel = await page.evaluate(() => {
   const items = document.querySelectorAll('.scpdf-text-layer__item');
   if (items.length < 3) return null;
@@ -89,7 +89,7 @@ if (sel) {
   await page.mouse.up();
   await page.waitForTimeout(700);
 
-  // ⚠️ **点选区浮层里的「高亮」** ✅
+  // ⚠️ **点选区浮层里的「高亮」**
   const hlBtn = page.locator('.scpdf-selection-popover__btn[aria-label="高亮"]').first();
   if ((await hlBtn.count()) > 0) {
     await hlBtn.click();
@@ -97,7 +97,7 @@ if (sel) {
   }
 }
 
-// ⚠️ **高亮块的 class 是 `scpdf-annotation`** ✅（不是 `scpdf-highlight` ✅）
+// ⚠️ **高亮块的 class 是 `scpdf-annotation`** （不是 `scpdf-highlight` ）
 const hlCount = async () =>
   page.locator('.scpdf-annotation:not(.scpdf-annotation--search)').count();
 const before = await hlCount();
@@ -125,12 +125,12 @@ check('确认框有标题', Boolean(dialogInfo?.title), dialogInfo?.title ?? '')
 check('确认框有正文', Boolean(dialogInfo?.message), dialogInfo?.message ?? '');
 check('确认框有两个按钮', dialogInfo?.buttons.length === 2, JSON.stringify(dialogInfo?.buttons));
 check(
-  '确认框是自研的（不是 window.confirm ✅）',
+  '确认框是自研的（不是 window.confirm ）',
   nativeDialogs === 0,
   `nativeDialogs=${nativeDialogs}`,
 );
 
-// [4] 「清除」按钮是危险样式（红色 ✅）
+// [4] 「清除」按钮是危险样式（红色 ）
 const dangerStyle = await page.evaluate(() => {
   const btn = document.querySelector('.scpdf-dialog__actions .scpdf-btn--danger');
   if (!btn) return null;
@@ -139,7 +139,7 @@ const dangerStyle = await page.evaluate(() => {
 });
 check('确认框有「危险」按钮', dangerStyle !== null);
 check(
-  '危险按钮是红底白字（不是隐形 ✅）',
+  '危险按钮是红底白字（不是隐形 ）',
   Boolean(dangerStyle) &&
     dangerStyle.bg !== 'rgba(0, 0, 0, 0)' &&
     dangerStyle.bg !== 'transparent' &&
@@ -186,7 +186,7 @@ check('点「清除」后确认框关闭', afterConfirm.dialogOpen === 0);
 check('点「清除」后高亮没了', afterConfirm.highlights === 0, `count=${afterConfirm.highlights}`);
 
 // [8] 全程没有浏览器默认弹窗
-check('全程没用 window.confirm ✅', nativeDialogs === 0, `nativeDialogs=${nativeDialogs}`);
+check('全程没用 window.confirm ', nativeDialogs === 0, `nativeDialogs=${nativeDialogs}`);
 
 // [9] 没有页面错误
 check('没有页面错误', errors.length === 0, errors.slice(0, 2).join(' | '));

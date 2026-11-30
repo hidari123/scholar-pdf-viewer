@@ -58,8 +58,8 @@ if (existsSync(standardFontsSrc)) {
 } else {
   /*
    * ⚠️ **找不到就算了** ❌ 不能让构建挂掉 ✅
-   * → `pdfjs-dist` 是 peerDependency ✅ -> 宿主可能没装 ✅
-   * -> -> 包自己找不到资源 ✅ -> 宿主传 `pdfJsResourcePaths` ✅
+   * → `pdfjs-dist` 是 peerDependency  -> 宿主可能没装
+   * -> -> 包自己找不到资源  -> 宿主传 `pdfJsResourcePaths`
    */
   console.warn('[build] 警告: 找不到 pdfjs-dist/standard_fonts，产物里没有标准字体');
 }

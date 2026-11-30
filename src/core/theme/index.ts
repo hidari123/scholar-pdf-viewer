@@ -175,7 +175,7 @@ export interface ToolbarConfig {
   /**
    * 显示打印按钮。
    *
-   * ⚠️ **语义和选区浮层的动作开关一致**（`core/config` 的 `Features` ✅）：
+   * ⚠️ **语义和选区浮层的动作开关一致**（`core/config` 的 `Features` ）：
    *
    * | 值 | 行为 |
    * |---|---|
@@ -200,7 +200,7 @@ export interface ToolbarConfig {
    * ⚠️ **语义同 `showPrint`**：
    *
    * -> `undefined` -> 保持原行为（传了 `onToolbarHighlight` 就显示）
-   * -> `true` -> **强制显示**（宿主不传回调也行 ✅ 用内置色板和默认色 ✅）
+   * -> `true` -> **强制显示**（宿主不传回调也行  用内置色板和默认色 ）
    * -> `false` -> 强制隐藏（宿主自己已经有"加高亮"按钮 -> 不要重复）
    */
   showHighlight?: boolean;

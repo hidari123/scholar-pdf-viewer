@@ -39,6 +39,19 @@ describe('highlightToPdfAnnots', () => {
     expect(annots[0]?.color).toBe('label-6');
   });
 
+  /*
+   * ⚠️ **要带上高亮的 id**
+   *
+   * -> 导出时按它**分组**  -> **一条高亮 = 一个 PDF 批注**
+   * -> 不带的话 -> **整页的高亮挤进一个** `/Highlight`
+   *    -> 在 PDF 阅读器里点其中一个 -> **整批全选**
+   */
+  it('**保留高亮的 id**（导出时按它分组）', () => {
+    const annots = highlightToPdfAnnots(highlight, [page]);
+
+    expect(annots[0]?.id).toBe('h1');
+  });
+
   it('页码超出范围 → 空数组（不抛异常）', () => {
     const bad = {
       ...highlight,

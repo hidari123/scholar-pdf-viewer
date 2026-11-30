@@ -3,13 +3,13 @@
  *
  * ## 为什么抽出来
  *
- * -> `PdfViewer.tsx` 原来有 **5911 行** ✅ -> 单个函数 5000 行 ✅
- * -> 这段逻辑**自成一体** ✅（量容器的可视区 ✅ -> 监听滚动和尺寸变化 ✅）
- * -> 抽出来 ✅ -> `PdfViewer` 少 62 行 ✅
+ * -> `PdfViewer.tsx` 原来有 **5911 行**  -> 单个函数 5000 行
+ * -> 这段逻辑**自成一体** （量容器的可视区  -> 监听滚动和尺寸变化 ）
+ * -> 抽出来  -> `PdfViewer` 少 62 行
  *
- * ## ⚠️ **逻辑一个字都没改** ✅
+ * ## ⚠️ **逻辑一个字都没改**
  *
- * -> 只是**搬家** ✅ -> 依赖数组**原样保留** ✅ -> 行为**完全不变** ✅
+ * -> 只是**搬家**  -> 依赖数组**原样保留**  -> 行为**完全不变**
  */
 
 import type { RefObject } from 'react';
@@ -26,12 +26,12 @@ export interface ContainerRect {
 /**
  * 量容器的可视区（视口坐标）。
  *
- * -> 容器位置会随**滚动 / 缩放 / 尺寸变化**变化 ✅
- * -> 浮层要跟着 clamp ✅ -> 需要重渲染 ✅ -> 用 state 而不是 ref ✅
+ * -> 容器位置会随**滚动 / 缩放 / 尺寸变化**变化
+ * -> 浮层要跟着 clamp  -> 需要重渲染  -> 用 state 而不是 ref
  *
  * @param containerRef 容器的 ref
- * @param scale 当前缩放（缩放会改变可视区 ✅ -> 重新量 ✅）
- * @returns 容器矩形（还没量到时是 `null` ✅）
+ * @param scale 当前缩放（缩放会改变可视区  -> 重新量 ）
+ * @returns 容器矩形（还没量到时是 `null` ）
  */
 export function useContainerRect(
   containerRef: RefObject<HTMLElement | null>,

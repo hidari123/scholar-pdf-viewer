@@ -478,21 +478,21 @@ export async function exportHighlightedPdf(
    *
    * ### 之前：只按页分组
    *
-   * -> 一页的高亮**全挤进一个** `/Highlight` 批注 ✅
+   * -> 一页的高亮**全挤进一个** `/Highlight` 批注
    * -> 在 PDF 阅读器里点其中一个 -> 命中的是**那一个**批注
-   * -> -> **整页所有高亮都被选中** ✅
-   * -> -> 删除也是**一起删** ✅
+   * -> -> **整页所有高亮都被选中**
+   * -> -> 删除也是**一起删**
    * -> 用户反馈："高亮导出成 pdf 之后 选中其中一个 所有高亮都被选中了"
    *
    * ### 现在：一条高亮 = 一个批注
    *
    * -> key = `页码:高亮 id`
-   * -> 同一条高亮的**多行**还是在一起（一个 `/QuadPoints` 里多个矩形 ✅ ✅）
-   * -> **不同**高亮 -> **不同**批注 -> 点一个只选一个 ✅
+   * -> 同一条高亮的**多行**还是在一起（一个 `/QuadPoints` 里多个矩形  ）
+   * -> **不同**高亮 -> **不同**批注 -> 点一个只选一个
    *
    * ### 为什么 key 里要带页码
    *
-   * -> PDF 的批注**不能跨页** ✅ -> 一条高亮跨页时**每页各一个** ✅ ✅
+   * -> PDF 的批注**不能跨页**  -> 一条高亮跨页时**每页各一个**
    */
   const byHighlight = new Map<string, PdfAnnot[]>();
   for (const annot of annots) {
@@ -522,9 +522,9 @@ export async function exportHighlightedPdf(
 
   for (const [key, pageAnnots] of byHighlight) {
     /*
-     * ⚠️ **页码从 key 里取** ✅
+     * ⚠️ **页码从 key 里取**
      *
-     * -> key = `页码:高亮 id` ✅ -> 拆出来 ✅
+     * -> key = `页码:高亮 id`  -> 拆出来
      */
     const pageNumber = Number.parseInt(key.split(':')[0] ?? '', 10);
     const page = pages[pageNumber - 1];

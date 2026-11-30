@@ -20,7 +20,7 @@ describe('computeStickyNoteContentPosition', () => {
     expect(pos.top).toBe(300);
   });
 
-  it('图标在右边 -> 翻到左边（边缘对齐 ✅ 不重叠 ✅）', () => {
+  it('图标在右边 -> 翻到左边（边缘对齐  不重叠 ）', () => {
     const pos = computeStickyNoteContentPosition({
       icon: { left: 900, top: 300, width: 22, height: 22 },
       size: SIZE,
@@ -29,7 +29,7 @@ describe('computeStickyNoteContentPosition', () => {
     /*
      * 右边放不下（900 + 22 + 18 + 200 > 1000 - 8）-> 翻到左边
      *
-     * ⚠️ **边缘对齐**（不重叠 ✅）
+     * ⚠️ **边缘对齐**（不重叠 ）
      * -> 框的右边缘 = 图标的左边缘 - gap = 900 - 18 = 882
      * -> left = 882 - 200 = 682
      * -> 再 clamp 到"视口右边界减安全边距" -> 1000 - 200 - 8 = 792
@@ -42,7 +42,7 @@ describe('computeStickyNoteContentPosition', () => {
     expect(pos.left).toBe(682);
   });
 
-  it('⚠️ **翻到左边时和图标不重叠**（用户反馈 ✅）', () => {
+  it('⚠️ **翻到左边时和图标不重叠**（用户反馈 ）', () => {
     const icon = { left: 1420, top: 300, width: 24, height: 24 };
     const size = { width: 142, height: 60 };
     const pos = computeStickyNoteContentPosition({
@@ -51,16 +51,16 @@ describe('computeStickyNoteContentPosition', () => {
       viewport: { width: 1600, height: 800 },
     });
 
-    // 右边放不下（1420 + 24 + 18 + 142 = 1604 > 1600 - 8）-> 翻到左边 ✅
-    // -> 框的右边缘 = 图标左边缘 - 18 = 1402 ✅
+    // 右边放不下（1420 + 24 + 18 + 142 = 1604 > 1600 - 8）-> 翻到左边
+    // -> 框的右边缘 = 图标左边缘 - 18 = 1402
     const boxRight = pos.left + size.width;
     expect(boxRight).toBeLessThanOrEqual(icon.left);
-    // 边缘间距 = gap = 18 ✅
+    // 边缘间距 = gap = 18
     expect(icon.left - boxRight).toBe(18);
     expect(pos.left).toBe(1260);
   });
 
-  it('⚠️ **翻到左边时 ✅ 框和图标不重叠**（用户反馈 ✅）', () => {
+  it('⚠️ **翻到左边时  框和图标不重叠**（用户反馈 ）', () => {
     const icon = { left: 1420, top: 300, width: 24, height: 24 };
     const size = { width: 142, height: 60 };
     const flipped = computeStickyNoteContentPosition({
@@ -131,10 +131,10 @@ describe('computeStickyNoteContentPosition', () => {
     /*
      * 内容框 900px 宽，视口 1000px。
      *
-     * -> 右边放不下 ✅
-     * -> 左边：边缘对齐 480-18-900 = -438 ✅ -> 放不下（< 8 ✅）
-     *    -> 走"居中"分支 ✅
-     * -> 居中：(1000-900)/2 = 50 ✅ -> clamp 后还是 50 ✅
+     * -> 右边放不下
+     * -> 左边：边缘对齐 480-18-900 = -438  -> 放不下（< 8 ）
+     *    -> 走"居中"分支
+     * -> 居中：(1000-900)/2 = 50  -> clamp 后还是 50
      */
     expect(pos.left).toBe(50);
     expect(pos.left + 900).toBeLessThanOrEqual(VIEWPORT.width);
@@ -147,9 +147,9 @@ describe('computeStickyNoteContentPosition', () => {
       viewport: VIEWPORT,
     });
     /*
-     * 右边放不下（480+22+18+600 > 1000-8）✅
-     * 左边也放不下（边缘对齐 480-18-600 = -138 < 8 ✅）
-     * -> 走"居中"分支 ✅ -> (1000-600)/2 = 200 ✅
+     * 右边放不下（480+22+18+600 > 1000-8）
+     * 左边也放不下（边缘对齐 480-18-600 = -138 < 8 ）
+     * -> 走"居中"分支  -> (1000-600)/2 = 200
      */
     expect(pos.left).toBe(200);
     expect(pos.left + 600).toBeLessThanOrEqual(VIEWPORT.width);

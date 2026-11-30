@@ -8,12 +8,12 @@
  *    -> 样式**跟随系统** ❌ -> 深色模式下可能看不清 ❌
  *    -> **没法截图** ❌ -> E2E 测不了 ❌
  *    -> 阻塞整个页面 ❌ -> 渲染线程**卡住** ❌
- * -> 包**自研**一个 ✅ -> 样式可控 ✅ -> 文案走 i18n ✅ -> E2E 可测 ✅
+ * -> 包**自研**一个  -> 样式可控  -> 文案走 i18n  -> E2E 可测
  *
  * ## 用途
  *
- * -> "清除全部高亮"这种**不可撤销**的操作 ✅
- * -> 宿主也可以直接用这个组件做自己的确认框 ✅
+ * -> "清除全部高亮"这种**不可撤销**的操作
+ * -> 宿主也可以直接用这个组件做自己的确认框
  */
 
 import { useCallback, useEffect, useRef } from 'react';
@@ -77,7 +77,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   /**
    * 打开时聚焦"确定"按钮。
    *
-   * ⚠️ 用 `setTimeout` ✅ -> 等 DOM 真的渲染出来再聚焦 ✅
+   * ⚠️ 用 `setTimeout`  -> 等 DOM 真的渲染出来再聚焦
    */
   useEffect(() => {
     if (!open) {
@@ -88,9 +88,9 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   }, [open]);
 
   /**
-   * ⚠️ **Esc 关闭**（用户预期 ✅）。
+   * ⚠️ **Esc 关闭**（用户预期 ）。
    *
-   * -> 监听在 `window` 上 ✅ -> 焦点在框里也能触发 ✅
+   * -> 监听在 `window` 上  -> 焦点在框里也能触发
    */
   useEffect(() => {
     if (!open) {
@@ -113,13 +113,13 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   return (
     <div className="scpdf-dialog__mask">
       {/*
-       * ⚠️ **遮罩是一个真正的 `<button>`**（点了等于取消 ✅）。
+       * ⚠️ **遮罩是一个真正的 `<button>`**（点了等于取消 ）。
        *
-       * -> 不用 `<div onClick>` ✅ -> 那样**键盘不可达** ✅
-       *    -> biome 的 `useSemanticElements` / `useKeyWithClickEvents` 会报错 ✅
-       * -> 用 `<button>` ✅ -> 语义对 ✅ -> 键盘也能用 ✅
-       * -> `aria-hidden` ✅ -> 屏幕阅读器**不用读**它 ✅
-       *    -> 它只是个"点空白取消"的快捷方式 ✅
+       * -> 不用 `<div onClick>`  -> 那样**键盘不可达**
+       *    -> biome 的 `useSemanticElements` / `useKeyWithClickEvents` 会报错
+       * -> 用 `<button>`  -> 语义对  -> 键盘也能用
+       * -> `aria-hidden`  -> 屏幕阅读器**不用读**它
+       *    -> 它只是个"点空白取消"的快捷方式
        */}
       <button
         type="button"

@@ -78,7 +78,7 @@ export interface AnnotationDialogProps {
   /**
    * 高亮色板（**浅色**，当"高亮底色"用）。
    *
-   * ⚠️ **不传也有内置的**（浅色 6 色 ✅）
+   * ⚠️ **不传也有内置的**（浅色 6 色 ）
    */
   palette?: RichTextPalette;
   /**
@@ -87,7 +87,7 @@ export interface AnnotationDialogProps {
    * ⚠️ **和 `palette` 分开**（用户反馈：
    * "富文本的那个文字颜色 如果是放在文字上 就太浅了 文字可以适当加深颜色"）。
    *
-   * ⚠️ **不传也有内置的**（深色 7 色 ✅）
+   * ⚠️ **不传也有内置的**（深色 7 色 ）
    */
   textPalette?: RichTextPalette;
   /**

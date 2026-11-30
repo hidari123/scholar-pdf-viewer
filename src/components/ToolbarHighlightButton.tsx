@@ -38,7 +38,7 @@ import { Icon } from './Icon';
 /**
  * **兜底的默认色**（宿主没传 `defaultColor` 时用）。
  *
- * -> 内置色板的第一个 key ✅ -> 保证主按钮的色条**不是透明** ✅
+ * -> 内置色板的第一个 key  -> 保证主按钮的色条**不是透明**
  */
 const FALLBACK_HIGHLIGHT_COLOR = Object.keys(BUILTIN_HIGHLIGHT_PALETTE)[0] ?? 'yellow';
 
@@ -82,18 +82,18 @@ export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
   const [open, setOpen] = useState(false);
 
   /*
-   * ⚠️ **色板的位置**（视口坐标 ✅）
+   * ⚠️ **色板的位置**（视口坐标 ）
    *
-   * -> 色板是 `position: fixed` ✅ -> 坐标由 JS 算 ✅
-   * -> 和主题菜单**同一套做法** ✅（`ThemePicker.tsx` ✅）
+   * -> 色板是 `position: fixed`  -> 坐标由 JS 算
+   * -> 和主题菜单**同一套做法** （`ThemePicker.tsx` ）
    *
-   * ### 为什么不能用绝对定位 ✅
+   * ### 为什么不能用绝对定位
    *
    * -> 之前是 `position: absolute` + CSS 写死 `right: 0` ❌
-   * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto` ✅
-   *    -> 浏览器会把它**强制变成** `overflow-y: auto` ✅（一个轴非 visible ✅）
+   * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto`
+   *    -> 浏览器会把它**强制变成** `overflow-y: auto` （一个轴非 visible ）
    *    -> 色板在工具栏**下面** ✅ -> **被裁掉** ✅ ❌
-   *    -> 实测：菜单在容器下方 76px ✅ -> 可见高度 -6px ✅（完全看不见 ✅）
+   *    -> 实测：菜单在容器下方 76px  -> 可见高度 -6px （完全看不见 ）
    *    -> 而且容器**多出一条纵向滚动条** ✅ ❌（用户反馈 ✅）
    */
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
@@ -116,10 +116,10 @@ export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
   }, [defaultColor]);
 
   /*
-   * ⚠️ **展开时算色板的位置**（照抄主题菜单的做法 ✅）
+   * ⚠️ **展开时算色板的位置**（照抄主题菜单的做法 ）
    *
-   * -> 量箭头的位置 ✅ -> 色板**右边缘**对齐箭头右边缘 ✅
-   * -> 下方放不下 -> **翻到上方** ✅
+   * -> 量箭头的位置  -> 色板**右边缘**对齐箭头右边缘
+   * -> 下方放不下 -> **翻到上方**
    */
   useEffect(() => {
     if (!open) {
@@ -131,7 +131,7 @@ export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
       return;
     }
     const rect = button.getBoundingClientRect();
-    // 色板宽 156px ✅（CSS 里写死的 ✅）
+    // 色板宽 156px （CSS 里写死的 ）
     const menuWidth = 156;
     const menuHeight = 8 + 24 * 3 + 4 * 2 + 8;
     const spaceBelow = window.innerHeight - rect.bottom;
@@ -175,10 +175,10 @@ export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
   }, [open]);
 
   /*
-   * ⚠️ **没有色板 -> 用内置的**（宿主不传也能有下拉 ✅）
+   * ⚠️ **没有色板 -> 用内置的**（宿主不传也能有下拉 ）
    *
    * -> 用户需求："包工具栏的高亮也需要加个下拉箭头 可以选择颜色"
-   * -> 宿主不传 `highlightPalette` ✅ -> 不该**没有下拉** ✅
+   * -> 宿主不传 `highlightPalette`  -> 不该**没有下拉**
    */
   const effectivePalette = palette ?? BUILTIN_HIGHLIGHT_PALETTE;
   const paletteEntries = Object.entries(effectivePalette);
@@ -212,9 +212,9 @@ export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
         /*
          * ⚠️ **没有回调 -> 置灰**
          *
-         * -> `showHighlight: true` 但宿主还没接回调 ✅
+         * -> `showHighlight: true` 但宿主还没接回调
          * -> 点了没反应 ✅ -> 用户会以为按钮坏了 ❌
-         * -> -> 置灰 ✅ -> 一眼看出"还没接上" ✅
+         * -> -> 置灰  -> 一眼看出"还没接上"
          */
         disabled={!onHighlight}
       >

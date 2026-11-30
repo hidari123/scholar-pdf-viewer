@@ -3,17 +3,17 @@
  *
  * ## 为什么抽出来
  *
- * -> `PdfViewer.tsx` 原来有 **5911 行** ✅ -> 单个函数 5000 行 ✅
- * -> 120 个 hook 全挤在一起 ✅ -> 改一个功能要找半天 ✅
- * -> 这块逻辑**自成一体** ✅（4 个 state + 4 个回调 ✅）
- *    -> 只依赖 `stickyNotes` / `containerRef` / 几个宿主的 prop ✅
- * -> 抽出来 ✅ -> `PdfViewer` 少 252 行 ✅ -> 好读好测 ✅
+ * -> `PdfViewer.tsx` 原来有 **5911 行**  -> 单个函数 5000 行
+ * -> 120 个 hook 全挤在一起  -> 改一个功能要找半天
+ * -> 这块逻辑**自成一体** （4 个 state + 4 个回调 ）
+ *    -> 只依赖 `stickyNotes` / `containerRef` / 几个宿主的 prop
+ * -> 抽出来  -> `PdfViewer` 少 252 行  -> 好读好测
  *
- * ## ⚠️ **逻辑一个字都没改** ✅
+ * ## ⚠️ **逻辑一个字都没改**
  *
- * -> 抽出来的**不是**"改逻辑" ✅ -> 是**搬家** ✅
- * -> 所有 `useState` / `useEffect` / `useCallback` 的依赖数组**原样保留** ✅
- * -> 行为**完全不变** ✅
+ * -> 抽出来的**不是**"改逻辑"  -> 是**搬家**
+ * -> 所有 `useState` / `useEffect` / `useCallback` 的依赖数组**原样保留**
+ * -> 行为**完全不变**
  */
 
 import type { RefObject } from 'react';
@@ -48,7 +48,7 @@ export interface UseAnnotationPanelOptions {
   onAnnotationEdit?: (annotation: AnnotationRecord) => void;
   /** 点"展开" */
   onAnnotationExpand?: (annotation: AnnotationRecord) => void;
-  /** 点"删除"（**参数是 id** ✅ —— 和 `PdfViewer` 的 prop 同型 ✅） */
+  /** 点"删除"（**参数是 id**  —— 和 `PdfViewer` 的 prop 同型 ） */
   onAnnotationDelete?: (id: string) => void;
 }
 
@@ -62,13 +62,13 @@ export interface UseAnnotationPanelResult {
   activeAnnotation: AnnotationRecord | null;
   /** 当前打开的便签的视口矩形（面板的锚点） */
   activeAnnotationAnchor: AnchorRect | null;
-  /** 删除批注（**参数是 id** ✅） */
+  /** 删除批注（**参数是 id** ） */
   handleAnnotationDelete: (id: string) => void;
   /** 关闭批注面板 */
   handleAnnotationClose: () => void;
   /** 点"编辑" -> 打开锚点弹窗 */
   handleAnnotationEdit: (annotation: AnnotationRecord, element?: HTMLElement | null) => void;
-  /** 给 `<Page>` 的 3 个回调（**引用必须稳定** ✅） */
+  /** 给 `<Page>` 的 3 个回调（**引用必须稳定** ） */
   handlePageAnnotationClick: (annotation: AnnotationRecord) => void;
   handlePageAnnotationEdit: (annotation: AnnotationRecord, element?: HTMLElement | null) => void;
   handlePageAnnotationExpand: (annotation: AnnotationRecord) => void;
@@ -227,12 +227,12 @@ export function useAnnotationPanel(options: UseAnnotationPanelOptions): UseAnnot
       cancelAnimationFrame(raf);
     };
     /*
-     * ⚠️ **依赖只有 `activeAnnotationId`** ✅
+     * ⚠️ **依赖只有 `activeAnnotationId`**
      *
-     * -> `containerRef` 是**稳定的 ref 对象** ✅ -> 永远不变 ✅
+     * -> `containerRef` 是**稳定的 ref 对象**  -> 永远不变
      * -> 依赖 `containerRef.current` ❌ -> 每次渲染都是新值 ❌
      *    -> effect 每次都重跑 ❌ -> rAF 循环不停 ❌ -> 性能问题 ❌
-     * -> 所以**不加** ✅
+     * -> 所以**不加**
      */
   }, [activeAnnotationId, containerRef]);
 
@@ -317,17 +317,17 @@ export function useAnnotationPanel(options: UseAnnotationPanelOptions): UseAnnot
   );
 
   /*
-   * ⚠️⚠️ **给 `<Page>` 的 3 个回调**（`Page.tsx` 的注释明确警告过 ✅）
+   * ⚠️⚠️ **给 `<Page>` 的 3 个回调**（`Page.tsx` 的注释明确警告过 ）
    *
    * > "所有 props 都得是稳定引用！`PdfViewer` 里不能给 `<Page>` 传
    * >  inline 箭头函数（每次都是新函数 → memo 失效）"
    *
    * -> 之前**确实是内联函数** ✅ ❌ -> 是个雷 ✅
-   * -> 现在实测没出问题 ✅（改主题/搜索 → 0 次页面重渲染 ✅）
-   *    -> 因为闭包捕获的都是稳定引用 ✅
-   * -> 但以后有人往闭包里加一个 `useState` 依赖 ✅
+   * -> 现在实测没出问题 （改主题/搜索 → 0 次页面重渲染 ）
+   *    -> 因为闭包捕获的都是稳定引用
+   * -> 但以后有人往闭包里加一个 `useState` 依赖
    *    -> `<Page>` 的 memo **立刻失效** ✅ -> 所有页每次都重渲染 ✅ ❌
-   * -> 抽成 `useCallback` ✅ -> 引用稳定 ✅ -> 隐患消除 ✅
+   * -> 抽成 `useCallback`  -> 引用稳定  -> 隐患消除
    */
 
   /** 点便签 → 打开便利贴面板 */

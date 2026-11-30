@@ -223,14 +223,14 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
    *
    * ### 问题
    *
-   * -> 之前**按页分组** -> 一页的高亮**全挤进一个** `/Highlight` ✅
-   * -> 在 PDF 阅读器里点其中一个 -> **整页所有高亮都被选中** ✅
-   * -> 删除也是**一起删** ✅
+   * -> 之前**按页分组** -> 一页的高亮**全挤进一个** `/Highlight`
+   * -> 在 PDF 阅读器里点其中一个 -> **整页所有高亮都被选中**
+   * -> 删除也是**一起删**
    * -> 用户反馈："高亮导出成 pdf 之后 选中其中一个 所有高亮都被选中了"
    *
    * ### 现在
    *
-   * -> 按**高亮 id** 分组 -> 一条高亮 = 一个批注 ✅
+   * -> 按**高亮 id** 分组 -> 一条高亮 = 一个批注
    */
   it('**多条高亮 -> 多个 /Highlight 批注**（点一个只选一个）', async () => {
     const doc = await pdfLib.PDFDocument.create();
@@ -240,10 +240,7 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
 
     const result = await exportHighlightedPdf({
       pdfBytes: original,
-      highlights: [
-        makeHighlight({ id: 'h1' }),
-        makeHighlight({ id: 'h2', color: 'green' }),
-      ],
+      highlights: [makeHighlight({ id: 'h1' }), makeHighlight({ id: 'h2', color: 'green' })],
       pageSizesPt,
       pdfLib: pdfLib as unknown as PdfLibLike,
     });
@@ -270,14 +267,14 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
         return sub?.toString?.() === '/Highlight';
       });
 
-    // ⚠️ **两条高亮 -> 两个批注** ✅
+    // ⚠️ **两条高亮 -> 两个批注**
     expect(highlightAnnots).toHaveLength(2);
 
     /*
-     * ⚠️ **每个批注的 `/QuadPoints` 只含自己那一条** ✅
+     * ⚠️ **每个批注的 `/QuadPoints` 只含自己那一条**
      *
-     * -> 一条高亮 2 行 -> 16 个数 ✅
-     * -> 如果两条挤在一起 -> 32 个数 ✅
+     * -> 一条高亮 2 行 -> 16 个数
+     * -> 如果两条挤在一起 -> 32 个数
      */
     for (const dict of highlightAnnots) {
       const ref = dict.get?.(pdfLib.PDFName.of('QuadPoints'));
@@ -291,8 +288,8 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
   /*
    * ⚠️ **同页不同色 -> 颜色各自正确**（实测踩到的坑）。
    *
-   * -> 之前颜色取的是**那一页第一个**高亮的颜色 ✅
-   * -> 同页两条不同色的高亮 -> **第二条被写成第一条的颜色** ✅
+   * -> 之前颜色取的是**那一页第一个**高亮的颜色
+   * -> 同页两条不同色的高亮 -> **第二条被写成第一条的颜色**
    */
   it('**同页不同色 -> 颜色各自正确**', async () => {
     const doc = await pdfLib.PDFDocument.create();
@@ -340,11 +337,11 @@ describe('exportHighlightedPdf（真 pdf-lib）', async () => {
       });
 
     expect(colors).toHaveLength(2);
-    // ⚠️ **一个黄一个绿** ✅
-    // ⚠️ **yellow = [1, 0.92, 0.23]** ✅ **green = [0.55, 0.87, 0.55]** ✅
+    // ⚠️ **一个黄一个绿**
+    // ⚠️ **yellow = [1, 0.92, 0.23]**  **green = [0.55, 0.87, 0.55]**
     expect(colors.some((c) => Math.abs((c[0] ?? 0) - 1) < 0.01)).toBe(true);
     expect(colors.some((c) => Math.abs((c[0] ?? 0) - 0.55) < 0.01)).toBe(true);
-    // ⚠️ **两个颜色不能一样** ✅
+    // ⚠️ **两个颜色不能一样**
     expect(colors[0]?.[0]).not.toBeCloseTo(colors[1]?.[0] ?? 0, 2);
   });
 

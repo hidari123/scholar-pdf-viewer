@@ -3,11 +3,11 @@
  *
  * ⚠️ **重点测竞态**（实测踩到的坑，见 `pdfjs-bridge.ts` 里的说明）：
  *
- * -> `usePdfDocument` 先 `setData(bytes)` ✅ 再 `await docInfo(bytes)` ✅
- * -> 而 `docInfo` 里面才调 `bridge.open()` ✅
- * -> `setData` 会**立刻**触发"取可见页"的 effect ✅
- *    -> 那时 `open()` **还没跑完** ✅
- * -> 修法：`getPage()` 先 await `open()` 的 promise ✅
+ * -> `usePdfDocument` 先 `setData(bytes)`  再 `await docInfo(bytes)`
+ * -> 而 `docInfo` 里面才调 `bridge.open()`
+ * -> `setData` 会**立刻**触发"取可见页"的 effect
+ *    -> 那时 `open()` **还没跑完**
+ * -> 修法：`getPage()` 先 await `open()` 的 promise
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,12 +49,12 @@ describe('createDefaultPdfJsBridge', () => {
     vi.resetModules();
     vi.clearAllMocks();
     pdfjsMock.getDocument.mockReset();
-    // ⚠️ **pdf.js 的 `getDocument` 返回 `{ promise }`** ✅
+    // ⚠️ **pdf.js 的 `getDocument` 返回 `{ promise }`**
     pdfjsMock.getDocument.mockImplementation(
       () => ({ promise: Promise.resolve(fakeDoc()) }) as never,
     );
 
-    // ⚠️ **mock 掉 pdfjs-dist** ✅
+    // ⚠️ **mock 掉 pdfjs-dist**
     vi.doMock('pdfjs-dist', () => pdfjsMock);
   });
 
@@ -74,14 +74,14 @@ describe('createDefaultPdfJsBridge', () => {
   });
 
   /**
-   * ⚠️ **竞态回归**：先调 `getPage`（`open` 还没跑完）✅
+   * ⚠️ **竞态回归**：先调 `getPage`（`open` 还没跑完）
    *
    * -> 修之前：返回 `undefined` ❌ -> 文本层整个没了 ❌
-   * -> 修之后：等 `open` 跑完 ✅ -> 拿到页 ✅
+   * -> 修之后：等 `open` 跑完  -> 拿到页
    */
   it('getPage 在 open 之前调用时，会等 open 完成', async () => {
     let resolveDoc: ((doc: unknown) => void) | undefined;
-    // ⚠️ **pdf.js 的 `getDocument` 返回 `{ promise }`** ✅
+    // ⚠️ **pdf.js 的 `getDocument` 返回 `{ promise }`**
     pdfjsMock.getDocument.mockImplementation(
       () =>
         ({
@@ -94,13 +94,13 @@ describe('createDefaultPdfJsBridge', () => {
     const { createDefaultPdfJsBridge } = await import('./pdfjs-bridge');
     const bridge = await createDefaultPdfJsBridge();
 
-    // ⚠️ **先调 getPage**（此时 open 还没开始 ✅）
+    // ⚠️ **先调 getPage**（此时 open 还没开始 ）
     const pagePromise = bridge.getPage(1);
 
-    // ⚠️ **再调 open**（比 getPage 晚 ✅）
+    // ⚠️ **再调 open**（比 getPage 晚 ）
     const openPromise = bridge.open(new Uint8Array([1, 2, 3]));
 
-    // ⚠️ **让 getDocument 的 promise 落地 ✅**
+    // ⚠️ **让 getDocument 的 promise 落地 **
     resolveDoc?.(fakeDoc());
     await openPromise;
 
