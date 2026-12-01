@@ -30,6 +30,7 @@ const suites = [
   { name: '高亮后的清选区 + 操作条', file: 'e2e-highlight-popover.mjs' },
   { name: '高亮复制的 toast + 跳到"那一段"', file: 'e2e-highlight-copy-toast-and-scroll.mjs' },
   { name: '激活态的虚线边框样式', file: 'e2e-active-border-style.mjs' },
+  { name: '窄屏时工具栏折叠成「更多」', file: 'e2e-toolbar-compact.mjs' },
   { name: '切换文档时重置高亮/选区', file: 'e2e-document-switch.mjs' },
   { name: '打印效果', file: 'e2e-print.mjs' },
   { name: '主题与外观', file: 'e2e-themes.mjs' },
