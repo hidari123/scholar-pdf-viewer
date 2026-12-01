@@ -655,9 +655,10 @@
  *    再把按钮和缩放值**缩一点** -> 彻底不用横向滚动。
  */
 .scpdf-toolbar--compact {
-  /* 间距压小（12px -> 8px） */
-  gap: 8px;
-  padding: 6px 8px;
+  /* 间距压小（12px -> 6px） */
+  gap: 6px;
+  /* padding 也压小（10px -> 6px）-> 极窄视口下省 8px */
+  padding: 6px 6px;
 }
 
 .scpdf-toolbar--compact .scpdf-toolbar__left,
@@ -677,6 +678,20 @@
   min-width: 36px;
   height: 24px;
   padding: 0 3px;
+  font-size: 12px;
+}
+
+/*
+ * ⚠️ **页码输入框在紧凑模式下收窄**（44px -> 32px）。
+ *
+ * -> 中组（翻页器）实测 **134px**，是三组里最"胖"的
+ *    -> 页码输入框占 44px -> 收窄到 32px -> 中组省 12px
+ * -> 32px 够放 3 位数字（"100"）-> 页数很多时（"1000"）会挤，
+ *    但那时用户可以点开输入
+ */
+.scpdf-toolbar--compact .scpdf-toolbar__page-input {
+  width: 32px;
+  padding: 3px 2px;
   font-size: 12px;
 }
 

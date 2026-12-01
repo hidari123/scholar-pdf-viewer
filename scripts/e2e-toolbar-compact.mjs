@@ -192,6 +192,57 @@ try {
   check('变宽后：「更多」按钮消失', back.hasOverflowBtn === false);
   check('变宽后：按钮恢复平铺', back.hasPrint === true);
 
+  // ---- ⑥ 全宽度扫描：**任何宽度都不该有横向滚动** ----
+  /*
+   * ⚠️ 用户反馈："窄屏下的包内置工具栏还是没变化啊 现在看还是滚动的展示"
+   *
+   * -> 根因：折叠阈值定成了 560，但**平铺实际要 ~760px**
+   *    -> **560~760** 这段区间：既没折叠、又放不下 -> 三组全滚 ❌
+   * -> 修法：阈值改成 **780**（实测值）
+   *
+   * -> 这里扫一遍宽度，断言**每一档都不滚动**
+   */
+  const sweep = await page.evaluate(async () => {
+    const widths = [
+      1400, 1100, 1000, 900, 850, 820, 800, 790, 780, 770, 760, 700, 640, 600, 560, 500, 450, 420,
+      400,
+    ];
+    const out = [];
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    for (const w of widths) {
+      // ⚠️ 这里没法改视口 -> 用 CSS 缩放模拟宽度（只测"放不放得下"）
+      const root = document.querySelector('.scpdf-toolbar');
+      if (!root) continue;
+      const parent = root.parentElement;
+      if (!parent) continue;
+
+      const prevWidth = parent.style.width;
+      parent.style.width = `${w}px`;
+      await wait(120);
+
+      const groups = ['.scpdf-toolbar__left', '.scpdf-toolbar__center', '.scpdf-toolbar__right'];
+      const scrolls = groups.filter((sel) => {
+        const el = document.querySelector(sel);
+        return el && el.scrollWidth > el.clientWidth + 1;
+      });
+
+      out.push({ w, scrolls, compact: root.className.includes('--compact') });
+      parent.style.width = prevWidth;
+      await wait(60);
+    }
+    return out;
+  });
+
+  const scrolling = sweep.filter((s) => s.scrolls.length > 0);
+  check(
+    '**全宽度扫描：没有任何一档出现横向滚动**',
+    scrolling.length === 0,
+    scrolling.length > 0
+      ? scrolling.map((s) => `${s.w}px:[${s.scrolls.join(',')}]`).join(' ')
+      : `${sweep.length} 档全过`,
+  );
+
   check('全程无 JS 错误', errors.length === 0, errors.slice(0, 2).join(' | '));
 } catch (error) {
   check('E2E 执行无异常', false, String(error).slice(0, 300));

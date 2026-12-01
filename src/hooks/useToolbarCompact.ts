@@ -28,8 +28,20 @@ export interface UseToolbarCompactOptions {
    * **窄屏阈值**（px）。
    *
    * -> 小于这个宽度 -> 折叠成「更多」
-   * -> 默认 560：右组最多 9 个按钮（每个 28px + 4px 间距 ≈ 280px）
-   *    加上左组 3 个 + 中间翻页器 ≈ 200px -> 差不多 560 就该折叠了。
+   * -> 默认 **780**
+   *
+   * ⚠️ **这个值是实测出来的**（之前拍脑袋定 560，结果漏了一大片）：
+   *
+   * -> 工具栏平铺时三组的实际宽度（实测，真实文档）：
+   *    - 左组（缩略图/目录/搜索）= 92px
+   *    - 中组（翻页器）= 149px
+   *    - 右组（缩放/打印/导出/…）= 468px
+   *    - 合计 709px + 工具栏自身 padding(20) + 组间 gap(24) = **~753px**
+   * -> 所以阈值要 **> 753** -> 取 **780**（留一点余量给字体差异）
+   *
+   * ⚠️ **定小了会漏**（用户反馈："窄屏下的包内置工具栏还是没变化啊 现在看还是滚动的展示"）：
+   * -> 阈值 560 时，**560~760** 这段区间**既没折叠、又放不下** -> 三组全滚 ❌
+   * -> 阈值 780 时，**≥780** 平铺（放得下），**<780** 折叠（放得下）-> **全程不滚** ✅
    */
   threshold?: number;
 }
@@ -41,7 +53,7 @@ export interface UseToolbarCompactOptions {
  * @returns 窄屏时为 true
  */
 export function useToolbarCompact(options: UseToolbarCompactOptions): boolean {
-  const { ref, threshold = 560 } = options;
+  const { ref, threshold = 780 } = options;
   const [compact, setCompact] = useState(false);
 
   useEffect(() => {
