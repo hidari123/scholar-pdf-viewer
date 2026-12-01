@@ -4,6 +4,13 @@
  * 用户反馈：
  * 1. "点击高亮之后 发现无法取消选中状态 一直都有外边框"
  * 2. "点击高亮之后 应该也会出现那个选择的弹框的 可以选择颜色等"
+ *
+ * ⚠️ **激活态（蓝框）的生命周期**：
+ *
+ * -> 以前：点一下 -> 1.5s 后自动消失（当时没有浮层，蓝框只能自己消失）。
+ * -> 现在：**浮层开着就在，浮层关了才消失**（边框和浮层是一对）。
+ * -> 旧断言"1.8s 后蓝框自动消失"已经**反过来**了
+ *    （用户反馈："选中态 1.5 秒就没"）。
  */
 
 import { existsSync, readdirSync } from 'node:fs';
@@ -105,8 +112,10 @@ try {
   check('选中后：自绘选区块存在', selected.selectionLayer === 1);
   check('选中后：选区浮层打开', selected.selectionPopover === 1);
 
-  // ---- 2. 点"添加高亮" → 选区应该被清掉 ----
-  await page.locator('[aria-label="添加高亮"]').click();
+  // ---- 2. 点"高亮"（**选区浮层里的按钮**）→ 选区应该被清掉 ----
+  // ⚠️ 按钮名是 `selection.actionHighlight` = "高亮"（**不是**"添加高亮"）。
+  //    旧脚本写的是 `[aria-label="添加高亮"]` -> 找不到 -> 这个脚本一直挂在这里。
+  await page.locator('.scpdf-selection-popover [aria-label="高亮"]').first().click();
   await page.waitForTimeout(800);
 
   const afterHighlight = await state();
@@ -183,13 +192,33 @@ try {
     buttons.some((b) => b.includes('删除')),
   );
 
-  // ---- 5. 蓝框应该自动消失 ----
+  // ---- 5. 蓝框应该**跟着浮层**一起存在（不再 1.5s 自动消失）----
   await page.waitForTimeout(1800);
   const afterTimer = await state();
   check(
-    '**点高亮块 1.8s 后：蓝框自动消失**',
-    afterTimer.activeAnnotations === 0,
+    '**点高亮块 1.8s 后：蓝框仍在**（激活态 = 浮层的生命周期）',
+    afterTimer.activeAnnotations > 0,
     `${afterTimer.activeAnnotations} 个`,
+  );
+  check(
+    '**点高亮块 1.8s 后：浮层仍在**',
+    afterTimer.selectionPopover === 1,
+    `${afterTimer.selectionPopover} 个`,
+  );
+
+  // ---- 5b. 关掉浮层 -> 蓝框跟着消失 ----
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  const afterDismiss = await state();
+  check(
+    '**Esc 关掉浮层后：蓝框跟着消失**',
+    afterDismiss.activeAnnotations === 0,
+    `${afterDismiss.activeAnnotations} 个`,
+  );
+  check(
+    '**Esc 关掉浮层后：浮层已关闭**',
+    afterDismiss.selectionPopover === 0,
+    `${afterDismiss.selectionPopover} 个`,
   );
 
   // ---- 6. 点"删除" → 高亮消失 ----
