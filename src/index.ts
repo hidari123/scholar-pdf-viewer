@@ -217,4 +217,23 @@ export {
   ZH_MESSAGES,
 } from './i18n/messages';
 
-export const VERSION = '0.1.0';
+/**
+ * **包的版本号**。
+ *
+ * ⚠️ **构建时注入**（见 `scripts/build.mjs`）：`__SCPDF_VERSION__` 被替换成
+ * `'0.3.0'` 这样的**字符串字面量** -> 产物里没有额外的运行时开销。
+ *
+ * ⚠️ **为什么版本号不能写死**：
+ * - 之前写死成 `'0.1.0'` -> 发了 0.2.0 / 0.3.0 都**忘了改** ❌
+ * - 宿主拿它做版本判断 / 打点 -> 拿到的是**错的**版本
+ *
+ * ⚠️ **为什么不用 `import pkg from '../package.json'`**：
+ * - 那会把整个 package.json **打进产物**（多几 kB）
+ * - 而且 tsup 的 dts 构建会因为 JSON 导入出各种问题
+ *
+ * ⚠️ **`typeof` 判断是为了【源码直跑】的场合**：
+ * - 单测直接 `import '../src/index'`（不走构建）-> `__SCPDF_VERSION__` 未定义
+ * - -> `typeof` 不会**抛 ReferenceError** -> 退回 `'0.0.0-dev'`
+ * - -> 构建后的产物里走的是第一个分支 -> 拿到真实版本号
+ */
+export const VERSION = typeof __SCPDF_VERSION__ === 'string' ? __SCPDF_VERSION__ : '0.0.0-dev';

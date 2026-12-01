@@ -10,11 +10,31 @@ import tsupModule from 'tsup';
 
 const { build } = tsupModule;
 
+/**
+ * **版本号注入**（`__SCPDF_VERSION__`）。
+ *
+ * ⚠️ 为什么不让源码直接 `import pkg from '../package.json'`：
+ * - 那会把整个 package.json **打进产物**（多几 kB）
+ * - tsup 的 dts 构建也会因为 JSON 导入出各种问题
+ * - -> 折中：**构建时把版本号替换成字符串字面量**
+ *
+ * ⚠️ 为什么必须这么做（实测踩到的坑）：
+ * - 之前 `VERSION` 是**写死**的 `'0.1.0'`
+ * - 发了 0.2.0、0.3.0 都**忘了改** -> 宿主拿到的版本号是**错的**
+ * - -> 现在从 package.json 读 -> **永远不会漂**
+ */
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const version = pkg.version;
+
 // 构建 = 单个 Node 脚本，零 shell 拼接：
 // 1) tsup 打包（esm/cjs + dts）：build({}) = 无 CLI 参数, 自动从 cwd 加载 tsup.config.ts
 // 2) 合并 CSS 到 dist/styles.css
 // tsup 9 编程接口是 build(options)（v9 由 tsup() 改名且 options 必传）；tsup 是 CJS 模块，用 default import + 解构
-await build({});
+await build({
+  define: {
+    __SCPDF_VERSION__: JSON.stringify(version),
+  },
+});
 
 mkdirSync('dist', { recursive: true });
 
@@ -42,7 +62,7 @@ cpSync('src/styles/themes.css', 'dist/themes.css');
  * → PDF 里**内嵌了**的字体它能直接拿到字节；
  *   **没内嵌的**要去 `standardFontDataUrl` 指的目录下载 `.pfb`。
  * → 不给这个目录 → 请求不到任何 `.pfb` → 那些字体 fallback 到系统字体
- *   → 字宽度不对 → canvas 上按字宽度排的文��**位置全错** → 乱码。
+ *   → 字宽度不对 → canvas 上按字宽度排的文字**位置全错** → 乱码。
  * → pdf.js 是渐进渲染 → 字体到位前画的那几页歪，到位后画的正常
  *   → 所以表现是"首次打开乱码、刷新就没"。
  *
