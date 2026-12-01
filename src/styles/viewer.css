@@ -681,20 +681,6 @@
   font-size: 12px;
 }
 
-/*
- * ⚠️ **页码输入框在紧凑模式下收窄**（44px -> 32px）。
- *
- * -> 中组（翻页器）实测 **134px**，是三组里最"胖"的
- *    -> 页码输入框占 44px -> 收窄到 32px -> 中组省 12px
- * -> 32px 够放 3 位数字（"100"）-> 页数很多时（"1000"）会挤，
- *    但那时用户可以点开输入
- */
-.scpdf-toolbar--compact .scpdf-toolbar__page-input {
-  width: 32px;
-  padding: 3px 2px;
-  font-size: 12px;
-}
-
 /* 分隔线在紧凑模式下没意义（省 1px + 视觉噪音） */
 .scpdf-toolbar--compact .scpdf-toolbar__divider {
   display: none;
@@ -781,6 +767,24 @@
 .scpdf-toolbar__page-total {
   color: var(--scpdf-color-text);
   opacity: 0.65;
+}
+
+/*
+ * ⚠️ **页码输入框在紧凑模式下收窄**（44px -> 32px）。
+ *
+ * -> 中组（翻页器）实测 **134px**，是三组里最"胖"的
+ *    -> 页码输入框占 44px -> 收窄到 32px -> 中组省 12px
+ * -> 32px 够放 3 位数字（"100"）-> 页数很多时（"1000"）会挤，
+ *    但那时用户可以点开输入
+ *
+ * ⚠️ **必须放在基础规则【之后】**（Biome 的 noDescendingSpecificity）。
+ * -> 这里的特异度（0,2,0）比基础规则（0,1,0）高 -> 放前面也能生效
+ * -> 但放后面更符合"基础 -> 覆盖"的阅读顺序。
+ */
+.scpdf-toolbar--compact .scpdf-toolbar__page-input {
+  width: 32px;
+  padding: 3px 2px;
+  font-size: 12px;
 }
 
 .scpdf-toolbar__scale {
