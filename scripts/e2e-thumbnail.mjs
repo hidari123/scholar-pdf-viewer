@@ -56,6 +56,69 @@ try {
   const thumbs = await page.locator('.scpdf-thumbnail__img').count();
   check('缩略图已生成', thumbs > 0, `${thumbs} 张`);
 
+  /*
+   * ---- 滚【面板】会不会长出新缩略图 ----
+   *
+   * ⚠️ 用户反馈："包的缩略图 目前只能展示出来缓存的那些页面 往下滑都是空白的"
+   *
+   * -> 缩略图面板是**独立的滚动区**（`.scpdf-panel { overflow: auto }`）
+   * -> 之前缩略图计划跟着**文档**的可见页走 -> 滚面板**不触发** -> 全是空白 ❌
+   *
+   * ⚠️ **必须用【真实文档】**（14 页）：
+   * -> 内置样张只有 3 页 -> 面板**不会溢出** -> 测不出来。
+   */
+  const realDocBtn = page.getByRole('button', { name: '载入本地真实文档' });
+  if ((await realDocBtn.count()) > 0) {
+    await realDocBtn.click();
+    await page.waitForTimeout(6000);
+    // 面板会重新渲染（换了文档）-> 等它稳定
+    await page.waitForTimeout(4000);
+  }
+
+  /** 读缩略图面板的状态 */
+  const thumbState = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector('.scpdf-panel--thumbnails');
+      const buttons = [...document.querySelectorAll('.scpdf-thumbnail')];
+      return {
+        panelScrollTop: Math.round(panel?.scrollTop ?? 0),
+        panelScrollHeight: Math.round(panel?.scrollHeight ?? 0),
+        panelClientHeight: Math.round(panel?.clientHeight ?? 0),
+        imgCount: buttons.filter((b) => b.querySelector('.scpdf-thumbnail__img')).length,
+        total: buttons.length,
+        // 文档的滚动位置（应该**不受**面板滚动影响）
+        docScrollTop: Math.round(document.querySelector('.scpdf-container')?.scrollTop ?? 0),
+      };
+    });
+
+  const before = await thumbState();
+  console.log(`  面板初始: ${JSON.stringify(before)}`);
+  check(
+    '缩略图面板**可以滚动**（内容比面板高）',
+    before.panelScrollHeight > before.panelClientHeight,
+  );
+
+  // 滚面板到底
+  await page.evaluate(() => {
+    const panel = document.querySelector('.scpdf-panel--thumbnails');
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  });
+  await page.waitForTimeout(8000);
+
+  const after = await thumbState();
+  console.log(`  滚面板后: ${JSON.stringify(after)}`);
+
+  check(
+    '**滚缩略图面板 → 长出新的缩略图**（之前是纹丝不动）',
+    after.imgCount > before.imgCount,
+    `${before.imgCount} -> ${after.imgCount} 张`,
+  );
+  check(
+    '**滚面板不影响文档滚动位置**（两个滚动区独立）',
+    after.docScrollTop === before.docScrollTop,
+    `docScrollTop ${before.docScrollTop} -> ${after.docScrollTop}`,
+  );
+
   // ---- 尺寸一致性 ----
   const sizing = await page.evaluate(() => {
     const img = document.querySelector('.scpdf-thumbnail__img');
