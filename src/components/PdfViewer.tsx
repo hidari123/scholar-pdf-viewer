@@ -1143,6 +1143,62 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    */
   const clickFromFloatingRef = useRef(false);
 
+  /*
+   * ⚠️⚠️ **"这次点击是不是拖选的结果"**（实测踩到的坑）。
+   *
+   * ### 为什么需要
+   *
+   * -> 拖选结束时浏览器**也会触发 `click`**（target 是文本层）
+   *    -> 如果那时正好点在高亮 / 链接上 -> 会误触发。
+   * -> 以前的判断依据是"**浏览器选区非空**"
+   *    （`!selection.isCollapsed && selection.toString().trim().length > 0`）。
+   *
+   * ### 这个判断不可靠（实测）
+   *
+   * -> Chrome 里**单击**文本层的 span，浏览器**也会建一个小选区**（选中了那个词）。
+   * -> 于是：**点第二条高亮**（第一条的浮层还开着）时：
+   *    1. `mousedown` -> 浏览器建了一个小选区
+   *    2. 浮层的"点外面"处理 -> 关掉浮层
+   *    3. `click` -> 看到"选区非空" -> **当成拖选的结果** -> 直接 return ❌
+   *    -> 结果：**什么都没激活**（用户以为点了没反应）
+   *
+   * -> 真正的判据是"**鼠标有没有移动**"：
+   *    拖选 = mousedown 和 mouseup 之间**移动过**；
+   *    单击 = 没移动（哪怕浏览器建了选区）。
+   *
+   * -> 所以这里记 mousedown 的坐标，和 mouseup 比一下。
+   */
+  const dragStartPointRef = useRef<{ x: number; y: number } | null>(null);
+  /** 这次 click 是不是"拖选的结果" */
+  const wasDragRef = useRef(false);
+  /** 鼠标移动超过这个距离（px）才算拖选 */
+  const DRAG_THRESHOLD = 4;
+
+  /*
+   * ⚠️⚠️ **"这次 mousedown 点在高亮上"**（实测踩到的坑）。
+   *
+   * ### 问题
+   *
+   * -> 点**第二条高亮**（第一条的浮层还开着）-> 浮层**没打开**（用户以为点了没反应）。
+   *
+   * ### 原因
+   *
+   * -> 浮层的"点外面就关"逻辑：`mousedown` 时排一个 `setTimeout(0)`，
+   *    稍后看"还有没有选区" -> 没有就关。
+   * -> 这次点击的时序：
+   *    1. `mousedown`（第一条的浮层开着）-> **排了一个 setTimeout(0)**
+   *    2. `click` -> 包的点击委托 -> 打开**新**的浮层（第二条高亮的）
+   *    3. 第 1 步排的 `setTimeout(0)` **这时才执行** -> 看到没选区 -> **关掉浮层**
+   *    -> 刚打开的浮层被**自己之前排的定时器**关掉了 ❌
+   *
+   * ### 修法
+   *
+   * -> 让浮层知道"**这次点击是我的**" -> 不关。
+   * -> 这里在 `mousedown` 的**捕获阶段**判断坐标有没有落在高亮上 -> 打标记。
+   * -> 浮层的 `onClose` 收到这个标记 -> **跳过关闭**。
+   */
+  const mousedownHitHighlightRef = useRef(false);
+
   const [scale, setScale] = useState<number>(typeof initialScale === 'number' ? initialScale : 1);
   const [page, setPage] = useState(initialPage);
   const [numPages, setNumPages] = useState(0);
@@ -2698,13 +2754,15 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       }
 
       /*
-       * ⚠️ **但如果这次点击是"选区的结果"，就不当链接处理**。
+       * ⚠️ **但如果这次点击是"拖选的结果"，就不当链接处理**。
        *
        * 拖选结束时浏览器也会触发 `click`（target 是文本层），
        * 如果那时正好点在链接上 → 会误开链接。
+       *
+       * ⚠️ **判据是"鼠标有没有移动"**（和高亮那边一致，实测踩到的坑）：
+       * -> Chrome 里单击文本层也会建一个小选区 -> 用"选区非空"当判据会误判。
        */
-      const selection = window.getSelection();
-      if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
+      if (wasDragRef.current) {
         return;
       }
 
@@ -3905,13 +3963,23 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   const handleHighlightContainerClick = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
       /*
-       * ⚠️ **如果这次点击是"选区的结果"，就不当点击高亮处理**。
+       * ⚠️ **如果这次点击是"拖选的结果"，就不当点击高亮处理**。
        *
        * 拖选结束时浏览器也会触发 `click`（target 是文本层）
        * → 如果那时正好点在高亮上 → 会误触发高亮操作条。
+       *
+       * ⚠️⚠️ **判据是"鼠标有没有移动"，不是"选区是不是非空"**（实测踩到的坑）。
+       *
+       * -> Chrome 里**单击**文本层也会建一个小选区（选中那个词）。
+       * -> 用"选区非空"当判据 -> **点第二条高亮**时：
+       *    mousedown 建了选区 -> 浮层的"点外面"关掉浮层 ->
+       *    click 看到"选区非空" -> 当成拖选 -> 直接 return ❌
+       *    -> **什么都没激活**（用户以为点了没反应）❌
+       * -> 用"鼠标有没有移动"当判据 -> 单击**不会**被误判 -> 第二条高亮能正常激活。
+       *
+       * -> 拖选（鼠标移动过）才跳过 -> 拖选结束在高亮上**不会**误触发。
        */
-      const selection = window.getSelection();
-      if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
+      if (wasDragRef.current) {
         return;
       }
 
@@ -5587,6 +5655,34 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
           }}
           onMouseMove={handleContainerMouseMove}
           /*
+           * ⚠️ **记下 mousedown 的坐标** -> mouseup 时判断是不是拖选。
+           *
+           * -> 用来区分"拖选的结果"和"单击"（见 `wasDragRef` 的说明）。
+           * -> 不用 `setState`（不重渲染 -> 不打断拖选）。
+           */
+          onMouseDownCapture={(event) => {
+            /*
+             * ⚠️ **这次 mousedown 有没有落在高亮上？**（见 `mousedownHitHighlightRef`）。
+             *
+             * -> 捕获阶段 -> 早于浮层的 `document` 级 `mousedown` 监听。
+             * -> 用**坐标**判断（高亮层是 `pointer-events: none`，`event.target` 不会是它）。
+             */
+            mousedownHitHighlightRef.current = !!findHighlightAtPoint(event.clientX, event.clientY);
+          }}
+          onMouseDown={(event) => {
+            dragStartPointRef.current = { x: event.clientX, y: event.clientY };
+            wasDragRef.current = false;
+          }}
+          onMouseUp={(event) => {
+            const start = dragStartPointRef.current;
+            if (!start) {
+              return;
+            }
+            const dx = event.clientX - start.x;
+            const dy = event.clientY - start.y;
+            wasDragRef.current = Math.hypot(dx, dy) > DRAG_THRESHOLD;
+          }}
+          /*
            * ⚠️⚠️ **捕获阶段就拦掉"来自浮层内部"的点击**（实测踩过的坑）。
            *
            * ### 问题
@@ -6055,6 +6151,13 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         actions={highlightPopoverActions}
         onAction={handleHighlightPopoverAction}
         onClose={handleHighlightPopoverClose}
+        /*
+         * ⚠️ **这次"点外面"是我处理的 → 别关**（见 `mousedownHitHighlightRef`）。
+         *
+         * -> 点**另一条高亮**时 -> 旧浮层的"点外面"定时器会把刚打开的新浮层关掉 ❌
+         * -> 这里告诉浮层"这次点击我接管了" -> 不关。
+         */
+        shouldIgnoreOutsideClose={() => mousedownHitHighlightRef.current}
         highlightPalette={merged.highlightPalette}
         onPickColor={handleHighlightColorPick}
         currentHighlightColor={highlightPopover?.color ?? null}

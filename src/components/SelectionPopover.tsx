@@ -74,6 +74,19 @@ export interface SelectionPopoverProps {
   /** 关闭 */
   onClose?: () => void;
   /**
+   * **这次"点外面"要不要忽略**（返回 true = 不关）。
+   *
+   * ⚠️ **为什么需要**（实测踩到的坑）：
+   *
+   * -> 点**第二条高亮**（第一条的浮层还开着）-> 浮层**没打开**（用户以为点了没反应）。
+   * -> 原因：浮层的"点外面就关"逻辑在 `mousedown` 时排一个 `setTimeout(0)`，
+   *    稍后执行 -> 那时新的浮层**已经打开**了 -> 旧定时器把它关掉 ❌
+   * -> 宿主知道"这次点击我处理了"（比如点中了另一条高亮）-> 返回 true -> **不关**。
+   *
+   * ⚠️ 在**定时器真正执行时**才问 -> 不是在 `mousedown` 时问。
+   */
+  shouldIgnoreOutsideClose?: () => boolean;
+  /**
    * **彻底取消选区**（Esc 时用）。
    *
    * ⚠️ 为什么需要（实测踩过的坑）：
@@ -224,6 +237,7 @@ export function SelectionPopover({
   onAction,
   onClose,
   onDismiss,
+  shouldIgnoreOutsideClose,
   highlightPalette,
   onPickColor,
   currentHighlightColor,
@@ -274,6 +288,31 @@ export function SelectionPopover({
   const [position, setPosition] = useState<PopoverPosition | null>(null);
   /** 颜色下拉是否展开 */
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  /**
+   * ⚠️⚠️ **"第几次打开"的计数器**（实测踩到的坑）。
+   *
+   * ### 问题
+   *
+   * -> 点**第二条高亮**（第一条的浮层还开着）-> 浮层**没打开**（用户以为点了没反应）。
+   *
+   * ### 原因
+   *
+   * -> 浮层的"点外面就关"逻辑是：`mousedown` 时排一个 `setTimeout(0)`，
+   *    稍后看"还有没有选区" -> 没有就关。
+   * -> 这次点击的时序：
+   *    1. `mousedown`（第一条的浮层开着）-> **排了一个 setTimeout(0)**
+   *    2. `click` -> 包的点击委托 -> 打开**新**的浮层（第二条高亮的）
+   *    3. 第 1 步排的 `setTimeout(0)` **这时才执行** -> 看到没选区 -> **关掉浮层**
+   *    -> 刚打开的浮层被**自己之前排的定时器**关掉了 ❌
+   *
+   * ### 修法
+   *
+   * -> 每次打开浮层，计数器 +1。
+   * -> `setTimeout(0)` 里记下自己当时的计数器 -> 执行时**比对**：
+   *    不是当前这一代 -> 说明浮层已经被重新打开过 -> **不关**。
+   */
+  const openGenerationRef = useRef(0);
 
   /** 上一次用的锚点（用于"位置变了没"的比对） */
   const lastAnchorRef = useRef<{
@@ -521,6 +560,34 @@ export function SelectionPopover({
   ]);
 
   /*
+   * **锚点变了 -> 新的"一代"**。
+   *
+   * ⚠️ **为什么不能只在 `open` 翻转时 +1**（实测踩到的坑）：
+   *
+   * -> 高亮浮层从"第一条高亮"切到"第二条高亮"时，`open` **一直是 true**
+   *    -> 没有翻转 -> 计数器没动 -> 旧定时器还以为自己是当前这一代 ❌
+   * -> 锚点变了就说明"这是**另一个**浮层" -> +1 -> 旧定时器过期 -> 不关。
+   */
+  const anchorIdentity = useMemo(() => {
+    const rect = externalAnchorRect;
+    if (!rect) {
+      return 'none';
+    }
+    return `${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(
+      rect.right,
+    )},${Math.round(rect.bottom)}`;
+  }, [externalAnchorRect]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    // `anchorIdentity` 变了 = 锚到别的目标了 = 新的一代
+    void anchorIdentity;
+    openGenerationRef.current += 1;
+  }, [open, anchorIdentity]);
+
+  /*
    * 关闭条件：
    * - `mousedown` 落在浮层外
    * - `Esc`
@@ -530,6 +597,13 @@ export function SelectionPopover({
     if (!open) {
       return;
     }
+
+    /*
+     * ⚠️ **记下"排这个定时器时"的代数**。
+     *
+     * -> 执行时再比对 -> 如果中间浮层又开/关过（代数变了）-> 这个定时器就过期了。
+     */
+    const generation = openGenerationRef.current;
 
     const onPointerDown = (event: MouseEvent) => {
       const root = rootRef.current;
@@ -572,6 +646,26 @@ export function SelectionPopover({
        *   如果这期间产生了新选区 → 选区变化会重新打开浮层 → 不关。
        */
       setTimeout(() => {
+        /*
+         * ⚠️⚠️ **宿主说"这次别关" → 就不关**（见 `shouldIgnoreOutsideClose`）。
+         *
+         * -> 比如：这次点击点中了**另一条高亮** -> 宿主会打开新浮层
+         *    -> 这个旧定时器就不能把新浮层关掉。
+         */
+        if (shouldIgnoreOutsideClose?.()) {
+          return;
+        }
+
+        /*
+         * ⚠️⚠️ **过期了就别关**（见 `openGenerationRef` 的说明）。
+         *
+         * -> 这次 `mousedown` 之后，浮层**又被打开了一次**（点了另一条高亮）
+         *    -> 这个定时器是**上一代**排的 -> 关掉的话会把刚打开的浮层关掉 ❌
+         */
+        if (generation !== openGenerationRef.current) {
+          return;
+        }
+
         // 推迟后如果**没有选区** → 说明用户是点击空白 → 关闭
         const selection = window.getSelection();
         const hasSelection =
@@ -607,7 +701,7 @@ export function SelectionPopover({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose, onDismiss]);
+  }, [open, onClose, onDismiss, shouldIgnoreOutsideClose]);
 
   if (!open) {
     return null;
