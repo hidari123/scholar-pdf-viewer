@@ -141,6 +141,25 @@ export interface PdfViewerConfig {
    */
   allowScaleInput?: boolean;
 
+  /* —— 滚动 —— */
+
+  /**
+   * **滚动动画时长**（ms）。
+   *
+   * -> 不传 -> **350ms**（默认）
+   * -> `0` -> **关闭动画**（瞬移）
+   *
+   * ⚠️ **跳页 / 跳高亮 / 跳搜索命中**都走这套动画。
+   *
+   * -> 用户反馈："页面在跳转滚动的时候 现在过于死板了
+   *   想要一个动画滚动过去"
+   * -> 自写的 rAF 动画（`core/scroll/animate`）**按时间**而不是按距离
+   *    -> 跳 1 页和跳 50 页都是 350ms -> 手感一致
+   * -> 用户中途滚轮/拖动 -> 动画**立刻让位** -> 不和用户抢滚动
+   * -> 系统开了"减少动效"（`prefers-reduced-motion`）-> 自动瞬移（无障碍）
+   */
+  scrollDuration?: number;
+
   /* —— 语言 —— */
 
   /** 语言 */
@@ -365,6 +384,7 @@ export function mergeConfig(
     minScale?: number;
     maxScale?: number;
     allowScaleInput?: boolean;
+    scrollDuration?: number;
     locale?: Locale;
     locales?: LocaleTable;
     messages?: LocaleMessagesMap;
@@ -425,6 +445,15 @@ export function mergeConfig(
      * -> 默认**允许**（用户需求："是可以用户进行填写比例的"）
      */
     allowScaleInput: resolveConfigValue(props.allowScaleInput, c.allowScaleInput) ?? true,
+    /*
+     * ⚠️ **滚动动画时长**（宿主可配）。
+     *
+     * -> 默认 350ms（用户反馈："页面在跳转滚动的时候 现在过于死板了
+     *   想要一个动画滚动过去"）
+     * -> `0` -> 关闭动画（瞬移）
+     * -> 注意 `0` 是**有效值** -> 不能用 `||` -> 要用 `??`
+     */
+    scrollDuration: resolveConfigValue(props.scrollDuration, c.scrollDuration) ?? 350,
     locale: resolveConfigValue(props.locale, c.locale) ?? detectDefaultLocale(),
     // 宿主的语言表 + 内置的语言表（宿主覆盖内置）
     locales: mergeLocales(resolveConfigValue(props.locales, c.locales)),

@@ -26,3 +26,37 @@ export const DEMO_PORT = 5180;
 
 /** 统一的 E2E 基址 */
 export const E2E_BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${DEMO_PORT}`;
+
+/**
+ * **等滚动停下来**（跳页有动画 -> 断言要等动画跑完）。
+ *
+ * ⚠️ **为什么需要**（实测踩到的坑）：
+ *
+ * -> 包现在跳页是**动画滚动**（350ms）-> 脚本刚触发跳页就断言 scrollTop
+ *    -> 动画还没跑完 -> 看到的是**中间位置** -> 断言失败 ❌
+ * -> 所以：**轮询直到 scrollTop 不再变化**。
+ *
+ * ⚠️ **不是固定 sleep**：固定 sleep 会让脚本变慢，而且机器慢的时候会 flaky。
+ * -> 用"连续两次采样值相同"来判断停下来。
+ *
+ * @param {import('playwright').Page} page Playwright 页面
+ * @param {number} [timeoutMs] 超时（默认 3000）
+ * @returns {Promise<number>} 停下来的 scrollTop
+ */
+export async function waitForScrollIdle(page, timeoutMs = 3000) {
+  const started = Date.now();
+  let last = -1;
+
+  while (Date.now() - started < timeoutMs) {
+    const current = await page.evaluate(() =>
+      Math.round(document.querySelector('.scpdf-container')?.scrollTop ?? -1),
+    );
+    if (current === last && current >= 0) {
+      return current;
+    }
+    last = current;
+    await page.waitForTimeout(50);
+  }
+
+  return last;
+}

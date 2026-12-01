@@ -1,4 +1,4 @@
-import { E2E_BASE_URL } from './e2e-base.mjs';
+import { E2E_BASE_URL, waitForScrollIdle } from './e2e-base.mjs';
 /**
  * E2E 冒烟：真实浏览器里验证包的核心行为。
  *
@@ -225,6 +225,11 @@ try {
   check(`跳到第 ${targetPage} 页`, pagerAfter === String(targetPage), `值 = ${pagerAfter}`);
 
   // 9.5) 跳页后滚动位置确实落在目标页
+  /*
+   * ⚠️ **必须等动画跑完**（包现在跳页是**动画滚动**）。
+   * -> 刚触发就量 -> 量到的是**中间位置** -> 断言失败 ❌
+   */
+  await waitForScrollIdle(page);
   const jumpCheck = await page.evaluate((target) => {
     const container = document.querySelector('.scpdf-container');
     const pages = [...document.querySelectorAll('.scpdf-page')];

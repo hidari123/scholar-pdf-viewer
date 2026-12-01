@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { createScrollAnimator, type ScrollAnimator } from '../core/scroll/animate';
 import { findCurrentPage } from '../core/store/instance';
 
 /** useCurrentPage 参数 */
@@ -17,6 +18,24 @@ export interface UseCurrentPageOptions {
   pageTops: number[];
   /** 当前页变化回调 */
   onPageChange?: (page: number) => void;
+  /**
+   * **滚动动画时长**（ms）。
+   *
+   * ⚠️ `0` = 关闭动画（瞬移）；`undefined` = 用默认 350ms。
+   *
+   * -> 宿主可以按自己的偏好关掉（比如低性能设备 / 无障碍场景）。
+   */
+  scrollDuration?: number;
+  /**
+   * **外部的滚动动画控制器**（可选）。
+   *
+   * ⚠️ **为什么要传进来**：
+   *
+   * -> 跳页 / 跳高亮 / 跳搜索命中**共用一个**动画器
+   *    -> 新的动画会**接管**旧的（从当前位置继续）-> 不会"两条动画打架"
+   * -> 不共用的话 -> 跳页动画和跳高亮动画会**互相覆盖** scrollTop ❌
+   */
+  animator?: ScrollAnimator | null;
 }
 
 /** useCurrentPage 返回值 */
@@ -31,7 +50,7 @@ export interface UseCurrentPageResult {
  * @param options 参数
  */
 export function useCurrentPage(options: UseCurrentPageOptions): UseCurrentPageResult {
-  const { containerRef, pageTops, onPageChange } = options;
+  const { containerRef, pageTops, onPageChange, scrollDuration = 350, animator } = options;
 
   /** rAF 节流的滚动句柄 */
   const rafRef = useRef<number | null>(null);
@@ -39,7 +58,7 @@ export function useCurrentPage(options: UseCurrentPageOptions): UseCurrentPageRe
   /** 上一次上报的页（避免重复回调） */
   const lastPageRef = useRef(0);
 
-  /** 当前页（供 jump 判定"远距离"用；用 ref 避免闭包过期） */
+  /** 当前页（用 ref 避免闭包过期） */
   const currentPageRef = useRef(1);
 
   useEffect(() => {
@@ -78,6 +97,29 @@ export function useCurrentPage(options: UseCurrentPageOptions): UseCurrentPageRe
     };
   }, [containerRef, pageTops, onPageChange]);
 
+  /**
+   * **滚动动画控制器**（懒创建）。
+   *
+   * ⚠️ **按容器缓存** -> 换文档时（容器不变）也能复用。
+   */
+  const localAnimatorRef = useRef<ScrollAnimator | null>(null);
+
+  const getAnimator = useCallback(() => {
+    // ⚠️ **优先用外部传入的** -> 和 `scrollToHighlight` / `scrollToSearchHit`
+    // 共用**同一个**动画器 -> 两条动画不会打架（新的接管旧的）。
+    if (animator) {
+      return animator;
+    }
+    const container = containerRef.current;
+    if (!container) {
+      return null;
+    }
+    if (!localAnimatorRef.current) {
+      localAnimatorRef.current = createScrollAnimator(container);
+    }
+    return localAnimatorRef.current;
+  }, [containerRef, animator]);
+
   /** 跳页 */
   const scrollToPage = useCallback(
     (page: number, options: { smooth?: boolean; offsetY?: number } = {}) => {
@@ -91,23 +133,6 @@ export function useCurrentPage(options: UseCurrentPageOptions): UseCurrentPageRe
         return;
       }
 
-      /**
-       * 平滑 vs 立即：
-       * - 相邻几页 → 平滑（能看清滚动过程）
-       * - 远距离（> 3 页 或 > 2 屏）→ 立即跳转
-       *
-       * 为什么远距离不用平滑：
-       * 1) 平滑滚动 30000px 要好几秒，中途用户/断言看到的都是中间页
-       * 2) 浏览器对超长距离的平滑滚动是**匀速**的（不是按距离自适应）→ 很慢
-       * 3) 大文档里跳到第 500 页，用户要的是"立刻到"，不是"看它滚过去"
-       */
-      const distance = Math.abs(top - container.scrollTop);
-      const viewportHeight = container.clientHeight || 1;
-      const isFar = Math.abs(page - currentPageRef.current) > 3;
-      const isLongDistance = distance > viewportHeight * 2;
-
-      const behavior = options.smooth === false || isFar || isLongDistance ? 'auto' : 'smooth';
-
       /*
        * ⚠️ **页内偏移**（内部链接跳到"那一行"用）。
        *
@@ -119,9 +144,27 @@ export function useCurrentPage(options: UseCurrentPageOptions): UseCurrentPageRe
        */
       const target = options.offsetY ? top + options.offsetY : top;
 
-      container.scrollTo({ top: target, behavior });
+      /*
+       * ⚠️ **动画 vs 瞬移**（用户反馈："页面在跳转滚动的时候 现在过于死板了
+       * 想要一个动画滚动过去"）。
+       *
+       * -> `smooth === false` -> 宿主明确要瞬移 -> 不动画
+       * -> `scrollDuration === 0` -> 全局关掉动画 -> 不动画
+       * -> 其余 -> **自写的 rAF 动画**（按时间、可打断、可改道）
+       *
+       * ⚠️ **不再按距离分档**（以前是"远距离瞬移、近距离 smooth"）：
+       * -> 以前远距离用浏览器的 `smooth` -> 浏览器是**匀速**的 ->
+       *    跳 30000px 要好几秒 -> 用户干等 ❌
+       * -> 现在自写的动画**按时间** -> 跳 1 页和跳 50 页都是 350ms -> 手感一致 ✅
+       */
+      if (options.smooth === false || scrollDuration === 0) {
+        container.scrollTop = target;
+        return;
+      }
+
+      getAnimator()?.animateTo(target, { duration: scrollDuration });
     },
-    [containerRef, pageTops],
+    [containerRef, pageTops, getAnimator, scrollDuration],
   );
 
   /*

@@ -46,6 +46,7 @@ import type { InternalLinkContext } from '../core/outline/link-context';
 import type { OutlineItemLike } from '../core/outline/outline';
 import { resolveOutlinePageNumbers } from '../core/outline/resolve';
 import type { PAPER_SIZES, PaperSize, PrintMargin, PrintOrientation } from '../core/print';
+import { createScrollAnimator, type ScrollAnimator } from '../core/scroll/animate';
 import type { IndexOffset } from '../core/search/align';
 import { alignRenderedToIndex } from '../core/search/align';
 import type { SearchHitRect } from '../core/search/highlight';
@@ -852,6 +853,21 @@ export interface PdfViewerProps {
    */
   allowScaleInput?: boolean;
   /**
+   * **滚动动画时长**（ms）。
+   *
+   * → 不传 → **350ms**
+   * → `0` → **关闭动画**（瞬移）
+   *
+   * ⚠️ **跳页 / 跳高亮 / 跳搜索命中**都走这套动画。
+   *
+   * → 用户反馈："页面在跳转滚动的时候 现在过于死板了 想要一个动画滚动过去"
+   * → 自写的 rAF 动画**按时间**而不是按距离
+   *    → 跳 1 页和跳 50 页都是 350ms → 手感一致
+   * → 用户中途滚轮/拖动 → 动画**立刻让位** → 不和用户抢滚动
+   * → 系统开了"减少动效"（`prefers-reduced-motion`）→ 自动瞬移（无障碍）
+   */
+  scrollDuration?: number;
+  /**
    * **切换主题**（宿主改 `theme` prop）。
    *
    * ⚠️ **不传就不显示工具栏的主题按钮**
@@ -1061,6 +1077,11 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         minScale: props.minScale,
         maxScale: props.maxScale,
         allowScaleInput: props.allowScaleInput,
+        /*
+         * ⚠️ **滚动动画时长**（用户反馈："页面在跳转滚动的时候 现在过于死板了
+         * 想要一个动画滚动过去"）。
+         */
+        scrollDuration: props.scrollDuration,
       }),
     [
       props.config,
@@ -1082,6 +1103,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       props.minScale,
       props.maxScale,
       props.allowScaleInput,
+      props.scrollDuration,
     ],
   );
 
@@ -2053,6 +2075,40 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     };
   }, [visiblePages, pageProxies, annotations, data]);
 
+  /*
+   * ⚠️ **滚动动画控制器**（跳页 / 跳高亮 / 跳搜索命中共用一个）。
+   *
+   * -> 共用同一个 -> 新动画会**接管**旧动画（从当前位置继续）-> 不会"两条动画打架"
+   * -> 用户中途滚轮 -> 动画立刻让位
+   *
+   * ⚠️ **用 state 而不是 ref**：
+   * -> ref 的值在渲染之间**不变** -> `useCurrentPage` 拿到的会是**旧的**动画器 ❌
+   * -> state -> 每次渲染都是最新的 -> 依赖能正确更新。
+   */
+  const [scrollAnimator, setScrollAnimator] = useState<ScrollAnimator | null>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const animator = createScrollAnimator(container);
+    setScrollAnimator(animator);
+    return () => {
+      animator.cancel();
+    };
+    /*
+     * ⚠️ **依赖数组是空的**。
+     *
+     * -> `containerRef` 是**稳定的 ref 对象** -> 加进依赖**没有意义**
+     *    （ref.current 变了不会让 ref 对象本身变）
+     * -> 容器在组件的整个生命周期里都是同一个 -> 只建一次就够。
+     */
+  }, []);
+
+  /** 滚动动画时长（ms；0 = 瞬移） */
+  const scrollDuration = merged.scrollDuration ?? 350;
+
   // 4) 当前页
   const { scrollToPage } = useCurrentPage({
     containerRef,
@@ -2061,6 +2117,8 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       setPage(next);
       onPageChange?.(next, numPages);
     },
+    scrollDuration: merged.scrollDuration,
+    animator: scrollAnimator,
   });
 
   /*
@@ -3505,10 +3563,25 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         target = pageTop + yInPage - HIGHLIGHT_SCROLL_MARGIN;
       }
 
-      container.scrollTo({ top: Math.max(0, target), behavior: 'auto' });
+      /*
+       * ⚠️ **用动画滚过去**（用户反馈："页面在跳转滚动的时候 现在过于死板了
+       * 想要一个动画滚动过去"）。
+       *
+       * -> 和 `scrollToPage` **共用同一个**动画器（`scrollAnimator`）
+       *    -> 新动画会接管旧动画 -> 不会"两条动画打架"
+       * -> 用户中途滚轮 -> 动画**立刻让位** -> 不和用户抢滚动。
+       */
+      scrollAnimator?.animateTo(Math.max(0, target), { duration: scrollDuration });
       return true;
     },
-    [effectiveHighlights, measureHighlightRect, pageTops, pageSizes],
+    [
+      effectiveHighlights,
+      measureHighlightRect,
+      pageTops,
+      pageSizes,
+      scrollAnimator,
+      scrollDuration,
+    ],
   );
 
   /**
@@ -5172,9 +5245,12 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       // 留 100px 余量，让命中在视口上部可见
       const target = pageTop + hitY - 100;
 
-      container.scrollTo({ top: Math.max(0, target), behavior: 'auto' });
+      /*
+       * ⚠️ **用动画滚过去**（和 `scrollToPage` / `scrollToHighlight` 同一套）。
+       */
+      scrollAnimator?.animateTo(Math.max(0, target), { duration: scrollDuration });
     },
-    [searchRectsByPage, pageTops, pageSizes, scrollToPage],
+    [searchRectsByPage, pageTops, pageSizes, scrollToPage, scrollAnimator, scrollDuration],
   );
 
   /**
