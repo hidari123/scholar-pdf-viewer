@@ -45,7 +45,17 @@
   --scpdf-color-primary: #2f54eb;
   --scpdf-highlight-my: #fff3bf;
   --scpdf-highlight-others: #d6e4ff;
-  --scpdf-highlight-active: #2f54eb;
+  /*
+   * ⚠️ **高亮的"激活态"边框色**（选中态的虚线框）。
+   *
+   * -> 以前是 `#2f54eb`（和 `--scpdf-color-primary` / `--scpdf-bbox-color` **完全同色**）
+   *    -> "选中框" / "主色按钮" / "链接框" 三者在视觉上**分不开**。
+   * -> 现在改成**浅蓝灰** `#7c9cc4`：
+   *    - 低饱和、清新 -> 配上虚线 -> 醒目但不刺眼
+   *    - 和文字的对比度够（能看清"这条被选中了"）但**不抢**内容的戏
+   *    - 和主色（浓蓝）**拉开了距离** -> 一眼能分清"这是选中框，不是按钮"
+   */
+  --scpdf-highlight-active: #7c9cc4;
   /*
    * 选区颜色（::selection）—— 宿主可覆盖。
    *
@@ -2361,27 +2371,43 @@
 /*
  * 高亮的"激活"态（点了某条高亮之后）。
  *
- * ⚠️⚠️ **不要一直挂着**（用户反馈"点击高亮之后 一直都有外边框"）。
+ * ⚠️⚠️ **激活态 = 浮层开着的那段时间**（用户反馈："选中态 1.5 秒就没"）。
  *
- * 旧行为：点一下 → `outline: 2px solid` **永久**显示 → 看着像"选不掉"。
+ * -> 以前：点一下 → 蓝框**永久**显示 → 看着像"选不掉"。
+ * -> 中间版本：点一下 → 1.5s 后自动消失（当"安全网"）。
+ * -> 现在：**浮层开着就在，浮层关了才消失**（边框和浮层是一对）。
  *
- * → 改成：**hover 时显示**，以及**点击后短暂显示**（1.5s，JS 控制）。
- *   - hover 显示 → 鼠标移开就没了
- *   - 点击后 1.5s → 给出"刚才点了这条"的反馈，然后自动消失
+ * ### 为什么用 `border` 而不是 `outline`
+ *
+ * ⚠️ **CSS 的 `outline` 不支持 `dashed`** ——
+ *    只有 `solid / dotted / double / groove / ridge / inset / outset`。
+ *    要虚线边框**只能**用 `border`。
+ *
+ * ⚠️ `border` 会**占元素的空间** -> 但 `.scpdf-annotation` 是
+ *    `box-sizing: content-box` -> 内容区（高亮填充）**不会被挤小**，
+ *    边框是往外长的 -> 高亮的几何和渲染位置**完全不变**。
  */
 .scpdf-annotation--active {
-  outline: 2px solid var(--scpdf-highlight-active);
-  outline-offset: 0;
+  border: 2px dashed var(--scpdf-highlight-active);
   /*
-   * ⚠️ `pointer-events: auto` + `outline` 会**挡住**下面的文字选中
-   *    → 点了高亮之后，那块区域就选不中字了。
-   * → 激活态下临时关掉点击（移开后恢复）。
+   * ⚠️ `outline` 曾经会**挡住**下面的文字选中吗？—— **不会**。
+   *
+   * -> `.scpdf-annotation` 基础样式就是 `pointer-events: none`
+   *    （实测踩过的坑：高亮块正好盖在文字上 -> 框选不了字）。
+   * -> 所以边框画在哪里都**不影响**划词。
+   * -> （旧注释里"激活态下临时关掉点击"说的事情**从来没发生过**，
+   *    因为那块 CSS 从来没写过 `pointer-events: auto`。）
    */
 }
 
+/*
+ * ⚠️ **hover 的边框也要跟着换成虚线**。
+ *
+ * -> 激活态是虚线、hover 是实线 -> 鼠标划过时边框会"变脸" -> 看着像闪烁。
+ * -> 两者保持同一种线条，视觉才连贯。
+ */
 .scpdf-annotation:hover {
-  outline: 1px solid var(--scpdf-highlight-active);
-  outline-offset: 0;
+  border: 1px dashed var(--scpdf-highlight-active);
 }
 
 /* 搜索命中（与用户高亮区分：不同颜色） */

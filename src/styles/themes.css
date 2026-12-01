@@ -46,7 +46,13 @@
   --scpdf-color-text-secondary: #6b6255;
   --scpdf-highlight-my: #ffe9a8;
   --scpdf-highlight-others: #dbe7f5;
-  --scpdf-highlight-active: #b45309;
+  /*
+   * ⚠️ **激活态边框（虚线）**：米黄底上的**淡赭石**。
+   *
+   * -> 以前是 `#b45309`（和 primary 同色）-> 虚线化后会**很扎眼**。
+   * -> 淡赭石 `#c08a52`：在 `#faf8f3` 的米黄纸上**看得清**，但不抢戏。
+   */
+  --scpdf-highlight-active: #c08a52;
   --scpdf-selection-color: rgba(180, 83, 9, 0.22);
   --scpdf-bbox-color: #b45309;
   --scpdf-shadow-page: 0 4px 16px rgba(120, 90, 40, 0.15);
@@ -65,7 +71,8 @@
     --scpdf-color-text-secondary: #b8ad99;
     --scpdf-highlight-my: #6b5518;
     --scpdf-highlight-others: #2b4460;
-    --scpdf-highlight-active: #f59e0b;
+    /* 激活态边框（虚线）：暗底上要**比主色更亮**才看得见 */
+    --scpdf-highlight-active: #d9a05b;
     --scpdf-selection-color: rgba(245, 158, 11, 0.24);
     --scpdf-bbox-color: #f59e0b;
     --scpdf-shadow-page: 0 4px 16px rgba(0, 0, 0, 0.5);
@@ -92,7 +99,13 @@
   --scpdf-color-text-secondary: #7a6f5e;
   --scpdf-highlight-my: #e8dcc0;
   --scpdf-highlight-others: #d4ddd2;
-  --scpdf-highlight-active: #a08a72;
+  /*
+   * ⚠️ **激活态边框（虚线）**：棕褐底上的**浅灰褐**。
+   *
+   * -> 以前是 `#a08a72`（和 primary 同色）-> 虚线化后在棕底上**分不清**。
+   * -> 浅灰褐 `#b8a68e`：比 primary 亮一档 -> 边界清楚，但仍然"莫兰迪"。
+   */
+  --scpdf-highlight-active: #b8a68e;
   --scpdf-selection-color: rgba(160, 138, 114, 0.26);
   --scpdf-bbox-color: #a08a72;
   --scpdf-shadow-page: 0 3px 12px rgba(90, 70, 40, 0.22);
@@ -121,7 +134,14 @@
   --scpdf-color-text-secondary: #9aa0a6;
   --scpdf-highlight-my: #d9d16f;
   --scpdf-highlight-others: #7fb4b0;
-  --scpdf-highlight-active: #d9d16f;
+  /*
+   * ⚠️ **激活态边框（虚线）**：高对比主题下**必须**够亮。
+   *
+   * -> 这个主题的唯一目的就是"看得清" -> 虚线框也照样给足对比。
+   * -> 用偏冷的浅青 `#9fd8d4`（和 `--scpdf-highlight-others` 同族）
+   *    -> 在深灰底上和黄色高亮**区分得开**，不会和高亮本身糊成一片。
+   */
+  --scpdf-highlight-active: #9fd8d4;
   --scpdf-selection-color: rgba(217, 209, 111, 0.34);
   --scpdf-bbox-color: #d9d16f;
   /* 高对比度 → 不要阴影（会降低可读性） */
@@ -143,6 +163,12 @@
   --scpdf-color-text-secondary: #616161;
   --scpdf-highlight-my: #f0f0f0;
   --scpdf-highlight-others: #e8e8e8;
+  /*
+   * ⚠️ **激活态边框（虚线）**：极简黑白主题下**不用颜色**做区分。
+   *
+   * -> 这个主题是给打印/黑白环境准备的 -> 虚线（而不是实线）本身就是区分手段。
+   * -> 所以**保留深灰** `#333333`，只靠"虚线"和实心的黄色高亮区分。
+   */
   --scpdf-highlight-active: #333333;
   --scpdf-selection-color: rgba(0, 0, 0, 0.15);
   --scpdf-bbox-color: #333333;
@@ -177,7 +203,13 @@
   --scpdf-color-text-secondary: #616161;
   --scpdf-highlight-my: #6b6244;
   --scpdf-highlight-others: #3d5570;
-  --scpdf-highlight-active: #7e9cc0;
+  /*
+   * ⚠️ **激活态边框（虚线）**：暗底上要**比主色更亮**才看得见。
+   *
+   * -> 以前是 `#7e9cc0`（和 primary 同色）-> 虚线框和主色**糊在一起**。
+   * -> `#9dbadd`：亮一档的灰蓝 -> 虚线在深底上**清晰可辨**，仍然克制。
+   */
+  --scpdf-highlight-active: #9dbadd;
   --scpdf-selection-color: rgba(126, 156, 192, 0.3);
   --scpdf-bbox-color: #7e9cc0;
   --scpdf-shadow-page: 0 2px 10px rgba(0, 0, 0, 0.6);
@@ -199,7 +231,8 @@
     --scpdf-color-primary: #7e9cc0;
     --scpdf-highlight-my: #6b6244;
     --scpdf-highlight-others: #3d5570;
-    --scpdf-highlight-active: #7e9cc0;
+    /* 激活态边框（虚线）：同 dark 主题 */
+    --scpdf-highlight-active: #9dbadd;
     --scpdf-selection-color: rgba(126, 156, 192, 0.3);
     --scpdf-bbox-color: #7e9cc0;
     --scpdf-shadow-page: 0 2px 10px rgba(0, 0, 0, 0.6);
