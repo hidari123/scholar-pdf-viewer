@@ -26,6 +26,7 @@
 
 import type { MessageKey } from '../../i18n/messages';
 import type { SelectionAction } from './actions';
+import { copyTextToClipboard } from './clipboard';
 
 /** 高亮动作的 key */
 export const HIGHLIGHT_ACTION_KEYS = {
@@ -79,6 +80,13 @@ export interface HighlightActionOptions {
   onHighlightRemove?: (id: string) => void;
   /** 复制（宿主接管；不传则用内置的剪贴板实现） */
   onHighlightCopy?: (text: string) => void;
+  /**
+   * **内置复制的结果回调**（用来弹"复制成功 / 复制失败"的提示）。
+   *
+   * ⚠️ **只在"内置实现"（宿主没传 `onHighlightCopy`）时才会被调用**。
+   *    宿主自己接管复制 -> 提示由宿主自己负责。
+   */
+  onCopyResult?: (result: { ok: boolean }) => void;
   /** 更多（宿主自定义动作） */
   onHighlightMore?: (id: string) => void;
   /**
@@ -180,7 +188,15 @@ export function buildHighlightActions(
         options.onHighlightCopy(text);
         return;
       }
-      void navigator.clipboard?.writeText(text).catch(() => undefined);
+      /*
+       * ⚠️ **内置实现也要给提示**（用户需求：
+       * "选择高亮后的弹窗 复制的时候也要弹窗提示复制成功 效果和选区复制一样"）。
+       *
+       * -> 旧实现：`void navigator.clipboard?.writeText(text).catch(() => undefined)`
+       *    -> 写完**没有任何反馈** -> 用户不知道复制成功没有。
+       * -> 现在：走**和选区复制同一个** `copyTextToClipboard` -> 由调用方弹 toast。
+       */
+      copyTextToClipboard(text, options.onCopyResult);
     },
   });
 

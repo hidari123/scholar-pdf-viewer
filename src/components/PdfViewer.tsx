@@ -53,6 +53,7 @@ import { hitsToRects } from '../core/search/highlight';
 import type { PdfSearch, SearchHit } from '../core/search/search';
 import type { SelectionAction, SelectionActionContext } from '../core/selection/actions';
 import { BUILTIN_ACTION_KEYS, mergeSelectionActions } from '../core/selection/actions';
+import { copyTextToClipboard } from '../core/selection/clipboard';
 import { buildHighlightActions, HIGHLIGHT_ACTION_KEYS } from '../core/selection/highlight-actions';
 import type { BaselinesByPage, PageBaselines, PageSelectionShape } from '../core/selection/shape';
 import { buildSelectionShapes } from '../core/selection/shape';
@@ -216,6 +217,24 @@ export interface PdfViewerHandle {
   getPageSizesPt: () => { width: number; height: number }[];
   /** 跳到某页 */
   goToPage: (page: number) => void;
+  /**
+   * **滚到某条高亮**（精确到高亮所在的**那一段**，不是那一页）。
+   *
+   * ⚠️ **和 `goToPage` 的区别**：
+   *
+   * -> `goToPage(12)` -> 只把**第 12 页的顶部**滚到视口顶部
+   *    -> 那条高亮可能在第 12 页的**最底下** -> 用户还得自己找。
+   * -> `scrollToHighlight(id)` -> 直接滚到**高亮那一行**，上方留 100px 余量。
+   *
+   * @param id 高亮的 id
+   * @returns 是否找到并跳转了（找不到返回 false）
+   *
+   * @example
+   * ```ts
+   * viewerRef.current?.scrollToHighlight('hl-123');
+   * ```
+   */
+  scrollToHighlight: (id: string) => boolean;
   /**
    * **放大**（和工具栏的"+"一样）。
    *
@@ -1249,14 +1268,13 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   } | null>(null);
 
   /*
-   * ⚠️ **激活高亮的自动消失定时器**。
+   * ⚠️ **激活高亮的"自动消失定时器"已删除**（用户反馈："选中态 1.5 秒就没"）。
    *
-   * 用户反馈："点击高亮之后 发现无法取消选中状态 一直都有外边框"
-   * → 蓝框（`.scpdf-annotation--active` 的 outline）不能**永久**挂着
-   * → 点击后 1.5s 自动消失（给出"刚才点了这条"的反馈）
-   * → hover 时也会显示（鼠标移开就没）
+   * 以前：点击后 1.5s 自动清掉 `activeHighlightId`（"一直都有外边框"的应对）。
+   * 现在：激活态的**生命周期 = 浮层的生命周期**
+   *      → 浮层开着 -> 边框在；浮层关了 -> 边框消失（`handleHighlightPopoverClose`）。
+   *      → 不会出现"浮层还在、边框先没了"的割裂。
    */
-  const activeHighlightTimerRef = useRef(0);
 
   /**
    * **高亮块操作条**的状态。
@@ -3260,7 +3278,9 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     setCurrentSelection(null);
     setHighlightPopover(null);
     // 激活的高亮（蓝框）
+    // ⚠️ id 和矩形**一起清**（矩形的单位是视口 px，滚动后会失效）
     setActiveHighlightId(null);
+    setActiveHighlightRect(null);
     // 搜索
     setSearchHits([]);
     /*
@@ -3284,46 +3304,154 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     void file;
   }, [documentId, file, clearNativeSelection, clearState]);
 
-  /**
-   * 卸载时清理定时器。
-   */
-  useEffect(
-    () => () => {
-      if (activeHighlightTimerRef.current !== 0) {
-        window.clearTimeout(activeHighlightTimerRef.current);
-        activeHighlightTimerRef.current = 0;
-      }
-    },
-    [],
-  );
-
   /*
-   * ⚠️⚠️ **安全网：高亮激活态最多存在 1.5s**（实测踩过的坑）。
+   * ⚠️⚠️ **删掉了"1.5s 安全网"effect**（用户反馈："选中态 1.5 秒就没"）。
    *
-   * ### 问题
+   * ### 以前为什么有
    *
-   * -> 高亮的"激活态"（`.scpdf-annotation--active` → **蓝色边框**）❌
-   * -> 之前只有 `handleHighlightClick` 里那条路径会**设置定时器**
-   * -> 别的路径（比如浮层里的点击冒泡到容器）设了激活态却**没有定时器** ❌
-   *    -> 高亮**一直蓝着** -> 用户以为"被选中了" ❌
-   *    -> 用户反馈："我在上面的批注上输入 但是下面的高亮也变成选中态了"
+   * -> 旧行为：点一下 -> 蓝框**永久**挂着 -> 看着像"选不掉"。
+   * -> 于是用"1.5s 后无条件清掉"当安全网，兜住所有可能漏清的路径。
    *
-   * ### 现在的做法
+   * ### 为什么现在不需要了
    *
-   * -> **只要 `activeHighlightId` 非空，就保证 1.5s 后清掉**
-   * -> 任何代码路径都不可能留下"永久蓝着"的高亮
+   * -> 激活态的**生命周期现在和浮层绑定**：浮层开着 -> 边框在；
+   *    浮层关了 -> 边框消失。
+   * -> 漏清的路径**都已经在自己的地方清了** `activeHighlightId`：
+   *    - 切文档 / `clearSelection` / Delete 键删除 / 点空白
+   *    - 浮层自身的关闭回调（`handleHighlightPopoverClose`）
+   * -> 所以这个安全网**只剩副作用**：把浮层还开着时的边框提前掐断。
+   *
+   * ⚠️ 顺带解决："点开浮层慢慢挑颜色时，蓝框先没了"的割裂感。
    */
-  useEffect(() => {
-    if (!activeHighlightId) {
-      return;
+
+  /**
+   * 量一条高亮的**视口矩形**（浮层锚点用）。
+   *
+   * ⚠️ 高亮可能**跨多行**（每行一个 DOM 元素）→ 要取所有行的**并集**。
+   *
+   * @param highlight 高亮记录
+   * @returns 视口矩形；找不到元素时返回 null
+   */
+  const measureHighlightRect = useCallback((highlight: HighlightRecord) => {
+    const container = containerRef.current;
+    if (!container) {
+      return null;
     }
-    const timer = window.setTimeout(() => {
-      setActiveHighlightId(null);
-    }, 1500);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [activeHighlightId]);
+    const elements = container.querySelectorAll<HTMLElement>(
+      `[data-highlight-id="${CSS.escape(highlight.id)}"]`,
+    );
+    if (elements.length === 0) {
+      return null;
+    }
+
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+
+    for (const el of elements) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) {
+        continue;
+      }
+      left = Math.min(left, rect.left);
+      top = Math.min(top, rect.top);
+      right = Math.max(right, rect.right);
+      bottom = Math.max(bottom, rect.bottom);
+    }
+
+    if (left === Infinity) {
+      return null;
+    }
+    return { left, top, right, bottom };
+  }, []);
+
+  /**
+   * **滚到某条高亮**（精确到高亮所在的**那一段**，不是那一页）。
+   *
+   * ## 为什么不用 `goToPage`
+   *
+   * -> `goToPage` 只把**页顶**滚到视口顶部 -> 用户看到的是"跳到了第 12 页"，
+   *    但那条高亮可能在第 12 页的**最底下** -> 还得自己再找。
+   * -> 用户需求："跳到'那一段'，不是'那一页'"。
+   *
+   * ## 为什么复用 `measureHighlightRect`（而不是重算归一化坐标）
+   *
+   * ⚠️ **归一化 -> 像素的换算必须和渲染完全一致**，否则就是
+   *    "高亮画在一处、滚动跳到另一处"。
+   *
+   * -> 渲染在 `AnnotationLayer.tsx` 里做（`norm × (viewport / 参考尺寸)`）。
+   * -> 而 `measureHighlightRect` 量的是**已经渲染出来的 DOM 元素的真实矩形**
+   *    -> 它**就是**渲染结果 -> 不可能不一致。
+   * -> 自己重算一遍归一化 -> 就要复刻 `AnnotationLayer` 的换算口径
+   *    -> 口径一漂移就错位（这个坑包内已经踩过 3 次：
+   *    `findHighlightByElement` / `scrollToSearchHit` / `AnnotationLayer` 各用一套）。
+   *
+   * ## 换算
+   *
+   * -> `measureHighlightRect` 给的是**视口坐标**（`getBoundingClientRect`）。
+   * -> 容器当前的视口顶边是 `container.getBoundingClientRect().top`。
+   * -> 高亮在**内容坐标**里的位置 = `rect.top - containerRect.top + container.scrollTop`。
+   * -> 让它落在视口上部（留 100px 余量，和搜索命中跳转一致）：
+   *    `target = container.scrollTop + (rect.top - containerRect.top) - 100`。
+   *
+   * @param id 高亮 id
+   * @returns 是否找到并跳转了（找不到返回 false）
+   */
+  const scrollToHighlight = useCallback(
+    (id: string): boolean => {
+      const container = containerRef.current;
+      if (!container) {
+        return false;
+      }
+
+      /*
+       * ⚠️ **可能有重复 id**（实测踩过的坑：刷新后旧高亮恢复 -> 新建的高亮又拿到同一个 id）
+       * -> 按 id 找**所有**候选。
+       */
+      const candidates = effectiveHighlights.filter((h) => h.id === id);
+      const first = candidates[0];
+      if (!first) {
+        return false;
+      }
+
+      const containerRect = container.getBoundingClientRect();
+
+      /*
+       * ⚠️ **优先用 DOM 元素量**（最准，就是渲染结果）。
+       *
+       * -> 量不到（比如高亮在**还没渲染的虚拟页**上）-> 退回到归一化换算。
+       */
+      const domRect = measureHighlightRect(first);
+      let target: number;
+
+      if (domRect) {
+        // 视口坐标 -> 内容坐标 -> 目标 scrollTop
+        target = container.scrollTop + (domRect.top - containerRect.top) - HIGHLIGHT_SCROLL_MARGIN;
+      } else {
+        /*
+         * ⚠️ **兜底：按归一化坐标算**（高亮所在页还没渲染出来时）。
+         *
+         * -> 换算口径必须和 `AnnotationLayer.tsx` 一致：
+         *    `ratio = viewport / norm.width|height`（用**每个矩形自己的**参考尺寸）。
+         */
+        const position = first.position;
+        const norm = position?.rects[0];
+        if (!norm) {
+          return false;
+        }
+        const pageTop = pageTops[norm.pageNumber - 1] ?? 0;
+        const pageHeight = pageSizes[norm.pageNumber - 1]?.height ?? 0;
+        const ratioY = norm.height > 0 ? pageHeight / norm.height : 1;
+        const yInPage = norm.y1 * ratioY;
+        target = pageTop + yInPage - HIGHLIGHT_SCROLL_MARGIN;
+      }
+
+      container.scrollTo({ top: Math.max(0, target), behavior: 'auto' });
+      return true;
+    },
+    [effectiveHighlights, measureHighlightRect, pageTops, pageSizes],
+  );
 
   /**
    * 高亮完成后**清掉选区**。
@@ -3371,7 +3499,9 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     setPopoverAnchor(null);
     setCurrentSelection(null);
     // 3) 去掉高亮的"激活"蓝框（用户反馈的"一直都有外边框"）
+    // ⚠️ id 和矩形**一起清**（矩形的单位是视口 px，滚动后会失效）
     setActiveHighlightId(null);
+    setActiveHighlightRect(null);
   }, [textSelection]);
 
   /*
@@ -3400,6 +3530,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         setCurrentSelection(null);
         setHighlightPopover(null);
         setActiveHighlightId(null);
+        setActiveHighlightRect(null);
       },
       /**
        * **宿主自己创建了高亮**（比如自己的工具栏按钮）→ 通知包。
@@ -3418,6 +3549,13 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       getNumPages: () => numPages,
       getPageSizesPt: () => pageSizesPt.map((size) => ({ ...size })),
       goToPage: (target: number) => scrollToPage(target),
+      /*
+       * ⚠️ **滚到高亮**（"跳到那一段"，不是"那一页"）。
+       *
+       * -> 宿主侧最常见的场景：聊天里引用了某条高亮 -> 点引用 -> 跳过去。
+       * -> 用 `goToPage` 只能跳到页顶 -> 目标可能在页面最底下 -> 等于没跳。
+       */
+      scrollToHighlight,
       /*
        * ⚠️⚠️ **缩放 / 打印**（审计发现的 bug：文档写了但**根本不存在**）。
        *
@@ -3472,6 +3610,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       numPages,
       pageSizesPt,
       scrollToPage,
+      scrollToHighlight,
       onHighlightCreated,
       onHighlightCreate,
       clearSelectionAfterHighlight,
@@ -3577,6 +3716,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       onHighlightRemove(activeHighlightId);
       setHighlightPopover(null);
       setActiveHighlightId(null);
+      setActiveHighlightRect(null);
     };
     document.addEventListener('keydown', onDocumentKeyDown);
 
@@ -3593,48 +3733,6 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     activeHighlightId,
     onHighlightRemove,
   ]);
-
-  /**
-   * 量一条高亮的**视口矩形**（浮层锚点用）。
-   *
-   * ⚠️ 高亮可能**跨多行**（每行一个 DOM 元素）→ 要取所有行的**并集**。
-   *
-   * @param highlight 高亮记录
-   * @returns 视口矩形；找不到元素时返回 null
-   */
-  const measureHighlightRect = useCallback((highlight: HighlightRecord) => {
-    const container = containerRef.current;
-    if (!container) {
-      return null;
-    }
-    const elements = container.querySelectorAll<HTMLElement>(
-      `[data-highlight-id="${CSS.escape(highlight.id)}"]`,
-    );
-    if (elements.length === 0) {
-      return null;
-    }
-
-    let left = Infinity;
-    let top = Infinity;
-    let right = -Infinity;
-    let bottom = -Infinity;
-
-    for (const el of elements) {
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 && rect.height <= 0) {
-        continue;
-      }
-      left = Math.min(left, rect.left);
-      top = Math.min(top, rect.top);
-      right = Math.max(right, rect.right);
-      bottom = Math.max(bottom, rect.bottom);
-    }
-
-    if (left === Infinity) {
-      return null;
-    }
-    return { left, top, right, bottom };
-  }, []);
 
   /**
    * 点击高亮。
@@ -3721,17 +3819,22 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       );
 
       /*
-       * ⚠️ **蓝框 1.5s 后自动消失**（用户反馈"一直都有外边框"）。
+       * ⚠️ **不再设 1.5s 定时器**（用户反馈："选中态 1.5 秒就没"）。
        *
-       * → 不是"永久激活"，而是"刚刚点了这条"的短暂反馈。
+       * ### 以前为什么有
+       *
+       * -> 旧行为：点一下 -> 蓝框**永久**挂着 -> 看着像"选不掉"。
+       * -> 于是加了 1.5s 定时器当"安全网" -> 但它把激活态**提前 1.5s 掐断了**：
+       *    用户点开浮层想慢慢挑颜色 -> 蓝框先消失了 -> 浮层和边框对不上。
+       *
+       * ### 现在的语义
+       *
+       * -> **激活态 = "浮层开着"** -> 边框和浮层**是一对**。
+       * -> 浮层关掉时才清（`handleHighlightPopoverClose`）-> 不会提前消失。
+       * -> 也不会回到"边框永远挂着"的老问题：老问题里**浮层没有**，
+       *    只有一个孤零零的边框；现在边框**跟着浮层一起出现、一起消失**，
+       *    读者看得见它对应的是哪条高亮。
        */
-      if (activeHighlightTimerRef.current !== 0) {
-        window.clearTimeout(activeHighlightTimerRef.current);
-      }
-      activeHighlightTimerRef.current = window.setTimeout(() => {
-        activeHighlightTimerRef.current = 0;
-        setActiveHighlightId(null);
-      }, 1500);
     },
     [onHighlightClick, textSelection, measureHighlightRect],
   );
@@ -3862,6 +3965,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
           event.stopPropagation();
           setHighlightPopover(null);
           setActiveHighlightId(null);
+          setActiveHighlightRect(null);
         }
         return;
       }
@@ -4061,21 +4165,17 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
            * 内置实现：写剪贴板 + **toast 提示**。
            *
            * ⚠️ 用户需求："复制之后需要toast提示用户复制成功"
+           *
+           * ⚠️ **和高亮复制走的是同一个 `copyTextToClipboard`**
+           *    -> 两处行为保证一致（一个提示了、另一个没提示是最难查的 bug）。
            */
-          const text = ctx.text;
-          const clipboard = navigator.clipboard;
-          if (!clipboard?.writeText) {
-            toast.error(t('toast.copyFailed'));
-            return;
-          }
-          void clipboard.writeText(text).then(
-            () => {
+          copyTextToClipboard(ctx.text, ({ ok }) => {
+            if (ok) {
               toast.success(t('toast.copied'));
-            },
-            () => {
+            } else {
               toast.error(t('toast.copyFailed'));
-            },
-          );
+            }
+          });
         },
       },
     ];
@@ -4511,6 +4611,26 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
   /** 高亮浮层：关闭 */
   const handleHighlightPopoverClose = useCallback(() => {
     setHighlightPopover(null);
+    /*
+     * ⚠️⚠️ **浮层关掉 -> 激活态（蓝框）也一起消失**。
+     *
+     * ### 为什么
+     *
+     * -> 激活态**不再用 1.5s 定时器**了（用户反馈："选中态 1.5 秒就没"）。
+     * -> 现在的语义：**边框和浮层是一对** —— 浮层在，边框在；浮层走，边框走。
+     * -> 所以这里要**同步**清掉 `activeHighlightId`，
+     *    否则会出现"浮层没了、蓝框还挂着"的老问题。
+     *
+     * ⚠️ **`activeHighlightRect` 也要一起清**（实测踩到的坑）：
+     *
+     * -> 它是**视口 px**（`getBoundingClientRect`）-> **滚动一下就对不上了**。
+     * -> `AnnotationLayer` 的 `isActive` 判断是"有矩形就按矩形比，没矩形才按 id 比"
+     *    -> 矩形一旦留下旧的 -> 永远匹配不上任何渲染出来的矩形
+     *    -> **蓝框再也不出现**（哪怕 `activeHighlightId` 还是对的）。
+     * -> 所以：激活态的两半（id + 矩形）必须**同生共死**。
+     */
+    setActiveHighlightId(null);
+    setActiveHighlightRect(null);
   }, []);
 
   /**
@@ -4663,7 +4783,21 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         }
         internalHighlightsRef.current.remove(id);
       },
+      /*
+       * ⚠️ **复制**（用户需求：
+       * "选择高亮后的弹窗 复制的时候也要弹窗提示复制成功 效果和选区复制一样"）。
+       *
+       * -> 宿主传了 `onHighlightCopy` -> 宿主自己接管（提示也归宿主）。
+       * -> 宿主没传 -> 走**包内置实现** -> 这里把结果接住 -> 弹 toast。
+       */
       onHighlightCopy,
+      onCopyResult: ({ ok }) => {
+        if (ok) {
+          toast.success(t('toast.copied'));
+        } else {
+          toast.error(t('toast.copyFailed'));
+        }
+      },
       onHighlightMore,
       /*
        * ⚠️ **传 `t`**（审计发现的：之前标签是**硬编码中文**）。
@@ -4686,6 +4820,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     effectiveHighlights.find,
     findHighlightPosition,
     t,
+    toast,
     merged.features?.highlightCopy,
     merged.features?.highlightRemove,
     merged.features?.highlightComment,
@@ -5982,3 +6117,12 @@ const PAGE_WIDTH_PT = 595;
 
 /** 默认页高（pt，A4） */
 const PAGE_HEIGHT_PT = 842;
+
+/**
+ * **滚到高亮时，目标距离视口顶部的余量**（px）。
+ *
+ * ⚠️ **和搜索命中跳转保持一致**（`scrollToSearchHit` 用的也是 100）
+ * -> 跳过去的目标**落在视口上部**，而不是紧贴顶边
+ * -> 上方留出上下文，读者一眼能看到"这是哪一段的前文"。
+ */
+const HIGHLIGHT_SCROLL_MARGIN = 100;
