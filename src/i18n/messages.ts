@@ -127,6 +127,12 @@ export interface Messages {
    */
   'page.prev': string;
   'page.next': string;
+  /**
+   * **窄屏时工具栏的「更多」按钮**。
+   *
+   * -> 窄屏时把"偶尔用"的按钮收进这个下拉。
+   */
+  'toolbar.more': string;
   'selection.actions': string;
   'selection.color': string;
   'selection.expandColor': string;
@@ -337,6 +343,7 @@ export const ZH_MESSAGES: Messages = {
   'a11y.page': '第 {page} 页',
   'page.prev': '上一页',
   'page.next': '下一页',
+  'toolbar.more': '更多',
   'selection.actions': '选区操作',
   'selection.color': '选择颜色',
   'selection.expandColor': '展开颜色下拉',
@@ -466,6 +473,7 @@ export const EN_MESSAGES: Messages = {
   'a11y.page': 'Page {page}',
   'page.prev': 'Previous page',
   'page.next': 'Next page',
+  'toolbar.more': 'More',
   'selection.actions': 'Selection actions',
   'selection.color': 'Select color',
   'selection.expandColor': 'Expand color dropdown',

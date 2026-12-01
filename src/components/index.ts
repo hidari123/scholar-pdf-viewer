@@ -31,3 +31,9 @@ export * from './ThemePicker';
 export * from './ThumbnailPanel';
 export * from './Toolbar';
 export * from './ToolbarHighlightButton';
+/*
+ * ⚠️ **「更多」下拉不在这里导出**（内部实现细节）。
+ *
+ * -> 它是窄屏时工具栏的**收纳机制** -> 宿主不需要单独用
+ * -> 导出它会**白占体积**（主入口的 size-limit 卡在 41 kB）
+ */

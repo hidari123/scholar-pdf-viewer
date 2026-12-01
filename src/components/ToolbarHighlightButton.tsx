@@ -62,6 +62,16 @@ export interface ToolbarHighlightButtonProps {
   messages?: LocaleMessagesMap;
   /** 图标覆盖 */
   icons?: Partial<Record<IconName, ReactNode>>;
+  /**
+   * **窄屏模式**（只画主按钮，不要下拉箭头）。
+   *
+   * ⚠️ **为什么需要**（用户反馈："页面很窄的时候 包内置工具栏现在有点丑"）：
+   *
+   * -> 窄屏时工具栏空间紧张 -> 分裂按钮占 **2 个位置**（主按钮 + 箭头）
+   * -> 窄屏时**只保留主按钮**（用当前色高亮）-> 少占一半
+   * -> 选颜色仍然可以在**选区浮层**里做 -> 功能没丢。
+   */
+  compact?: boolean;
 }
 
 /**
@@ -70,7 +80,16 @@ export interface ToolbarHighlightButtonProps {
  * @param props 参数
  */
 export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
-  const { onHighlight, palette, defaultColor, locale = 'zh', locales, messages, icons } = props;
+  const {
+    onHighlight,
+    palette,
+    defaultColor,
+    locale = 'zh',
+    locales,
+    messages,
+    icons,
+    compact,
+  } = props;
 
   const t = useCallback(
     (key: keyof Messages, vars?: Record<string, string | number>) =>
@@ -187,6 +206,27 @@ export function ToolbarHighlightButton(props: ToolbarHighlightButtonProps) {
    * ⚠️ **没有色板 -> 只画主按钮**（没有下拉）
    */
   if (paletteEntries.length === 0) {
+    return (
+      <button
+        type="button"
+        className="scpdf-toolbar__btn"
+        title={t('selection.actionHighlight')}
+        aria-label={t('selection.actionHighlight')}
+        onClick={() => onHighlight?.(currentColor ?? defaultColor ?? '')}
+        disabled={!onHighlight}
+      >
+        <Icon name="highlight" title={t('selection.actionHighlight')} overrides={icons} />
+      </button>
+    );
+  }
+
+  /*
+   * ⚠️ **窄屏 -> 只画主按钮**（不要下拉箭头）。
+   *
+   * -> 分裂按钮占 2 个位置 -> 窄屏时工具栏放不下
+   * -> 只留主按钮（用当前色高亮）-> 选颜色去**选区浮层**里做
+   */
+  if (compact) {
     return (
       <button
         type="button"

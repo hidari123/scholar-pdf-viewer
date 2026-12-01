@@ -569,13 +569,15 @@
 
 /* 颜色下拉菜单 */
 /*
- * ⚠️ **导出菜单**（`ToolbarExportMenu` ）。
+ * ⚠️ **导出菜单**（`ToolbarExportMenu` ）和**「更多」菜单**（`ToolbarOverflowMenu` ）。
  *
- * -> 和高亮色板**同一套做法** -> `position: fixed` + JS 算视口坐标 
- * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto` 
+ * -> 两者的**样式完全一样** -> 用**选择器列表**共用一份规则（省体积 ）。
+ * -> 和高亮色板**同一套做法** -> `position: fixed` + JS 算视口坐标
+ * -> 祖先 `.scpdf-toolbar__right` 有 `overflow-x: auto`
  *    -> 用 absolute 会被**裁掉** （实测踩过的坑 ）
  */
-.scpdf-toolbar__export-menu {
+.scpdf-toolbar__export-menu,
+.scpdf-toolbar__overflow-menu {
   position: fixed;
   top: 0;
   left: 0;
@@ -589,10 +591,19 @@
   border: 1px solid var(--scpdf-color-border);
   background: var(--scpdf-color-surface);
   box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+  /*
+   * ⚠️ **菜单可能比视口高**（项多的时候）。
+   *
+   * -> JS 算的位置是按 `items.length * 32` 估的
+   * -> 估不准 -> 底部会被裁掉 -> 加个 `max-height` + 滚动兜底。
+   */
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
 }
 
 /* 菜单里的一项 */
-.scpdf-toolbar__export-item {
+.scpdf-toolbar__export-item,
+.scpdf-toolbar__overflow-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -607,26 +618,89 @@
   cursor: pointer;
 }
 
-.scpdf-toolbar__export-item:hover:not(:disabled) {
+.scpdf-toolbar__export-item:hover:not(:disabled),
+.scpdf-toolbar__overflow-item:hover:not(:disabled) {
   background: var(--scpdf-color-surface-alt);
 }
 
-.scpdf-toolbar__export-item:disabled {
+.scpdf-toolbar__export-item:disabled,
+.scpdf-toolbar__overflow-item:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.scpdf-toolbar__export-item-icon {
+.scpdf-toolbar__export-item-icon,
+.scpdf-toolbar__overflow-item-icon {
   flex: none;
   display: inline-flex;
   align-items: center;
 }
 
-.scpdf-toolbar__export-item-label {
+.scpdf-toolbar__export-item-label,
+.scpdf-toolbar__overflow-item-label {
   flex: 1;
   min-width: 0;
   font-size: 13px;
   line-height: 1.4;
+}
+
+/* ---------- 窄屏时的「更多」下拉 ---------- */
+
+/*
+ * ⚠️ **紧凑模式**（窄屏）。
+ *
+ * -> 用户反馈："页面很窄的时候 包内置工具栏现在有点丑 是滚动的
+ *    有没有别的方案呢 比如说窄的时候分组变成下拉框之类的"
+ * -> 折叠进「更多」之后，右组还是**差一点点**放不下 ->
+ *    再把按钮和缩放值**缩一点** -> 彻底不用横向滚动。
+ */
+.scpdf-toolbar--compact {
+  /* 间距压小（12px -> 8px） */
+  gap: 8px;
+  padding: 6px 8px;
+}
+
+.scpdf-toolbar--compact .scpdf-toolbar__left,
+.scpdf-toolbar--compact .scpdf-toolbar__center,
+.scpdf-toolbar--compact .scpdf-toolbar__right {
+  gap: 2px;
+}
+
+/* 按钮从 28px 缩到 24px */
+.scpdf-toolbar--compact .scpdf-toolbar__btn {
+  width: 24px;
+  height: 24px;
+}
+
+/* 缩放值从 52px 缩到 36px（"100%" 放得下） */
+.scpdf-toolbar--compact .scpdf-toolbar__scale--editable {
+  min-width: 36px;
+  height: 24px;
+  padding: 0 3px;
+  font-size: 12px;
+}
+
+/* 分隔线在紧凑模式下没意义（省 1px + 视觉噪音） */
+.scpdf-toolbar--compact .scpdf-toolbar__divider {
+  display: none;
+}
+
+/*
+ * ⚠️ **「更多」按钮**（窄屏时收纳工具栏按钮）。
+ *
+ * -> 用户反馈："页面很窄的时候 包内置工具栏现在有点丑 是滚动的
+ *    有没有别的方案呢 比如说窄的时候分组变成下拉框之类的"
+ * -> 窄屏时右组最多 9 个按钮 -> 原来是**横向滚动** -> 滚动条占空间、
+ *    按钮藏在右边看不见、很难滚 ❌
+ * -> 折叠进这个「⋯」-> **不再需要横向滚动**。
+ *
+ * ⚠️ **菜单的样式和导出菜单完全一样** -> 共用 `.scpdf-toolbar__export-menu` 那组规则
+ *    （见上面的选择器列表）-> 不重复写一份（省体积）。
+ */
+.scpdf-toolbar__overflow {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
 }
 
 .scpdf-toolbar__color-menu {

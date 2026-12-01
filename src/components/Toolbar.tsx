@@ -9,9 +9,10 @@
  */
 
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HighlightPalette } from '../core/highlight/palette';
 import type { PdfViewerTheme, ToolbarConfig } from '../core/theme';
+import { useToolbarCompact } from '../hooks/useToolbarCompact';
 import type { Locale, LocaleTable, Messages } from '../i18n/messages';
 import { resolveMessage } from '../i18n/messages';
 import type { IconName } from './Icon';
@@ -21,6 +22,20 @@ import { ThemePicker } from './ThemePicker';
 import type { ToolbarExportMenuItem } from './ToolbarExportMenu';
 import { ToolbarExportMenu } from './ToolbarExportMenu';
 import { ToolbarHighlightButton } from './ToolbarHighlightButton';
+import type { ToolbarOverflowMenuItem } from './ToolbarOverflowMenu';
+
+/*
+ * ⚠️ **「更多」下拉（懒加载）**。
+ *
+ * -> 它**只有窄屏时**才用得上（宽屏不渲染）
+ * -> 静态 import -> 每个宿主都要背这几百字节 ❌
+ * -> 懒加载 -> **宽屏时根本不加载**
+ *
+ * ⚠️ 类型用 `import type` 静态导入（不产生运行时代码）-> 只有组件本身是动态的。
+ */
+const ToolbarOverflowMenu = lazy(() =>
+  import('./ToolbarOverflowMenu').then((mod) => ({ default: mod.ToolbarOverflowMenu })),
+);
 
 /**
  * **工具栏配置**。
@@ -356,13 +371,135 @@ export function Toolbar(props: ToolbarProps) {
   /** 页码输入框的草稿值（用户正在输入的内容） */
   const [draftPage, setDraftPage] = useState(String(page));
 
+  /*
+   * ⚠️ **窄屏时把右组的按钮折叠进「更多」**（用户反馈："页面很窄的时候
+   * 包内置工具栏现在有点丑 是滚动的 有没有别的方案呢 比如说窄的时候
+   * 分组变成下拉框之类的"）。
+   *
+   * -> 窄屏时右组最多 **9 个按钮** -> 放不下 -> 原来是**横向滚动**
+   *    -> 滚动条占空间、按钮藏在右边看不见、很难滚 ❌
+   * -> 折叠进一个「⋯」-> **不再需要横向滚动**。
+   *
+   * ⚠️ **用 `ResizeObserver` 量工具栏自己的宽度**（不是 media query）：
+   * -> 宿主把阅读器放进**侧栏**时，视口很宽但工具栏很窄 -> media query 判不出来。
+   */
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const compact = useToolbarCompact({ ref: toolbarRef });
+
   // 外部页码变化时同步草稿（翻页后输入框要跟着更新）
   useEffect(() => {
     setDraftPage(String(page));
   }, [page]);
 
+  /**
+   * ⚠️ **窄屏时被折叠进「更多」的按钮**。
+   *
+   * ### 保留在外面（不折叠）
+   *
+   * -> **缩小 / 缩放值 / 放大** —— 缩放是**天天用**的
+   * -> 折叠掉的话，用户每调一次缩放都要点两下 -> 很难用。
+   *
+   * ### 折叠进去
+   *
+   * -> 适配宽度 / 适配整页 / 打印 / 导出 / 导入高亮 / 清除高亮 / 主题
+   * -> 都是**偶尔用**的 -> 收进下拉不碍事。
+   */
+  const overflowItems = useMemo<ToolbarOverflowMenuItem[]>(() => {
+    const list: ToolbarOverflowMenuItem[] = [];
+
+    if (showZoom && onFitWidth) {
+      list.push({
+        key: 'fit-width',
+        icon: 'fitWidth',
+        label: t('zoom.fitWidth'),
+        onClick: onFitWidth,
+      });
+    }
+
+    if (showZoom && onFitPage) {
+      list.push({
+        key: 'fit-page',
+        icon: 'fitPage',
+        label: t('zoom.fitPage'),
+        onClick: onFitPage,
+      });
+    }
+
+    if (showPrint && onPrint) {
+      list.push({
+        key: 'print',
+        icon: 'print',
+        label: t('print.title'),
+        onClick: onPrint,
+      });
+    }
+
+    if (showDownloadPdf && onDownloadPdf) {
+      list.push({
+        key: 'download-pdf',
+        icon: 'importJson',
+        label: t('export.downloadPdf'),
+        onClick: onDownloadPdf,
+      });
+    }
+
+    if (showImportHighlights && onImportHighlights) {
+      list.push({
+        key: 'import-highlights',
+        icon: 'importHighlight',
+        label: t('export.importHighlights'),
+        onClick: onImportHighlights,
+      });
+    }
+
+    if (showClearHighlights && onClearHighlights) {
+      list.push({
+        key: 'clear-highlights',
+        icon: 'eraser',
+        label: t('export.clearHighlights'),
+        onClick: onClearHighlights,
+      });
+    }
+
+    /*
+     * ⚠️ **导出项**（窄屏时整个导出菜单收进「更多」）。
+     *
+     * -> 宽屏时导出是**分裂按钮**（主按钮直接执行 + 箭头展开）
+     * -> 窄屏时分裂按钮占 2 个位置 -> 整个收进下拉
+     */
+    for (const item of exportMenuItems) {
+      list.push({
+        key: `export-${item.key}`,
+        icon: item.icon,
+        label: item.label,
+        onClick: item.onClick,
+      });
+    }
+
+    return list;
+  }, [
+    showZoom,
+    onFitWidth,
+    onFitPage,
+    showPrint,
+    onPrint,
+    showDownloadPdf,
+    onDownloadPdf,
+    showImportHighlights,
+    onImportHighlights,
+    showClearHighlights,
+    onClearHighlights,
+    exportMenuItems,
+    t,
+  ]);
+
   return (
-    <div className="scpdf-toolbar" role="toolbar" aria-label="PDF toolbar">
+    <div
+      className={`scpdf-toolbar${compact ? ' scpdf-toolbar--compact' : ''}`}
+      role="toolbar"
+      aria-label="PDF toolbar"
+      ref={toolbarRef}
+    >
       <div className="scpdf-toolbar__left">
         {toolbar.leftSlot}
 
@@ -517,29 +654,40 @@ export function Toolbar(props: ToolbarProps) {
               <Icon name={'zoomIn'} title={t('zoom.in')} overrides={icons} />
             </button>
 
-            <button
-              type="button"
-              className="scpdf-toolbar__btn"
-              onClick={onFitWidth}
-              aria-label={t('zoom.fitWidth')}
-              title={t('zoom.fitWidth')}
-            >
-              <Icon name={'fitWidth'} title={t('zoom.fitWidth')} overrides={icons} />
-            </button>
+            {/*
+             * ⚠️ **适配宽度 / 适配整页**（窄屏时折叠进「更多」）。
+             *
+             * -> 缩放（缩小/值/放大）**保留在外面** -> 天天用
+             * -> 这两个是"偶尔用" -> 收进下拉
+             */}
+            {!compact ? (
+              <>
+                <button
+                  type="button"
+                  className="scpdf-toolbar__btn"
+                  onClick={onFitWidth}
+                  aria-label={t('zoom.fitWidth')}
+                  title={t('zoom.fitWidth')}
+                >
+                  <Icon name={'fitWidth'} title={t('zoom.fitWidth')} overrides={icons} />
+                </button>
 
-            <button
-              type="button"
-              className="scpdf-toolbar__btn"
-              onClick={onFitPage}
-              aria-label={t('zoom.fitPage')}
-              title={t('zoom.fitPage')}
-            >
-              <Icon name={'fitPage'} title={t('zoom.fitPage')} overrides={icons} />
-            </button>
+                <button
+                  type="button"
+                  className="scpdf-toolbar__btn"
+                  onClick={onFitPage}
+                  aria-label={t('zoom.fitPage')}
+                  title={t('zoom.fitPage')}
+                >
+                  <Icon name={'fitPage'} title={t('zoom.fitPage')} overrides={icons} />
+                </button>
+              </>
+            ) : null}
           </>
         ) : null}
 
-        {showPrint && onPrint ? (
+        {/* 打印（窄屏时折叠进「更多」） */}
+        {!compact && showPrint && onPrint ? (
           <button
             type="button"
             className="scpdf-toolbar__btn"
@@ -573,7 +721,7 @@ export function Toolbar(props: ToolbarProps) {
          * -> 用户反馈："导入高亮的那个icon 把它作为下载pdf的icon"
          * -> 旧的 `download`（云 + 箭头）看着像"下载云端文件" -> 不直观
          */}
-        {showDownloadPdf && onDownloadPdf ? (
+        {!compact && showDownloadPdf && onDownloadPdf ? (
           <button
             type="button"
             className="scpdf-toolbar__btn"
@@ -586,7 +734,7 @@ export function Toolbar(props: ToolbarProps) {
         ) : null}
 
         {/*
-         * ⚠️⚠️ **导出菜单**（用户需求："加三个按钮 导出带标注的pdf 导出标注
+         * ⚠️ **导出菜单**（用户需求："加三个按钮 导出带标注的pdf 导出标注
          * 导出带标注和高亮的pdf 可以变成下拉框展示出来 跟之前的导出高亮pdf
          * 和导出高亮一起"）。
          *
@@ -605,15 +753,21 @@ export function Toolbar(props: ToolbarProps) {
          * ⚠️ **主按钮 = 第一个可选项**
          * -> 点主按钮 -> 直接执行 -> 不用先展开
          * -> 点箭头 -> 展开菜单 -> 选别的
+         *
+         * ⚠️ **窄屏时**（`compact`）：
+         * -> 整个**分裂按钮**（主按钮 + 箭头）都收进「更多」
+         * -> 只留一个「⋯」按钮 -> 工具栏右边清爽很多
          */}
-        <ToolbarExportMenu
-          mainLabel={exportMenuItems[0]?.label ?? t('export.menu')}
-          mainIcon={exportMenuItems[0]?.icon ?? 'exportAnnotated'}
-          onMainClick={() => exportMenuItems[0]?.onClick()}
-          menuLabel={t('export.menu')}
-          icons={icons as never}
-          items={exportMenuItems}
-        />
+        {!compact ? (
+          <ToolbarExportMenu
+            mainLabel={exportMenuItems[0]?.label ?? t('export.menu')}
+            mainIcon={exportMenuItems[0]?.icon ?? 'exportAnnotated'}
+            onMainClick={() => exportMenuItems[0]?.onClick()}
+            menuLabel={t('export.menu')}
+            icons={icons as never}
+            items={exportMenuItems}
+          />
+        ) : null}
 
         {/*
          * ⚠️ **导入高亮**（用户反馈："导入高亮的icon重新设计一个
@@ -622,7 +776,7 @@ export function Toolbar(props: ToolbarProps) {
          * -> icon 是**文件 + 高亮块 + 向上箭头**
          *    -> 一眼看出"导入的是**高亮**" （不是普通 JSON ）
          */}
-        {showImportHighlights && onImportHighlights ? (
+        {!compact && showImportHighlights && onImportHighlights ? (
           <button
             type="button"
             className="scpdf-toolbar__btn"
@@ -640,7 +794,7 @@ export function Toolbar(props: ToolbarProps) {
          * -> 高亮数据在宿主手里 -> 包只给按钮
          * -> 不传 `onClearHighlights` -> 不渲染
          */}
-        {showClearHighlights && onClearHighlights ? (
+        {!compact && showClearHighlights && onClearHighlights ? (
           <button
             type="button"
             className="scpdf-toolbar__btn"
@@ -689,6 +843,13 @@ export function Toolbar(props: ToolbarProps) {
             locales={locales}
             messages={messages}
             icons={icons}
+            /*
+             * ⚠️ **窄屏时只留主按钮**（不要颜色下拉箭头）。
+             *
+             * -> 分裂按钮占 2 个位置 -> 窄屏放不下
+             * -> 选颜色仍然可以在**选区浮层**里做 -> 功能没丢
+             */
+            compact={compact}
           />
         ) : null}
 
@@ -705,6 +866,30 @@ export function Toolbar(props: ToolbarProps) {
               icons={icons}
             />
           </>
+        ) : null}
+
+        {/*
+         * ⚠️ **窄屏时的「更多」下拉**。
+         *
+         * -> 把"偶尔用"的按钮（适配 / 打印 / 下载 / 导入 / 清除 / 导出）收进来
+         * -> 工具栏右边只留：缩放三件套 + 主题 + 「⋯」
+         * -> **不再需要横向滚动** -> 不用看到滚动条
+         */}
+        {compact ? (
+          /*
+           * ⚠️ **`Suspense` 的 fallback 给 `null`**。
+           *
+           * -> 懒加载组件在**加载中**会渲染 fallback
+           * -> 工具栏是**布局敏感**的 -> fallback 给个占位会**抖一下**
+           * -> 给 `null` -> 加载完直接出现「⋯」-> 不抖。
+           */
+          <Suspense fallback={null}>
+            <ToolbarOverflowMenu
+              items={overflowItems}
+              label={t('toolbar.more')}
+              icons={icons as never}
+            />
+          </Suspense>
         ) : null}
 
         {toolbar.rightSlot}

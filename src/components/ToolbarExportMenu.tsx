@@ -16,8 +16,9 @@
  * -> 和高亮色板 / 主题菜单**同一套做法**
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { IconName } from '../core/icons/icons';
+import { useToolbarDropdown } from '../hooks/useToolbarDropdown';
 import { Icon } from './Icon';
 
 /** 菜单里的一项 */
@@ -56,6 +57,9 @@ export interface ToolbarExportMenuProps {
   locales?: Record<string, unknown>;
 }
 
+/** 菜单宽度（px，和 CSS 对上） */
+const MENU_WIDTH = 240;
+
 /**
  * 导出菜单（分割按钮 + 下拉）。
  *
@@ -76,67 +80,15 @@ export function ToolbarExportMenu(props: ToolbarExportMenuProps) {
    * -> 和 `ToolbarHighlightButton` / `ThemePicker` **同一套做法**
    * -> 右边缘对齐箭头的右边缘
    * -> 下方放不下 -> **翻到上方**
+   * -> 逻辑在 `useToolbarDropdown` 里（和「更多」下拉共用一份，省体积）。
    */
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      setMenuPos(null);
-      return;
-    }
-    const button = rootRef.current?.querySelector('button[aria-haspopup="menu"]');
-    if (!button) {
-      return;
-    }
-    const rect = button.getBoundingClientRect();
-
-    /*
-     * ⚠️ **菜单的尺寸**（要和 CSS 对上 ）。
-     *
-     * -> 宽度固定 -> 高度按**项数**算
-     * -> 算不准 -> 会放不下 -> 被屏幕边缘裁掉
-     */
-    const menuWidth = 240;
-    const menuHeight = 8 + items.length * 32 + 8;
-
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const top =
-      spaceBelow < menuHeight && rect.top > menuHeight
-        ? rect.top - menuHeight - 4
-        : rect.bottom + 4;
-
-    setMenuPos({
-      top,
-      left: Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)),
-    });
-  }, [open, items.length]);
-
-  /*
-   * ⚠️ **点外面关闭** （和高亮色板的行为一致 ）
-   */
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const onMouseDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', onMouseDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
+  const menuPos = useToolbarDropdown({
+    rootRef,
+    open,
+    setOpen,
+    itemCount: items.length,
+    width: MENU_WIDTH,
+  });
 
   const handleItemClick = useCallback((item: ToolbarExportMenuItem) => {
     setOpen(false);
