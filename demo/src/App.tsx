@@ -1459,6 +1459,18 @@ export default function App() {
             }
             createHighlight(color, selection.text, selection.norm);
             setHint(t('demo.savedHighlight'));
+            /*
+             * ⚠️⚠️ **清掉选区**（和选区浮层的"高亮"按钮一致）。
+             *
+             * -> 选区浮层那条路走包的 `clearSelectionAfterHighlight` -> 选区会清。
+             * -> 工具栏这条路走的是**宿主自己的** `createHighlight`
+             *    -> 包**不知道**高亮做完了 -> 选区留着 ❌
+             * -> 后果：**浏览器原生选区还在** ->
+             *    下次点高亮块时，`mousedown` 先塌缩选区 ->
+             *    和包的点击处理**抢状态** -> 第一次点高亮块**浮层不出现** ❌
+             *    （实测：第一次点没反应，第二次点才弹出来）
+             */
+            viewerRef.current?.clearSelection();
           }}
           onHighlightRemove={handleHighlightRemove}
           onHighlightComment={handleHighlightComment}
