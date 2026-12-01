@@ -102,7 +102,7 @@
     "size": "size-limit",
     "publint": "publint",
     "attw": "attw --pack",
-    "release:check": "pnpm size && pnpm publint && pnpm attw",
+    "release:check": "node scripts/release-check.mjs",
     "changeset": "changeset",
     "version": "changeset version",
     "release": "changeset publish",
