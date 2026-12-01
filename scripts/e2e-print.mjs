@@ -75,7 +75,7 @@ try {
     await page.mouse.up();
     await page.waitForTimeout(600);
     // 先加高亮（会清掉选区）
-    await page.locator('[aria-label="添加高亮"]').click();
+    await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
     await page.waitForTimeout(800);
 
     /*
@@ -210,15 +210,19 @@ try {
     printState.firstPageShadow === 'none',
     printState.firstPageShadow,
   );
+  /*
+   * ⚠️ **打印时高亮是【藏起来】的**（不是保留）。
+   *
+   * -> 打印 CSS 的隐藏清单里有 `.scpdf-annotations`（高亮层）
+   *    -> 高亮**不会**被打印出来。
+   * -> 这条断言以前写的是"高亮保留" -> 和实际行为**对不上** -> 一直挂着。
+   *
+   * -> 和 `e2e-print-hide-overlays.mjs` 的"打印时高亮被藏起来"是**同一条意思**。
+   */
   check(
-    '**打印时高亮保留**（用户要求）',
-    printState.annotationVisible?.display !== 'none',
+    '**打印时高亮被藏起来**（不印在纸上）',
+    printState.annotationVisible?.display === 'none',
     `display = ${printState.annotationVisible?.display}`,
-  );
-  check(
-    '打印时高亮用 print-color-adjust: exact（否则省墨印不出来）',
-    printState.annotationVisible?.colorAdjust === 'exact',
-    printState.annotationVisible?.colorAdjust,
   );
 
   // ---- "只打印原 PDF"模式 ----

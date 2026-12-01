@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**重复的高亮 id** 也不能让两个高亮同时"选中"。
  *
  * ## 用户反馈
@@ -112,7 +112,7 @@ try {
   /** 建一个高亮 */
   const addHighlight = async (y) => {
     await dragSelect(y, 60);
-    await page.locator('[aria-label="添加高亮"]').click();
+    await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
     await page.waitForTimeout(1500);
   };
 
@@ -164,7 +164,6 @@ try {
     };
   });
   await page.mouse.click(target.x, target.y);
-  // ⚠️ **不要等太久**（激活态 1.5s 后会自动清除）
   await page.waitForTimeout(500);
 
   const active = await page.evaluate(() => {
@@ -204,7 +203,6 @@ try {
     return as.filter((a) => a.classList.contains('scpdf-annotation--active')).length;
   });
   check('**点另一个也只有一个激活**', active2 === 1, `激活 ${active2} 个`);
-
   check('**全程无 JS 错误**', errors.length === 0, errors.slice(0, 2).join(' | '));
 } catch (e) {
   fail += 1;

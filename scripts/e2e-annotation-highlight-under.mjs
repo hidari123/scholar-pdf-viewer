@@ -96,7 +96,7 @@ try {
 
   // ---- ① 先高亮一块 ----
   await dragSelect(250);
-  await page.locator('[aria-label="添加高亮"]').click();
+  await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
   await page.waitForTimeout(2000);
   const highlightCount = await page.evaluate(
     () => document.querySelectorAll('.scpdf-annotation').length,

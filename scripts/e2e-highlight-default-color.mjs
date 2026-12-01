@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**高亮按钮直接用当前色**（不用每次都选颜色）。
  *
  * ## 用户反馈
@@ -94,9 +94,9 @@ try {
     return true;
   };
 
-  // ---- ① 不选颜色，直接点"添加高亮" ----
+  // ---- ① 不选颜色，直接点工具栏的"高亮"按钮 ----
   check('**拖选成功**', await dragSelect());
-  await page.locator('[aria-label="添加高亮"]').click();
+  await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
   await page.waitForTimeout(2000);
 
   const first = await page.evaluate(() => {

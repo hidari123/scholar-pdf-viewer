@@ -61,7 +61,7 @@ try {
   );
   await page.waitForTimeout(1500);
 
-  // ---- 1. 先加一条高亮（拖选 + 点"添加高亮"）----
+  // ---- 1. 先加一条高亮（拖选 + 点工具栏的"高亮"按钮）----
   const t = await page.evaluate(() => {
     const spans = [...document.querySelectorAll('.scpdf-text-layer__item')].filter((x) => {
       const r = x.getBoundingClientRect();
@@ -86,8 +86,8 @@ try {
     await page.mouse.up();
     await page.waitForTimeout(700);
 
-    // 点"添加高亮"（demo 宿主自己的按钮）
-    const addBtn = page.getByRole('button', { name: '添加高亮', exact: true });
+    // 点工具栏的"高亮"按钮（包内置的）
+    const addBtn = page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]');
     if ((await addBtn.count()) > 0) {
       await addBtn.first().click();
       await page.waitForTimeout(700);

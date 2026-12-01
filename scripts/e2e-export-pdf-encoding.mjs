@@ -105,7 +105,7 @@ try {
     await page.mouse.up();
     await page.waitForTimeout(700);
 
-    const addBtn = page.getByRole('button', { name: '添加高亮', exact: true });
+    const addBtn = page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]');
     if ((await addBtn.count()) > 0) {
       await addBtn.first().click();
       await page.waitForTimeout(900);

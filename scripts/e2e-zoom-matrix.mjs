@@ -453,15 +453,15 @@ try {
     /*
      * ---- 高亮精准度 ----
      *
-     * 高亮是**宿主**的数据（`highlights` prop）→ demo 里要点"添加高亮"按钮。
+     * 高亮是**宿主**的数据（`highlights` prop）→ demo 里要点工具栏的"高亮"按钮。
      *
-     * ⚠️ **放在最后**：点"添加高亮"会清掉当前选区
+     * ⚠️ **放在最后**：点"高亮"会清掉当前选区
      *    （`clearSelectionAfterHighlight`）→ 不能再用它做后面的测量。
      *
      * ⚠️ 高亮存的是**归一化坐标**（norm）→ 缩放后要重新换算
      *    → 这一步同时验证了"高亮在缩放后位置还对不对"。
      */
-    await page.locator('[aria-label="添加高亮"]').click();
+    await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
     await page.waitForTimeout(700);
 
     const hl = await page.evaluate(() => {
@@ -531,7 +531,7 @@ try {
         check(`${step.name}: 高亮墨迹探针可用`, false, '探针没返回数据');
       }
     } else {
-      check(`${step.name}: 高亮已生成`, false, '点"添加高亮"后没有高亮块');
+      check(`${step.name}: 高亮已生成`, false, '点"高亮"后没有高亮块');
     }
 
     /*

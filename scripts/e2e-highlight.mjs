@@ -149,8 +149,10 @@ try {
     paint ? `fill = ${paint.layerFill}` : '',
   );
 
-  // ---- 添加高亮 ----
-  await page.locator('button[aria-label="添加高亮"]').click();
+  // ---- 添加高亮（工具栏的"高亮"按钮）----
+  // ⚠️ **按钮名是 `selection.actionHighlight` = "高亮"**（**不是**"添加高亮"）。
+  // -> 旧脚本找的 `[aria-label="添加高亮"]` 是 demo 早年的自有按钮 -> 已经删了。
+  await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
   await page.waitForTimeout(1000);
 
   const hl = await page.evaluate(() => {

@@ -63,8 +63,14 @@ async function addHighlight() {
   });
   await page.waitForTimeout(1200);
   await page.evaluate(() => {
+    /*
+     * ⚠️ **按钮名是 `selection.actionHighlight` = "高亮"**（**不是**"添加高亮"）。
+     * -> 旧脚本找的是 demo 早年的自有按钮 -> 已经删了 -> 这个脚本一直建不出高亮。
+     *
+     * -> 用**包的工具栏高亮按钮**（分裂按钮的主按钮）。
+     */
     for (const b of document.querySelectorAll('.scpdf-toolbar__btn')) {
-      if ((b.getAttribute('aria-label') ?? '').includes('添加高亮')) {
+      if (b.getAttribute('aria-label') === '高亮') {
         b.click();
         break;
       }

@@ -79,7 +79,9 @@ try {
     await page.mouse.up();
     await page.waitForTimeout(700);
 
-    const addBtn = page.getByRole('button', { name: '添加高亮', exact: true });
+    // ⚠️ **按钮名是 `selection.actionHighlight` = "高亮"**（**不是**"添加高亮"）。
+    // -> 旧脚本找的 "添加高亮" 是 demo 早年的自有按钮 -> 已经删了。
+    const addBtn = page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]');
     if ((await addBtn.count()) > 0) {
       await addBtn.first().click();
       await page.waitForTimeout(900);
@@ -91,18 +93,23 @@ try {
   }
 
   // ---- 点高亮块 → 浮层 ----
-  await page.evaluate(() => {
+  /*
+   * ⚠️ **必须用【真鼠标】点**，不能用 `dispatchEvent` 造合成事件。
+   *
+   * -> 包的点击委托挂在容器的 **React `onClick`** 上
+   * -> React 17+ 把监听挂在**根容器**上 -> 合成 `dispatchEvent` 的事件
+   *    **到不了** React 的委托 -> 点了完全没反应 ❌
+   * -> 真鼠标点击（Playwright 的 `click`）走的是真实事件流 -> 正常。
+   */
+  const annTarget = await page.evaluate(() => {
     const el = document.querySelector('.scpdf-annotation');
-    if (el) {
-      const r = el.getBoundingClientRect();
-      const ev = new MouseEvent('click', {
-        bubbles: true,
-        clientX: r.left + r.width / 2,
-        clientY: r.top + r.height / 2,
-      });
-      el.dispatchEvent(ev);
-    }
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
+  if (annTarget) {
+    await page.mouse.click(annTarget.x, annTarget.y);
+  }
   await page.waitForTimeout(800);
 
   const popover = page.locator('.scpdf-selection-popover');

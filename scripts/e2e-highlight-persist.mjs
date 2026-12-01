@@ -46,7 +46,7 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
 
-/** 拖选一段文字并点"添加高亮" */
+/** 拖选一段文字并点工具栏的"高亮"按钮 */
 async function addHighlight() {
   const t = await page.evaluate(() => {
     const spans = [...document.querySelectorAll('.scpdf-text-layer__item')].filter((x) => {
@@ -70,7 +70,7 @@ async function addHighlight() {
   await page.mouse.up();
   await page.waitForTimeout(700);
 
-  const addBtn = page.getByRole('button', { name: '添加高亮', exact: true });
+  const addBtn = page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]');
   if ((await addBtn.count()) > 0) {
     await addBtn.first().click();
     await page.waitForTimeout(900);

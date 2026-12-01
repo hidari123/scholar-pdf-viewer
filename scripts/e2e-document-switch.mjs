@@ -75,7 +75,7 @@ try {
   await page.mouse.move(t.x + Math.max(30, Math.min(180, t.w - 24)), t.y, { steps: 10 });
   await page.mouse.up();
   await page.waitForTimeout(600);
-  await page.locator('[aria-label="添加高亮"]').click();
+  await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
   await page.waitForTimeout(800);
 
   const before = await state();

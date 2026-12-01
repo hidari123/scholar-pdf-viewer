@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**批注详情的位置 / 宽度 / 工具栏**。
  *
  * ## 用户反馈
@@ -84,7 +84,7 @@ async function setup() {
     );
   });
   await page.waitForTimeout(1200);
-  await page.locator('[aria-label="添加高亮"]').click();
+  await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
   await page.waitForTimeout(2000);
   await page.evaluate(() => {
     const hid = document.querySelector('.scpdf-annotation')?.getAttribute('data-highlight-id');
@@ -181,10 +181,12 @@ try {
   );
 
   // ---------- ④ 宽度 ----------
-  // ⚠️ **测的是 border-box**（含 1px 边框 x2）-> 360 + 2 = 362
+  // ⚠️ **测的是 border-box**（含 1px 边框 x2）-> 480 + 2 = 482
+  // ⚠️ 宽度**从 360 改成 480**（用户需求："批注详情栏应该和编辑批注栏一样宽"）
+  //    -> `ANNOTATION_PANEL_WIDTH = 480` -> 旧断言 362 一直对不上。
   check(
-    '**面板宽度是 360px**（含边框 362）',
-    !!afterScroll && afterScroll.panel.w === 362,
+    '**面板宽度是 480px**（含边框 482）',
+    !!afterScroll && afterScroll.panel.w === 482,
     `${afterScroll?.panel.w}px`,
   );
 
@@ -214,7 +216,7 @@ try {
   );
   check(
     '**编辑态面板宽度不变**（详情 <-> 编辑不跳宽）',
-    !!tb && tb.panelW === 362,
+    !!tb && tb.panelW === 482,
     `${tb?.panelW}px`,
   );
 

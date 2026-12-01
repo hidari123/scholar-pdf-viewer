@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**跨页选择高亮**（两页都要有，且位置正确）。
  *
  * ## 用户反馈
@@ -104,7 +104,7 @@ try {
   await page.waitForTimeout(1500);
 
   // ---- 加高亮 ----
-  await page.locator('[aria-label="添加高亮"]').click();
+  await page.locator('.scpdf-toolbar__btn--split-main[aria-label="高亮"]').click();
   await page.waitForTimeout(2500);
 
   const dist = await page.evaluate(() => {
