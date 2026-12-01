@@ -37,6 +37,22 @@
    ========================================================================== */
 
 .scpdf-root--paper {
+  /*
+   * ⚠️ **`color-scheme`**（浏览器原生 UI 的配色）。
+   *
+   * ## 为什么每套主题都要写
+   *
+   * -> 浏览器画的原生控件（**数字输入框的上下小三角** / **滚动条** /
+   *    焦点环 / 选中文本高亮）**不听**页面的 `background` / `color`
+   * -> 它们只听 **`color-scheme`** 这个属性
+   * -> 不写的话 -> 浏览器以为自己在**亮色**环境
+   *    -> 深色主题下就是"白底灰三角"（用户反馈："背景是白色的 内部是灰色的"）❌
+   *
+   * ## 取值按【底色明度】定
+   *
+   * -> `paper` 是**米黄护眼**（`#faf8f3`，浅底）-> `light` ✅
+   */
+  color-scheme: light;
   --scpdf-color-surface: #faf8f3;
   --scpdf-color-surface-alt: #f2ede3;
   --scpdf-color-text: #2b2620;
@@ -62,6 +78,8 @@
 /* 纸张主题的暗色变体（跟随系统） */
 @media (prefers-color-scheme: dark) {
   .scpdf-root--paper.scpdf-root--auto {
+    /* 暗色变体 -> 原生控件（滚动条 / 数字框的三角）也要跟着变深 */
+    color-scheme: dark;
     --scpdf-color-surface: #26221c;
     --scpdf-color-surface-alt: #1c1915;
     --scpdf-color-text: #ece5d8;
@@ -84,6 +102,13 @@
    ========================================================================== */
 
 .scpdf-root--sepia {
+  /*
+   * ⚠️ **`color-scheme`**（浏览器原生 UI 的配色）。
+   *
+   * -> `sepia` 的底色是 `#f2ece0`（**浅**的米棕）-> `light` ✅
+   * -> 虽然名字叫"深色护眼"，但**实际底色是浅的**（护眼靠的是暖色调，不是暗）
+   */
+  color-scheme: light;
   /*
    * ⚠️ **莫兰迪化**（用户反馈："主题色块太深"）
    *
@@ -117,6 +142,13 @@
    ========================================================================== */
 
 .scpdf-root--contrast {
+  /*
+   * ⚠️ **`color-scheme`**（浏览器原生 UI 的配色）。
+   *
+   * -> 底色是 `#1a1c1e`（**深**的）-> `dark` ✅
+   * -> 数字输入框的小三角 / 滚动条 -> 自动变深色
+   */
+  color-scheme: dark;
   /*
    * ⚠️ **莫兰迪化**（用户反馈："主题色块太深"）
    *
@@ -154,6 +186,8 @@
    ========================================================================== */
 
 .scpdf-root--minimal {
+  /* 底色是纯白 -> 原生控件保持亮色 */
+  color-scheme: light;
   --scpdf-color-surface: #ffffff;
   --scpdf-color-surface-alt: #ffffff;
   --scpdf-color-text: #000000;
@@ -187,6 +221,17 @@
  */
 
 .scpdf-root--dark {
+  /*
+   * ⚠️ **`color-scheme`**（浏览器原生 UI 的配色）。
+   *
+   * -> 底色是 `#2b2d31`（**深**的）-> `dark` ✅
+   * -> **这才是那个小三角的根因**（用户反馈：
+   *    "暗色模式或者高对比度或者护眼模式或者纸张模式的时候
+   *     输入页码旁边的上下小三角形 展示不对 还是背景是白色的 内部是灰色的"）
+   * -> 浏览器画的原生控件**不听** `background` / `color` -> 只听 `color-scheme`
+   * -> 不写 -> 浏览器以为在亮色环境 -> **白底灰三角** ❌
+   */
+  color-scheme: dark;
   /*
    * ⚠️ **莫兰迪化**（用户反馈："主题色块太深"）
    *
@@ -222,8 +267,31 @@
   --scpdf-radius-page: 2px;
 }
 
+/*
+ * ⚠️ **`light` 主题**（默认）。
+ *
+ * -> 颜色全部继承 `.scpdf-root`（白底）
+ * -> 但 `color-scheme` **要明确写** -> 原生控件（数字框的小三角 / 滚动条）
+ *    才会用亮色样式
+ */
+.scpdf-root--light {
+  color-scheme: light;
+}
+
+/*
+ * ⚠️ **`auto` 主题**（跟随系统）。
+ *
+ * -> 底色在亮色时继承 `.scpdf-root`（白底）-> `color-scheme: light`
+ * -> 系统是暗色时 -> 下面的媒体查询覆盖成深色 -> `color-scheme: dark`
+ */
+.scpdf-root--auto {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
   .scpdf-root--auto {
+    /* 暗色变体 -> 原生控件（滚动条 / 数字框的三角）也要跟着变深 */
+    color-scheme: dark;
     --scpdf-color-surface: #2b2d31;
     --scpdf-color-surface-alt: #212328;
     --scpdf-color-text: #e2e3e5;
