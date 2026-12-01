@@ -64,6 +64,20 @@ export interface SelectionActionContext {
   /** 选中的文本 */
   text: string;
   /**
+   * **归一化文本**（去掉所有空白）—— 给宿主做**搜索 / 去重**。
+   *
+   * ⚠️ **为什么需要**：
+   *
+   * -> `text` 在换行处会补**空格**（还原原文语义）
+   *    -> 比如 "polyfunctional" + "T cells" -> "polyfunctional T cells"
+   * -> 但**高亮是持久化的** -> 老高亮里存的是**补空格之前**的文本
+   *    -> 宿主拿 `text` 做精确匹配 -> **新旧对不上** ❌
+   * -> 去掉所有空白后 -> **新旧都能匹配上** ✅
+   *
+   * ⚠️ 要**保留原文**的场景用 `text`。
+   */
+  normalizedText?: string;
+  /**
    * 选区的归一化几何（宿主存高亮用）。
    *
    * ⚠️ **之前是 `unknown`**（审计发现的 bug）：

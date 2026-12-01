@@ -47,6 +47,12 @@ export interface DomOrderItem {
   itemIndex: number;
   /** 该项的浏览器矩形 */
   rect: ClientRectLike;
+  /**
+   * **该项的文本**（重建选区文本用）。
+   *
+   * ⚠️ **可选**：老的调用方（宿主自造 item）不用改。
+   */
+  text?: string;
 }
 
 /** 输入 */

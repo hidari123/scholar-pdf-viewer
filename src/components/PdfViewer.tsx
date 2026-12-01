@@ -58,6 +58,7 @@ import { copyTextToClipboard } from '../core/selection/clipboard';
 import { buildHighlightActions, HIGHLIGHT_ACTION_KEYS } from '../core/selection/highlight-actions';
 import type { BaselinesByPage, PageBaselines, PageSelectionShape } from '../core/selection/shape';
 import { buildSelectionShapes } from '../core/selection/shape';
+import { normalizeText } from '../core/selection/text-rebuild';
 import { measureAscentRatio } from '../core/text-layer/font-metrics';
 import type { PositionedTextItem } from '../core/text-layer/layout';
 import type { PdfViewerAppearance, PdfViewerSlots, PdfViewerTheme } from '../core/theme';
@@ -4648,6 +4649,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
        */
       onHighlight?.({
         text: currentSelection.text,
+        normalizedText: currentSelection.normalizedText,
         position: currentSelection.norm,
         event: undefined as never,
         color: key,
@@ -4677,6 +4679,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
 
       action.onSelect?.({
         text: currentSelection.text,
+        normalizedText: currentSelection.normalizedText,
         position: currentSelection.norm,
         event: undefined as never,
         /*
@@ -4976,6 +4979,14 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
       }
       action.onSelect?.({
         text: highlightPopover.text,
+        /*
+         * ⚠️ **归一化文本**（去掉所有空白）。
+         *
+         * -> 高亮是**持久化**的 -> 存的是**某一版**的文本
+         * -> 老版本存的可能是**换行粘连**的 -> 和新版本对不上
+         * -> 去掉空白 -> 新旧都能匹配上
+         */
+        normalizedText: normalizeText(highlightPopover.text),
         /*
          * ⚠️ **这里没有 DOM 事件**（点的是高亮块，不是浮层里的按钮）。
          *

@@ -23,3 +23,10 @@ export * from './item-geometry';
 export * from './optimize-rects';
 export * from './popover-position';
 export * from './shape';
+/**
+ * ⚠️ **文本重建**（换行处补空格）。
+ * -> 浏览器的 `selection.toString()` **不插入换行**
+ *    -> 文本层是绝对定位的 span -> 浏览器不知道哪里换行 -> 单词粘连
+ * -> 这里的 `rebuildSelectionText` 用**几何判断**行边界 -> 补空格
+ */
+export * from './text-rebuild';

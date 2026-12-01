@@ -32,6 +32,7 @@ const suites = [
   { name: '激活态的虚线边框样式', file: 'e2e-active-border-style.mjs' },
   { name: '窄屏时工具栏折叠成「更多」', file: 'e2e-toolbar-compact.mjs' },
   { name: '跳页的滚动动画', file: 'e2e-scroll-animation.mjs' },
+  { name: '选区文本在换行处补空格', file: 'e2e-selection-text-rebuild.mjs' },
   { name: '切换文档时重置高亮/选区', file: 'e2e-document-switch.mjs' },
   { name: '打印效果', file: 'e2e-print.mjs' },
   { name: '主题与外观', file: 'e2e-themes.mjs' },

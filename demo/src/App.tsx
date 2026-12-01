@@ -165,6 +165,21 @@ export default function App() {
         /* 现在默认显示 -> 什么都不用做 */
       },
       /**
+       * **读最近一次的选区**（E2E 用）。
+       *
+       * -> 用来验证"换行处补了空格" -> E2E 要读**包给的** `text`
+       *    而不是浏览器的 `selection.toString()`（那个是粘连的）
+       */
+      getLastSelection() {
+        return lastSelectionRef.current
+          ? {
+              text: lastSelectionRef.current.text,
+              normalizedText: lastSelectionRef.current.normalizedText ?? null,
+              pages: lastSelectionRef.current.pages,
+            }
+          : null;
+      },
+      /**
        * **开关功能**（第 29 轮新增）。
        */
       setDisabledFeatures(list: string[]) {
@@ -848,8 +863,20 @@ export default function App() {
     };
   }, []);
 
+  /*
+   * ⚠️ **最近一次的选区**（E2E 用）。
+   *
+   * -> E2E 要验证"换行处补了空格" -> 得能读到**包给的** `text`
+   * -> 而不是浏览器的 `selection.toString()`（那个是粘连的）
+   *
+   * ⚠️ **在回调里直接写 ref**（不是 useEffect）：
+   * -> useEffect 要等渲染 -> E2E 立刻读会拿到**上一版**
+   */
+  const lastSelectionRef = useRef<SelectionData | null>(null);
+
   /** 选区变化 → 宿主自己决定做什么（这里只更新提示） */
   const handleSelection = useCallback((next: SelectionData | null) => {
+    lastSelectionRef.current = next;
     setSelection(next);
     if (next) {
       const pages = next.pages.length > 1 ? `跨 ${next.pages.length} 页` : `第 ${next.pages[0]} 页`;

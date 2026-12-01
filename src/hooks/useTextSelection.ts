@@ -26,6 +26,7 @@ import type { PageFrame } from '../core/selection/extract';
 import { extractSelection } from '../core/selection/extract';
 import { filterOutliers, VERTICAL_TOLERANCE } from '../core/selection/filter-outliers';
 import type { BaselinesByPage } from '../core/selection/shape';
+import { rebuildSelectionText } from '../core/selection/text-rebuild';
 import type { SelectionData } from '../core/types';
 
 /** 文本层 span 上的页码标记（与 PageCanvas 约定） */
@@ -196,6 +197,14 @@ function collectDomOrderItems(
         pageNumber,
         itemIndex,
         rect: { top: r.top, left: r.left, width: r.width, height: r.height },
+        /*
+         * ⚠️ **带上文本**（重建选区文本用）。
+         *
+         * -> 浏览器的 `selection.toString()` **不插入换行**
+         *    （文本层是绝对定位的 span -> 浏览器不知道哪里换行）
+         * -> -> 用这些项的文本 + 几何信息**自己重建**（见 `core/selection/text-rebuild`）
+         */
+        text: span.textContent ?? '',
       };
       items.push(item);
       if (!byEl.has(span)) {
@@ -747,9 +756,19 @@ export function useTextSelection(options: UseTextSelectionOptions): UseTextSelec
       }
 
       const range = selection.getRangeAt(0);
-      const text = selection.toString();
+      /*
+       * ⚠️ **浏览器的文本**（只是**兜底**）。
+       *
+       * -> `selection.toString()` **不插入换行**
+       *    （文本层是绝对定位的 span -> 浏览器不知道哪里换行）
+       *    -> 换行处的单词会**粘在一起**
+       *    -> 实测："...elicits polyfunctionalT cells and demonstrates..."
+       * -> -> 真正给用户的文本在**后面**用 `rebuildSelectionText` 重建
+       *    （换行处补**空格**）
+       */
+      const browserText = selection.toString();
 
-      if (text.trim().length === 0) {
+      if (browserText.trim().length === 0) {
         return false;
       }
 
@@ -956,6 +975,40 @@ export function useTextSelection(options: UseTextSelectionOptions): UseTextSelec
         start: domOrderItems.start,
         end: domOrderItems.end,
       });
+
+      /*
+       * ⚠️⚠️ **重建选区文本**（换行处补**空格**）。
+       *
+       * -> 用户反馈："复制\问答\翻译的时候 原文如果遇到边界换行
+       *    就跟第一行的粘在一起了"
+       * -> 根因：文本层是**绝对定位的 span** -> 浏览器不知道哪里换行
+       *    -> `selection.toString()` 把所有 text node **直接拼起来** ❌
+       * -> 修法：用 `domOrder.keptItems`（选区覆盖的项，文档顺序）
+       *    + **几何判断行边界** -> 跨行时补一个**空格**
+       *
+       * ⚠️ **为什么补空格而不是 `\n`**：
+       * -> PDF 的换行常常只是**排版换行**，语义上**没有断句**
+       *    （"polyfunctional" + "T cells" 其实是 "polyfunctional T cells"）
+       * -> 补 `\n` 会让宿主做搜索/匹配时被换行打断
+       * -> 用户也明确要求："换行那里的文字加上一个空格吧"
+       */
+      const rebuilt = rebuildSelectionText(
+        domOrder.keptItems.map((item) => ({
+          pageNumber: item.pageNumber,
+          itemIndex: item.itemIndex,
+          text: item.text ?? '',
+          top: item.rect.top,
+          height: item.rect.height,
+        })),
+      );
+
+      /*
+       * ⚠️ **重建失败 -> 退回浏览器的文本**。
+       *
+       * -> 没有项（点到了空白处 / 文本层没加载）-> `keptItems` 是空的
+       * -> 这时用浏览器的文本，至少**不是空的**
+       */
+      const text = rebuilt.text.trim().length > 0 ? rebuilt.text : browserText;
 
       /*
        * ⚠️⚠️ **把 Range 的【字符级矩形】分配给保留的项**

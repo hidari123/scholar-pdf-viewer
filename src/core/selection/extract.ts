@@ -14,6 +14,7 @@ import type { NormPosition, SelectionData, ViewRect } from '../types';
 import { boundingRectOf, optimizeClientRects } from './optimize-rects';
 import type { BaselinesByPage } from './shape';
 import { clipToBaseline } from './shape';
+import { normalizeText } from './text-rebuild';
 
 /** 一页在容器坐标系里的位置与尺寸 */
 export interface PageFrame {
@@ -283,6 +284,14 @@ export function extractSelection(input: ExtractSelectionInput): SelectionData | 
 
   return {
     text,
+    /*
+     * ⚠️ **归一化文本**（去掉所有空白）—— 给宿主做搜索 / 去重。
+     *
+     * -> `text` 在换行处补了**空格**（还原原文语义）
+     * -> 但高亮是**持久化**的 -> 老高亮存的是补空格之前的文本
+     * -> 去掉空白后 -> 新旧文本**都能匹配上**
+     */
+    normalizedText: normalizeText(text),
     rects: merged,
     norm,
     pages: pageNumbers,
