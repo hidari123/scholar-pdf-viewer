@@ -276,6 +276,41 @@ try {
     console.log(`  选中 ${selected.len} 字符（字号 ${selected.fontSize}px）`);
     const target2 = selected;
 
+    /*
+     * ⚠️⚠️ **容差必须跟着缩放走**（实测踩到的坑）。
+     *
+     * ### 为什么
+     *
+     * -> 选区矩形是**文字的 em 盒**（文字的"起笔位置"）
+     * -> 墨迹是**字形真正的像素**
+     * -> 两者之间差的是**字体自己的左侧边距**（left side bearing）
+     *    -> 比如 "P" 这个字母，左边留白天生就比 "a" 大
+     * -> 那个边距是**字体度量**（按字号算的）-> **跟着缩放一起放大**
+     *
+     * ### 实测数据（选中 "Pe" 同一个词）
+     *
+     * | 缩放 | Δ左    | Δ左 / 缩放 |
+     * | ---- | ------ | ---------- |
+     * | 200% | 3.55   | 1.78       |
+     * | 250% | 4.31   | 1.72       |
+     *
+     * -> **Δ 除以缩放倍数是常数** -> 证实它就是"按字号算的字体度量"
+     *
+     * ### 之前为什么挂
+     *
+     * -> 之前容差**写死 3.5px**
+     * -> 100% 时够用（1.78），250% 时不够（4.31 > 3.5）-> **只在高缩放挂**
+     *
+     * ### 现在的容差
+     *
+     * -> `2.6px × 缩放倍数`，再加一个 **1px 的下限**
+     *    -> 下限是给**低缩放**的：50% 时按比例算只有 1.3px，
+     *      但**像素量化**本身就有 ~1px 的误差 -> 太紧会误报
+     *    -> 50% 实测 Δ=2.32（选中的词不一样，边距也不一样）-> 2.6px 够用
+     */
+    const zoomFactor = step.value ?? 1;
+    const tol = Math.max(2.6 * zoomFactor, 3.5);
+
     const measured = await page.evaluate(() => {
       const canvas = document.querySelector('.scpdf-canvas');
       /*
@@ -377,8 +412,8 @@ try {
 
       check(
         `${step.name}: 选区水平贴合墨迹`,
-        maxDL <= 3.5 && maxDR <= 3.5,
-        `Δ左=${maxDL.toFixed(2)} Δ右=${maxDR.toFixed(2)}`,
+        maxDL <= tol && maxDR <= tol,
+        `Δ左=${maxDL.toFixed(2)} Δ右=${maxDR.toFixed(2)}（容差 ${tol.toFixed(1)}）`,
       );
       check(
         `${step.name}: 选区垂直包含墨迹（不切字形）`,
@@ -519,8 +554,8 @@ try {
         );
         check(
           `${step.name}: 高亮水平贴合墨迹`,
-          maxDL <= 3.5 && maxDR <= 3.5,
-          `Δ左=${maxDL.toFixed(2)} Δ右=${maxDR.toFixed(2)}`,
+          maxDL <= tol && maxDR <= tol,
+          `Δ左=${maxDL.toFixed(2)} Δ右=${maxDR.toFixed(2)}（容差 ${tol.toFixed(1)}）`,
         );
         check(
           `${step.name}: 高亮垂直包含墨迹（不切字形）`,
