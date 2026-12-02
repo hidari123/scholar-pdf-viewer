@@ -19,6 +19,9 @@ test-results/
 .tmp-print-real/
 .tmp-*/
 
+# CI 的 E2E 失败标记（`.github/workflows/ci.yml` 用来"跑完再统一判定"）
+.e2e-failed
+
 # 临时截图 / 调试产物
 .tmp-icons/
 .tmp-final/

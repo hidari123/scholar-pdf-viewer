@@ -93,10 +93,30 @@ jobs:
       - name: 等待 demo 就绪
         run: >-
           node -e "const t=Date.now();(async()=>{while(Date.now()-t<60000){try{const r=await fetch('http://localhost:5180');if(r.ok){console.log('ready');process.exit(0)}}catch{}await new Promise(r=>setTimeout(r,500))}console.error('timeout');process.exit(1)})()"
-      - run: node scripts/e2e-smoke.mjs
-      - run: node scripts/e2e-text-layer.mjs
-      - run: node scripts/e2e-panels.mjs
-      - run: node scripts/e2e-links.mjs
+      # ⚠️ **每个脚本都不中断**（实测踩到的坑）
+      #
+      # -> 之前是第一个失败就停
+      # -> 后面的脚本**根本没跑** -> 不知道它们是过是挂
+      # -> 比如 e2e-links 一直有问题 -> 但因为前面挂了 -> **从来没暴露过**
+      #
+      # -> 现在全部跑完 -> 最后统一判定
+      # -> 这样一次就能看到**所有**脚本的结果
+      - name: E2E：e2e-smoke
+        run: node scripts/e2e-smoke.mjs || touch .e2e-failed
+      - name: E2E：e2e-text-layer
+        run: node scripts/e2e-text-layer.mjs || touch .e2e-failed
+      - name: E2E：e2e-panels
+        run: node scripts/e2e-panels.mjs || touch .e2e-failed
+      - name: E2E：e2e-links
+        run: node scripts/e2e-links.mjs || touch .e2e-failed
+      # ⚠️ **跑完再统一判定** -> 全部跑完 -> 有失败才红
+      - name: 判定 E2E 结果
+        run: |
+          if [ -f .e2e-failed ]; then
+            echo "::error::有 E2E 脚本失败（看上面各步骤的输出）"
+            exit 1
+          fi
+          echo "全部 E2E 通过" 
       - name: 上传截图
         if: always()
         uses: actions/upload-artifact@v4
