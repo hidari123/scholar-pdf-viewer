@@ -58,6 +58,16 @@ console.log(`源: ${svgPath}（${variant} 版）`);
  */
 const SMALL_SVG = join(ASSETS, 'favicon-16.svg');
 
+/**
+ * ⚠️ **方形底版要单独导出**（给 GitHub About / 应用图标用）。
+ *
+ * -> GitHub 的 About 图标**不支持透明通道**
+ * -> 直接用 `icon.svg` -> 白底 -> 浅色图形看不见
+ * -> 所以另做一版**自带圆角底板**的
+ */
+const SQUARE_SVG = join(ASSETS, 'icon-square.svg');
+const SQUARE_SIZES = [512, 256, 128, 64];
+
 for (const size of [...SIZES, ...FAVICON_SIZES]) {
   const is16 = size === 16 && existsSync(SMALL_SVG);
   const src = is16 ? fs.readFileSync(SMALL_SVG, 'utf8') : svg;
@@ -72,6 +82,23 @@ for (const size of [...SIZES, ...FAVICON_SIZES]) {
   const out = join(ASSETS, size <= 32 ? `favicon-${size}.png` : `icon-${size}.png`);
   await page.screenshot({ path: out, omitBackground: true });
   console.log(`  ${out}  (${size}x${size})${is16 ? '  <- 16px 专用版' : ''}`);
+}
+
+// 方形底版
+if (existsSync(SQUARE_SVG)) {
+  const sq = fs.readFileSync(SQUARE_SVG, 'utf8');
+  for (const size of SQUARE_SIZES) {
+    const sized = sq.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`);
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(
+      `<!doctype html><html><body style="margin:0;background:transparent">
+       <div style="width:${size}px;height:${size}px">${sized}</div></body></html>`,
+    );
+    await page.waitForTimeout(120);
+    const out = join(ASSETS, `icon-square-${size}.png`);
+    await page.screenshot({ path: out, omitBackground: true });
+    console.log(`  ${out}  (${size}x${size})  <- 方形底版`);
+  }
 }
 
 await browser.close();

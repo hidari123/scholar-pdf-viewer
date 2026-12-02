@@ -10,6 +10,8 @@
 
 <div align="center">
 
+<img src="./assets/icon-square-256.png" width="96" height="96" alt="@scholar-space/pdf-viewer" />
+
 **零 LLM 依赖、后端无关**的 PDF 查看器组件
 **Zero-LLM, backend-agnostic** PDF viewer component
 

@@ -1,0 +1,42 @@
+<!--
+  图标：「选区角标」—— **方形底版**（给 GitHub About / 应用图标用）
+
+  ⚠️ **为什么要有这一版**：
+  -> GitHub 的 About 图标**不支持透明通道**
+  -> 直接用 `icon.svg` -> 页面是**白底** -> 图标会变成"白底上的浅色图形"
+  -> 应用图标（桌面快捷方式、PWA）同理
+  -> 所以这一版**自带一个圆角底板**，把图标**反白**放上去
+
+  配色：
+  - 底板：主色 `#2f54eb`（亮色版）
+  - 图形：白色
+  - 琥珀那条**保留** —— 它是"高亮"的信号，去掉就没意义了
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="PDF 查看器">
+  <!-- 圆角底板 -->
+  <rect width="128" height="128" rx="26" fill="#2f54eb" />
+
+  <!--
+    ⚠️ 图形是【反白】的（底板是主色，所以图形用白色）
+    -> 四个角标
+  -->
+  <g fill="#ffffff">
+    <!-- 左上 -->
+    <rect x="20" y="20" width="8" height="26" rx="4" />
+    <rect x="20" y="20" width="26" height="8" rx="4" />
+    <!-- 右上 -->
+    <rect x="100" y="20" width="8" height="26" rx="4" />
+    <rect x="82" y="20" width="26" height="8" rx="4" />
+    <!-- 左下 -->
+    <rect x="20" y="82" width="8" height="26" rx="4" />
+    <rect x="20" y="100" width="26" height="8" rx="4" />
+    <!-- 右下 -->
+    <rect x="100" y="82" width="8" height="26" rx="4" />
+    <rect x="82" y="100" width="26" height="8" rx="4" />
+  </g>
+
+  <!-- 三条横杠：两条白色，中间琥珀 -->
+  <rect x="44" y="42" width="40" height="8" rx="4" fill="#ffffff" />
+  <rect x="44" y="60" width="40" height="8" rx="4" fill="#f5a524" />
+  <rect x="44" y="78" width="40" height="8" rx="4" fill="#ffffff" />
+</svg>

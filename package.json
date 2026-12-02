@@ -2,6 +2,7 @@
   "name": "@scholar-space/pdf-viewer",
   "version": "0.3.2",
   "description": "零 LLM 依赖、可复用的 PDF 查看器组件（pdfjs-dist 6 直连）",
+  "logo": "assets/icon-square-256.png",
   "type": "module",
   "license": "MIT",
   "packageManager": "pnpm@10.32.1",
@@ -71,6 +72,7 @@
   ],
   "files": [
     "dist",
+    "assets",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
