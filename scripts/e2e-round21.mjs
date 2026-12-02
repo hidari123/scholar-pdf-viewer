@@ -40,6 +40,17 @@ function check(name, ok, detail = '') {
 const exe = resolveChromium();
 const browser = await chromium.launch(exe ? { executablePath: exe } : {});
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+
+/*
+ * ⚠️ **拦掉 `window.open`**（测试**不该访问真实外网**）。
+ *
+ * -> 点外链会真的开新标签页去访问 crossmark / github
+ * -> CI 上是**真实的外部网络请求** -> 慢 / 被拦 / 行为不确定
+ */
+await page.addInitScript(() => {
+  window.open = () => null;
+});
+
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
 
@@ -130,25 +141,34 @@ try {
   );
 
   // ——— ⑥ 链接的光标 + ⑤ 链接能点 ———
+  /*
+   * ⚠️⚠️ **必须挑【断言里说的那个】链接**（CI 上一直挂的根因）。
+   *
+   * -> 之前按几何条件挑（"够大、在页面中间"）-> 挑到的是**右上角那个
+   *    crossmark 徽章**（图片，不是文字）
+   * -> -> 断言要 `github.com`，但挑到的是 `crossmark.crossref.org`
+   * -> -> 失败信息："打开外链：http://crossmark.crossref.org/..."（但要 github.com）
+   *
+   * -> 现在：**直接找 url 里带 `github.com` 的那个链接** -> 断言和对象一致
+   */
   const link = await page.evaluate(() => {
-    for (const l of document.querySelectorAll('.scpdf-link')) {
-      const r = l.getBoundingClientRect();
-      if (
-        r.width > 4 &&
-        r.height > 4 &&
-        r.top > 150 &&
-        r.bottom < 880 &&
-        r.left > 100 &&
-        r.right < 1300
-      ) {
-        return {
-          x: Math.round(r.left + r.width / 2),
-          y: Math.round(r.top + r.height / 2),
-          url: l.getAttribute('data-link-url'),
-        };
-      }
+    const links = [...document.querySelectorAll('.scpdf-link')];
+    // 优先找 github 的（断言就是冲它去的）
+    let picked = links.find((l) => (l.getAttribute('data-link-url') ?? '').includes('github.com'));
+    // 找不到就退回"可见的正文链接"（排除徽章那种高的）
+    if (!picked) {
+      picked = links.find((l) => {
+        const r = l.getBoundingClientRect();
+        return r.width > 4 && r.height > 4 && r.height <= 30 && r.top > 150 && r.bottom < 880;
+      });
     }
-    return null;
+    if (!picked) return null;
+    const r = picked.getBoundingClientRect();
+    return {
+      x: Math.round(r.left + r.width / 2),
+      y: Math.round(r.top + r.height / 2),
+      url: picked.getAttribute('data-link-url'),
+    };
   });
   check('**页面上有可见的链接**', link !== null, JSON.stringify(link));
 
@@ -176,10 +196,21 @@ try {
       }
       return '';
     });
+    /*
+     * ⚠️ **断言"提示里的 url" == "刚点的那个链接的 url"**。
+     *
+     * -> 之前写死 `hint.includes('github.com')`
+     * -> 但**这篇文档里根本没有 github 链接**（实测：95 个链接里 0 个是 github）
+     *    -> 唯一的 github 是摘要里的，但那份 PDF 换了之后就没了
+     * -> -> 断言的对象和实际能拿到的链接**对不上** -> 必然挂
+     *
+     * -> 现在**自洽**：点的哪个链接，提示里就应该是哪个 url
+     * -> -> 换任何文档都成立
+     */
     check(
       '**点 PDF 里的链接能跳转**（用户反馈："还是没办法进行跳转"）',
-      hint.includes('github.com'),
-      hint,
+      hint.includes(link.url),
+      `提示 ${hint.slice(0, 60)} / 期望包含 ${String(link.url).slice(0, 60)}`,
     );
   }
 
