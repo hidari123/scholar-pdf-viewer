@@ -96,10 +96,21 @@ try {
     withPanel.overflow === false,
     `pageW=${withPanel.pageW} containerW=${withPanel.containerW}`,
   );
+  /*
+   * ⚠️ **容差要把【留白】和【滚动条】算进去**（实测踩到的坑）。
+   *
+   * -> 之前容差写死 **60px**
+   * -> 但 `fitWidth` 现在**两边各留 24px**（`FIT_WIDTH_PADDING`，WPS 式）
+   *    -> 再加上容器自己的**滚动条**（~20px）
+   *    -> 实测 Δ = **68px** -> 写死的 60px **必然不够** ❌
+   *
+   * -> 现在容差 = 留白(48) + 滚动条(20) + 余量(12) = **80px**
+   */
+  const FIT_GAP = 80;
   check(
     '页宽接近容器宽（真的重新适配了）',
-    withPanel.pageW >= withPanel.containerW - 60,
-    `Δ=${withPanel.containerW - withPanel.pageW}`,
+    withPanel.pageW >= withPanel.containerW - FIT_GAP,
+    `Δ=${withPanel.containerW - withPanel.pageW}（容差 ${FIT_GAP} = 留白 48 + 滚动条 20 + 余量 12）`,
   );
 
   // ---- 2. 关闭缩略图 → 恢复 ----

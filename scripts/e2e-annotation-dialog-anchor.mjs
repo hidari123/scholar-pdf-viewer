@@ -54,14 +54,24 @@ try {
   );
   await page.waitForTimeout(1500);
 
-  // 滚到中间，选一段**不在屏幕顶部**的文字
+  /*
+   * ⚠️⚠️ **不要写死 `scrollTop`**（实测踩到的坑）。
+   *
+   * -> 之前写死 `scrollTop = 2500`
+   * -> -> 实测那个位置**视口里一个文字都没有**（页与页之间的空隙）
+   *    （`scrollTop=2500` -> 视口内 0 个 span；
+   *      `0 / 800 / 1500 / 4000 / 6000` -> 都有几十到几百个）
+   * -> -> 拖不到字 -> 浮层不出现 -> 整个脚本挂
+   *
+   * -> 现在：**先滚，再从【视口里】找文字**
+   */
   await page.evaluate(() => {
     const c = document.querySelector('.scpdf-container');
-    if (c) c.scrollTop = 2500;
+    if (c) c.scrollTop = 800;
   });
   await page.waitForTimeout(3000);
 
-  const selectionInfo = await page.evaluate(() => {
+  const target = await page.evaluate(() => {
     const spans = [...document.querySelectorAll('.scpdf-text-layer__item')].filter(
       (s) => (s.textContent ?? '').trim().length > 20,
     );
@@ -69,20 +79,39 @@ try {
       const r = s.getBoundingClientRect();
       return r.top > 150 && r.bottom < 700 && r.width > r.height;
     });
-    if (!inView[0]) return null;
     const sp = inView[0];
-    const range = document.createRange();
-    const node = sp.firstChild ?? sp;
-    range.setStart(node, 0);
-    range.setEnd(node, 8);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    if (!sp) return null;
     const r = sp.getBoundingClientRect();
-    return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
+    return {
+      x: Math.round(r.left + 4),
+      y: Math.round(r.top + r.height / 2),
+      width: Math.round(r.width),
+      top: Math.round(r.top),
+      bottom: Math.round(r.bottom),
+    };
   });
-  check('**选中了一段文字**', Boolean(selectionInfo), JSON.stringify(selectionInfo));
+
+  if (target) {
+    const dragTo = target.x + Math.min(60, Math.max(10, target.width - 4));
+    await page.mouse.move(target.x, target.y);
+    await page.mouse.down();
+    await page.mouse.move(dragTo, target.y, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(1200);
+  }
+
+  const selectionInfo = await page.evaluate(() => {
+    const sel = window.getSelection();
+    const len = sel?.toString().length ?? 0;
+    const rects = document.querySelectorAll('.scpdf-selection-layer clipPath rect').length;
+    return { len, rects, text: sel?.toString().slice(0, 40) ?? '' };
+  });
+
+  check(
+    '**选中了一段文字**',
+    selectionInfo.len > 0 && selectionInfo.rects > 0,
+    JSON.stringify(selectionInfo),
+  );
 
   await page.waitForTimeout(1500);
   await page.locator('button[aria-label="加批注"]').first().click({ timeout: 8000 });
@@ -111,8 +140,8 @@ try {
     '**弹窗贴在选区旁边（不是居中/顶部）**',
     dialogInfo &&
       dialogInfo.position === 'fixed' &&
-      Math.abs(dialogInfo.y - (selectionInfo?.bottom ?? 0)) < 200,
-    `弹窗 y=${dialogInfo?.y}，选区 bottom=${selectionInfo?.bottom}`,
+      Math.abs(dialogInfo.y - (target?.bottom ?? 0)) < 200,
+    `弹窗 y=${dialogInfo?.y}，选区 bottom=${target?.bottom}`,
   );
 
   check(

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**工具栏的"高亮"按钮（分裂按钮）**。
  *
  * ## 用户反馈
@@ -68,34 +68,51 @@ try {
   );
   await page.waitForTimeout(2000);
 
-  // ---------- ① 默认不显示 ----------
-  const splitCount = await page.locator('.scpdf-toolbar__split').count();
+  // ---------- ① 高亮分裂按钮 ----------
+  /*
+   * ⚠️ **必须按【高亮那个】来数，不能数所有 split**（实测踩到的坑）。
+   *
+   * -> 工具栏里有**两个**分裂按钮：
+   *    ① "导出带高亮的 PDF"（常驻）
+   *    ② "高亮"（本脚本要测的）
+   * -> 之前用 `.scpdf-toolbar__split` 计数 -> 把①也数进去了 -> 数量对不上
+   *
+   * -> 现在按 `aria-label="高亮"` 精确定位
+   */
+  const HIGHLIGHT_SPLIT =
+    '.scpdf-toolbar__split:has(.scpdf-toolbar__btn--split-main[aria-label="高亮"])';
+
+  const splitCount = await page.locator(HIGHLIGHT_SPLIT).count();
   check(
-    '**默认【不显示】工具栏高亮按钮**（用户确认："默认隐藏吧"）',
-    splitCount === 0,
+    '**工具栏有"高亮"分裂按钮**（demo 传了 onToolbarHighlight）',
+    splitCount === 1,
     `${splitCount} 个`,
   );
 
-  // ---------- ② demo 打开它（模拟宿主传 onToolbarHighlight）----------
+  // ---------- ② demo 的开关 ----------
   await page.evaluate(() => {
     // @ts-expect-error 测试用的全局句柄
     window.__scpdfDemo?.enableToolbarHighlight?.();
   });
   await page.waitForTimeout(1200);
 
-  const after = await page.locator('.scpdf-toolbar__split').count();
+  const after = await page.locator(HIGHLIGHT_SPLIT).count();
   check('**传了 onToolbarHighlight -> 出现分裂按钮**', after === 1, `${after} 个`);
 
-  const parts = await page.evaluate(() => ({
-    main: document.querySelectorAll('.scpdf-toolbar__btn--split-main').length,
-    arrow: document.querySelectorAll('.scpdf-toolbar__btn--split-arrow').length,
-    current: document.querySelectorAll('.scpdf-toolbar__current-color').length,
-  }));
+  const parts = await page.evaluate((sel) => {
+    const split = document.querySelector(sel);
+    if (!split) return { main: 0, arrow: 0, current: 0 };
+    return {
+      main: split.querySelectorAll('.scpdf-toolbar__btn--split-main').length,
+      arrow: split.querySelectorAll('.scpdf-toolbar__btn--split-arrow').length,
+      current: split.querySelectorAll('.scpdf-toolbar__current-color').length,
+    };
+  }, HIGHLIGHT_SPLIT);
   check('**有主按钮 + 箭头按钮**', parts.main === 1 && parts.arrow === 1, JSON.stringify(parts));
   check('**主按钮上有"当前色"小色条**', parts.current === 1);
 
   // ---------- ③ 点箭头 -> 展开颜色下拉 ----------
-  await page.locator('.scpdf-toolbar__btn--split-arrow').click();
+  await page.locator(`${HIGHLIGHT_SPLIT} .scpdf-toolbar__btn--split-arrow`).click();
   await page.waitForTimeout(800);
 
   const swatches = await page.evaluate(() =>

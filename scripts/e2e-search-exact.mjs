@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**搜索高亮的像素级精度**（用户反馈："搜索高亮还是不对"）。
  *
  * ## 判据
@@ -65,7 +65,19 @@ try {
   });
   await page.waitForTimeout(800);
 
-  const keywords = ['agent', 'A2E', 'audit', 'model', 'the', 'harness'];
+  /*
+   * ⚠️ **关键词必须【当前文档里真的有】**（实测踩到的坑）。
+   *
+   * -> 之前是 `['agent', 'A2E', 'audit', 'model', 'the', 'harness']`
+   * -> `A2E` / `audit` / `harness` 是**旧版样张 PDF** 里的词
+   * -> 样张换成 `paper.pdf`（Nature 那篇疫苗论文）之后 -> **搜不到**
+   * -> -> 一个高亮都没有 -> `checked = 0` -> 断言"0/0 精确" -> 挂
+   *
+   * -> 现在用当前文档里真实存在的词（实测命中数见注释）。
+   * -> 挑**命中数适中**的：太多会让这个脚本跑很久。
+   */
+  const keywords = ['model', 'Nature', 'combination', 'drug', 'immune', 'study'];
+  //  实测命中数（paper.pdf）：model 19 / Nature 4 / combination 6 / drug 4 / immune 15 / study 25
 
   /*
    * ⚠️ **要覆盖不同缩放**（用户反馈："搜索的时候有的时候还是对不齐"）。

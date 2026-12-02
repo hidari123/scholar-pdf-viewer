@@ -137,13 +137,49 @@ try {
   );
   check('批注弹窗打开了', dialogOpen === 'true', String(dialogOpen));
 
-  // ---- ③ 把弹窗挪到高亮正上方（复现用户的布局）----
-  await page.evaluate(() => {
+  /*
+   * ---- ③ 把弹窗挪到【高亮正上方】（复现用户的布局）----
+   *
+   * ⚠️⚠️ **必须按【按钮和高亮的相对位置】反推弹窗位置**（实测踩到的坑）。
+   *
+   * -> 之前写死 `d.style.top = '300px'; d.style.left = '440px'`
+   * -> 但高亮的实际位置**会变**（实测在 top=368 / left=119）
+   *    -> 弹窗挪到 300 -> 它的工具栏按钮在 y≈325 -> **在高亮（368）上方**
+   *    -> -> 找不到"压在高亮上"的按钮 -> 断言挂
+   *
+   * -> 就算对齐了高亮的**左上角**也不够：
+   *    -> 高亮只有 **61px 宽**，弹窗 **482px 宽**
+   *    -> 弹窗顶部的"关闭"按钮在 x≈569（弹窗最右边）
+   *    -> 左上角对齐 -> 关闭按钮落在高亮**右边** -> 还是压不住
+   *
+   * -> 现在：**先记下按钮相对弹窗的偏移，再把【那个按钮】挪到高亮中心**
+   */
+  const moved = await page.evaluate(() => {
+    const a = document.querySelector('.scpdf-annotation')?.getBoundingClientRect();
     const d = document.querySelector('.scpdf-annotation-dialog');
-    if (d) {
-      d.style.top = '300px';
-      d.style.left = '440px';
-    }
+    if (!a || !d) return null;
+
+    /*
+     * ⚠️ **别选"关闭"按钮**。
+     * -> 点它**本来就会关掉弹窗** -> 那条"弹窗没有被点掉"的断言**必然挂**
+     * -> 这个脚本要验的是"点弹窗里的【普通】按钮 -> 下面高亮不该被激活"
+     * -> 所以挑一个**不是"关闭"**的按钮（格式类按钮不会关弹窗）
+     */
+    const btn = [...d.querySelectorAll('button')].find(
+      (b) => (b.getAttribute('aria-label') ?? '') !== '关闭',
+    );
+    if (!btn) return null;
+    const br = btn.getBoundingClientRect();
+    const dr = d.getBoundingClientRect();
+
+    // 按钮中心相对弹窗左上角的偏移
+    const offX = br.x + br.width / 2 - dr.left;
+    const offY = br.y + br.height / 2 - dr.top;
+
+    // 让按钮中心落在高亮中心
+    d.style.left = `${Math.round(a.left + a.width / 2 - offX)}px`;
+    d.style.top = `${Math.round(a.top + a.height / 2 - offY)}px`;
+    return { offX: Math.round(offX), offY: Math.round(offY) };
   });
   await page.waitForTimeout(400);
 
@@ -163,7 +199,11 @@ try {
     }
     return null;
   });
-  check('找到压在高亮上的弹窗按钮', target !== null, JSON.stringify(target));
+  check(
+    '找到压在高亮上的弹窗按钮',
+    target !== null,
+    `偏移 ${JSON.stringify(moved)} / 按钮 ${JSON.stringify(target)}`,
+  );
 
   // ---- ④ 点它 -> 高亮绝不能变成"选中态" ----
   if (target) {

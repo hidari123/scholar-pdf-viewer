@@ -49,7 +49,16 @@ try {
   await page.waitForTimeout(500);
 
   const input = page.locator('.scpdf-search__input');
-  await input.fill('harness');
+  /*
+   * ⚠️ **关键词必须【当前文档里真的有】**（实测踩到的坑）。
+   *
+   * -> 之前搜 `'harness'` -> 那是**旧版样张 PDF** 里的词
+   * -> 样张换成 `paper.pdf`（Nature 那篇疫苗论文）之后 -> **搜不到**
+   * -> -> 搜索高亮一个都没有 -> 后面全部挂
+   *
+   * -> 现在用 `'vaccine'`（当前文档里有 95 处）-> 稳定
+   */
+  await input.fill('vaccine');
   // 等索引建好 + 搜索
   await page.waitForTimeout(8000);
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E2E：**主题下拉的色块要能区分开**。
  *
  * ## 用户反馈
@@ -83,10 +83,20 @@ try {
       const bg = s.querySelector('.scpdf-theme-picker__swatch-bg');
       const cs = getComputedStyle(s);
       return {
+        /*
+         * ⚠️ **主题名在 `.scpdf-theme-picker__swatch-name`**（不是 `__label`）。
+         *
+         * -> 之前用的是 `__label` -> 那个 class **不存在** -> label 全是 undefined
+         * -> -> 后面按名字找主题的断言**全都"找不到"**
+         */
         label: s
           .closest('.scpdf-theme-picker__item')
-          ?.querySelector('.scpdf-theme-picker__label')
+          ?.querySelector('.scpdf-theme-picker__swatch-name')
           ?.textContent?.trim(),
+        /** ⚠️ **主题 key 在 class 上**（`scpdf-root--light`）-> 比名字可靠 */
+        theme: [...s.classList]
+          .find((c) => c.startsWith('scpdf-root--'))
+          ?.replace('scpdf-root--', ''),
         bar: bar ? getComputedStyle(bar).backgroundColor : null,
         barGrad: bar ? getComputedStyle(bar).backgroundImage.includes('gradient') : false,
         bg: bg ? getComputedStyle(bg).backgroundColor : null,
@@ -131,11 +141,18 @@ try {
   );
 
   // ⑤ 用户点名的三组
-  const byLabel = (label) => swatches.find((s) => s.label === label);
-  const light = byLabel('亮色');
-  const minimal = byLabel('极简');
-  const dark = byLabel('暗色');
-  const contrast = byLabel('高对比度');
+  /*
+   * ⚠️ **按【主题 key】找，不按【显示名】找**。
+   *
+   * -> 显示名**跟着语言走**（`亮色` / `Light` / `ライト`）
+   * -> -> 按名字找 -> 换个语言就全找不到 ❌
+   * -> -> 按 key 找（class 上的 `scpdf-root--light`）-> **和语言无关** ✅
+   */
+  const byTheme = (theme) => swatches.find((s) => s.theme === theme);
+  const light = byTheme('light');
+  const minimal = byTheme('minimal');
+  const dark = byTheme('dark');
+  const contrast = byTheme('contrast');
 
   check(
     '**亮色 vs 极简：能区分**',
@@ -149,7 +166,7 @@ try {
   );
 
   // ⑥ "跟随系统"要画成渐变（一亮一暗）
-  const auto = byLabel('跟随系统');
+  const auto = byTheme('auto');
   check(
     '**跟随系统是渐变**（一半亮一半暗）',
     !!auto && (auto.barGrad || auto.bgGrad),
@@ -161,6 +178,13 @@ try {
     '**高对比度 / 极简的圆角是 0**（结构差异也体现出来）',
     contrast?.radius === '0px' && minimal?.radius === '0px',
     `对比=${contrast?.radius} 极简=${minimal?.radius}`,
+  );
+
+  // ⑧ 每个主题都有显示名（跟着语言走）
+  check(
+    '**每个主题都有显示名**',
+    swatches.every((s) => !!s.label),
+    swatches.map((s) => s.label ?? '(无)').join(' | '),
   );
 
   check('**全程无 JS 错误**', errors.length === 0, errors.slice(0, 2).join(' | '));
