@@ -20,7 +20,12 @@
 
   ## 几何
 
-  ⚠️ **角标用「两个圆角矩形」拼，不要用 path**（实测踩到的坑）。
+  ⚠️ **三条横杠【必须比角标之间的空档窄】**（实测踩到的坑）。
+  -> 第一版横杠 `width="32"` -> **顶上的蓝杠直接顶到左上角标**
+  -> 视觉上糊成一片，**看不出是"框 + 三条线"** ❌
+  -> 现在横杠 `width="24"` -> 和角标之间**留出明显空隙** ✅
+
+  ⚠️ **角标用「两个圆角矩形」拼，不要用 path**：
   -> 手写 path 算 L 形很容易算错 -> 渲染出来是**缺角的花瓣形** ❌
   -> 用 rect 拼：横臂 + 竖臂各带 rx -> 拼接后天然是干净的 L 形 ✅
 -->
@@ -28,23 +33,23 @@
   <!-- 四个角标 -->
   <g fill="var(--scpdf-icon-primary, #2f54eb)">
     <!-- 左上：竖臂在左，横臂在上 -->
-    <rect x="8" y="8" width="6" height="18" rx="3" />
-    <rect x="8" y="8" width="18" height="6" rx="3" />
+    <rect x="7" y="7" width="5" height="15" rx="2.5" />
+    <rect x="7" y="7" width="15" height="5" rx="2.5" />
     <!-- 右上：竖臂在右，横臂在上 -->
-    <rect x="50" y="8" width="6" height="18" rx="3" />
-    <rect x="38" y="8" width="18" height="6" rx="3" />
+    <rect x="52" y="7" width="5" height="15" rx="2.5" />
+    <rect x="42" y="7" width="15" height="5" rx="2.5" />
     <!-- 左下：竖臂在左，横臂在下 -->
-    <rect x="8" y="38" width="6" height="18" rx="3" />
-    <rect x="8" y="50" width="18" height="6" rx="3" />
+    <rect x="7" y="42" width="5" height="15" rx="2.5" />
+    <rect x="7" y="52" width="15" height="5" rx="2.5" />
     <!-- 右下：竖臂在右，横臂在下 -->
-    <rect x="50" y="38" width="6" height="18" rx="3" />
-    <rect x="38" y="50" width="18" height="6" rx="3" />
+    <rect x="52" y="42" width="5" height="15" rx="2.5" />
+    <rect x="42" y="52" width="15" height="5" rx="2.5" />
   </g>
 
-  <!-- 三条横杠（正文）：上、下是主色，中间是点缀色 -->
+  <!-- 三条横杠（正文）：三条【完全等长】，上、下是主色，中间是点缀色 -->
   <g fill="var(--scpdf-icon-primary, #2f54eb)">
-    <rect x="16" y="20" width="32" height="6" rx="3" />
-    <rect x="16" y="38" width="32" height="6" rx="3" />
+    <rect x="20" y="21" width="24" height="5" rx="2.5" />
+    <rect x="20" y="38" width="24" height="5" rx="2.5" />
   </g>
-  <rect x="16" y="29" width="32" height="6" rx="3" fill="var(--scpdf-icon-accent, #f5a524)" />
+  <rect x="20" y="29.5" width="24" height="5" rx="2.5" fill="var(--scpdf-icon-accent, #f5a524)" />
 </svg>

@@ -48,7 +48,8 @@ const CANDIDATES = 4;
 const GEOMETRY = [
   'A minimal flat vector app icon consisting of exactly seven solid geometric shapes.',
   'Four identical thick L-shaped corner brackets: one at the top-left, one at the top-right, one at the bottom-left, one at the bottom-right, forming the four corners of a square, each bracket shaped like a fat right angle pointing toward the center. The brackets are separate, they do not touch each other, and there are no lines connecting them.',
-  'Inside the brackets, three short fat horizontal bars stacked vertically with even spacing, all the same length and aligned to the left.',
+  'THREE BARS: three identical fat horizontal bars stacked in the middle with even spacing, forming a neat little stack. EACH BAR IS EXACTLY THE SAME WIDTH AS THE OTHER TWO - the three bars form a tidy aligned stack, like three equal-length lines of text.',
+  'The bars are SHORT - much shorter than the distance between the corner brackets - and sit well inside the brackets with clear empty space around them.',
   'COLOR RULE: all four corner brackets are the PRIMARY color. Of the three horizontal bars, the top bar and the bottom bar are the PRIMARY color, and ONLY the single middle bar is the ACCENT color.',
   'The whole icon is small and centered with even empty margins on all four sides.',
 ].join(' ');
