@@ -1,0 +1,36 @@
+<!--
+  图标：「选区角标」—— **暗色版**
+  四个 L 形角标（取景框）+ 三条横杠，中间那条是琥珀色（高亮）。
+
+  ⚠️ **为什么有 light / dark 两个 SVG**：
+  -> 包里有 7 套主题，亮色主题主色是 `#2f54eb`，暗色主题主色是 `#7e9cc0`
+  -> 图标要用**同一个图标文件**适配两种底色 -> 需要两套配色
+  -> 用 CSS 变量可以让一份 SVG 两种底都对（见 `icon.svg` 的说明）
+
+  配色：
+  - dark 主题：#7e9cc0（主）/ #d9a441（点缀）
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="PDF 查看器">
+  <!-- 角标用「两个圆角矩形」拼，不要用 path -->
+  <g fill="#7e9cc0">
+    <!-- 左上 -->
+    <rect x="8" y="8" width="6" height="18" rx="3" />
+    <rect x="8" y="8" width="18" height="6" rx="3" />
+    <!-- 右上 -->
+    <rect x="50" y="8" width="6" height="18" rx="3" />
+    <rect x="38" y="8" width="18" height="6" rx="3" />
+    <!-- 左下 -->
+    <rect x="8" y="38" width="6" height="18" rx="3" />
+    <rect x="8" y="50" width="18" height="6" rx="3" />
+    <!-- 右下 -->
+    <rect x="50" y="38" width="6" height="18" rx="3" />
+    <rect x="38" y="50" width="18" height="6" rx="3" />
+  </g>
+
+  <!-- 三条横杠（正文）：上、下是主色，中间是点缀色 -->
+  <g fill="#7e9cc0">
+    <rect x="16" y="20" width="32" height="6" rx="3" />
+    <rect x="16" y="38" width="32" height="6" rx="3" />
+  </g>
+  <rect x="16" y="29" width="32" height="6" rx="3" fill="#d9a441" />
+</svg>

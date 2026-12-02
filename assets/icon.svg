@@ -1,0 +1,50 @@
+<!--
+  图标：「选区角标」
+  四个 L 形角标（取景框）+ 三条横杠，中间那条是琥珀色（高亮）。
+
+  ⚠️ **这是手写的 SVG，不是生成图**。
+  -> 生成图（H3）只当**设计稿**看 -> 真正上线用这个
+  -> 原因：矢量**任意缩放不糊**、**只有 1.8 KB**、颜色**能精确到色值**
+
+  ## 配色跟随主题
+
+  用 CSS 变量 -> **一份文件适配两种底色**：
+
+  ```css
+  .icon { --scpdf-icon-primary: #2f54eb; --scpdf-icon-accent: #f5a524; }
+  .icon-dark { --scpdf-icon-primary: #7e9cc0; --scpdf-icon-accent: #d9a441; }
+  ```
+
+  -> 变量没定义时走**默认值**（亮色主题配色）
+  -> 需要固定暗色配色时，用 `assets/icon-dark.svg`
+
+  ## 几何
+
+  ⚠️ **角标用「两个圆角矩形」拼，不要用 path**（实测踩到的坑）。
+  -> 手写 path 算 L 形很容易算错 -> 渲染出来是**缺角的花瓣形** ❌
+  -> 用 rect 拼：横臂 + 竖臂各带 rx -> 拼接后天然是干净的 L 形 ✅
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="PDF 查看器">
+  <!-- 四个角标 -->
+  <g fill="var(--scpdf-icon-primary, #2f54eb)">
+    <!-- 左上：竖臂在左，横臂在上 -->
+    <rect x="8" y="8" width="6" height="18" rx="3" />
+    <rect x="8" y="8" width="18" height="6" rx="3" />
+    <!-- 右上：竖臂在右，横臂在上 -->
+    <rect x="50" y="8" width="6" height="18" rx="3" />
+    <rect x="38" y="8" width="18" height="6" rx="3" />
+    <!-- 左下：竖臂在左，横臂在下 -->
+    <rect x="8" y="38" width="6" height="18" rx="3" />
+    <rect x="8" y="50" width="18" height="6" rx="3" />
+    <!-- 右下：竖臂在右，横臂在下 -->
+    <rect x="50" y="38" width="6" height="18" rx="3" />
+    <rect x="38" y="50" width="18" height="6" rx="3" />
+  </g>
+
+  <!-- 三条横杠（正文）：上、下是主色，中间是点缀色 -->
+  <g fill="var(--scpdf-icon-primary, #2f54eb)">
+    <rect x="16" y="20" width="32" height="6" rx="3" />
+    <rect x="16" y="38" width="32" height="6" rx="3" />
+  </g>
+  <rect x="16" y="29" width="32" height="6" rx="3" fill="var(--scpdf-icon-accent, #f5a524)" />
+</svg>

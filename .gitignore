@@ -25,3 +25,7 @@ test-results/
 # 临时截图 / 调试产物
 .tmp-icons/
 .tmp-final/
+
+# Python 缓存（图标处理脚本）
+__pycache__/
+*.pyc
