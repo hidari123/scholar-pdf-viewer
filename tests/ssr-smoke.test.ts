@@ -47,19 +47,44 @@ describe('SSR smoke', () => {
  * -> 现在由**构建时注入**（`scripts/build.mjs`）-> 永远不会漂
  */
 describe('VERSION', () => {
-  it('构建产物里的版本号 == package.json 的 version', async () => {
-    const { readFileSync, existsSync } = await import('node:fs');
-    const { join } = await import('node:path');
+  /*
+   * ⚠️⚠️ **必须【读文件】，不能 `import('../dist/index.js')`**（CI 踩到的坑）。
+   *
+   * -> `pnpm verify` 的 gate 顺序是 **typecheck 在 build 之前**
+   *    （`scripts/verify.mjs`：lint → typecheck → test → … → build）
+   * -> CI 的全新 checkout 里**没有 `dist/`**
+   * -> -> `import('../dist/index.js')` 让 **TypeScript 在编译期**就要解析它
+   *    -> 解析不到 -> **TS2307** -> typecheck 红 -> verify job 红 ❌
+   *
+   * -> 之前写的"dist 不存在就 return 跳过"**没用**：
+   *    那是**运行时**跳过，但 TS 在**编译期**就已经报错了。
+   *
+   * -> 现在**只读文件**（`readFileSync`）+ 正则抠版本号
+   *    -> TS **不需要**解析 `dist/` 里的任何东西 -> 编译期不报错 ✅
+   */
+  it('构建产物里的版本号 == package.json 的 version', () => {
+    const { readFileSync, existsSync } = require('node:fs') as typeof import('node:fs');
+    const { join } = require('node:path') as typeof import('node:path');
 
     const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
     const distEntry = join(process.cwd(), 'dist', 'index.js');
 
-    // dist 可能还没构建（源码直跑的场景）-> 跳过
+    // dist 还没构建（源码直跑 / typecheck 阶段）-> 跳过
     if (!existsSync(distEntry)) {
       return;
     }
 
-    const dist = await import('../dist/index.js');
-    expect(dist.VERSION).toBe(pkg.version);
+    const dist = readFileSync(distEntry, 'utf8');
+
+    /*
+     * ⚠️ **匹配构建产物里的 `VERSION` 赋值**。
+     *
+     * -> 压缩后长这样：`var VERSION = true ? "0.3.1" : __SCPDF_VERSION_FALLBACK__`
+     * -> 版本号字面量在产物里**只出现一次**（`build.mjs` 只注入这一处）
+     * -> -> 直接抓那个字面量，和 package.json 对比
+     */
+    const matched = dist.match(/VERSION\s*=\s*[^;]*?"([^"]+)"/);
+
+    expect(matched?.[1]).toBe(pkg.version);
   });
 });

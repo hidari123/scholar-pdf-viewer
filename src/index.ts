@@ -235,5 +235,13 @@ export {
  * - 单测直接 `import '../src/index'`（不走构建）-> `__SCPDF_VERSION__` 未定义
  * - -> `typeof` 不会**抛 ReferenceError** -> 退回 `'0.0.0-dev'`
  * - -> 构建后的产物里走的是第一个分支 -> 拿到真实版本号
+ *
+ * ⚠️ **为什么要拆成两个常量**：
+ * - 压缩后 `typeof x === 'string' ? x : y` 会变成 `true ? "0.3.1" : "0.0.0-dev"`
+ * - 产物里就**认不出**哪个是版本号了 -> 测试没法断言
+ * - -> 拆开之后产物里是 `var VERSION = "0.3.1"` -> 一眼能认出来 ✅
  */
-export const VERSION = typeof __SCPDF_VERSION__ === 'string' ? __SCPDF_VERSION__ : '0.0.0-dev';
+const __SCPDF_VERSION_FALLBACK__ = '0.0.0-dev';
+
+export const VERSION =
+  typeof __SCPDF_VERSION__ === 'string' ? __SCPDF_VERSION__ : __SCPDF_VERSION_FALLBACK__;
