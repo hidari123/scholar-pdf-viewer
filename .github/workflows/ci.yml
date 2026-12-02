@@ -109,6 +109,26 @@ jobs:
         run: node scripts/e2e-panels.mjs || touch .e2e-failed
       - name: E2E：e2e-links
         run: node scripts/e2e-links.mjs || touch .e2e-failed
+      # ⚠️ **下面这几个之前一直挂着**，修好了才加进来（2026-12-02）
+      #
+      # -> 之前只跑上面 4 个 -> 别的套件挂了**没人知道**
+      # -> 现在这几个进 CI -> 挂了**立刻能看见**
+      - name: E2E：e2e-selection-popover
+        run: node scripts/e2e-selection-popover.mjs || touch .e2e-failed
+      - name: E2E：e2e-toolbar-highlight
+        run: node scripts/e2e-toolbar-highlight.mjs || touch .e2e-failed
+      - name: E2E：e2e-theme-swatches
+        run: node scripts/e2e-theme-swatches.mjs || touch .e2e-failed
+      - name: E2E：e2e-search-highlight
+        run: node scripts/e2e-search-highlight.mjs || touch .e2e-failed
+      - name: E2E：e2e-search-exact
+        run: node scripts/e2e-search-exact.mjs || touch .e2e-failed
+      - name: E2E：e2e-sidebar-fit
+        run: node scripts/e2e-sidebar-fit.mjs || touch .e2e-failed
+      - name: E2E：e2e-annotation-dialog-anchor
+        run: node scripts/e2e-annotation-dialog-anchor.mjs || touch .e2e-failed
+      - name: E2E：e2e-annotation-dialog-highlight-activate
+        run: node scripts/e2e-annotation-dialog-highlight-activate.mjs || touch .e2e-failed
       # ⚠️ **跑完再统一判定** -> 全部跑完 -> 有失败才红
       - name: 判定 E2E 结果
         run: |
