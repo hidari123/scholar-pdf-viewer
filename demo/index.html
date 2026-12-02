@@ -10,11 +10,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- 内联 SVG favicon：避免 /favicon.ico 404（E2E 会把它当错误） -->
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f54eb'/%3E%3Cpath d='M4 4h5l3 3v5H4z' fill='white'/%3E%3C/svg%3E"
-    />
+    <!--
+      ⚠️ **favicon 直接用 `/favicon.ico`**，不再内联 SVG data-URI。
+
+      ## 为什么改成文件
+
+      -> 原来是**内联 data-URI**（一个蓝底白纸的占位图标）
+      -> 换成项目的正式图标（`assets/` 那套）-> 截图/录屏/文档里都能对上
+      -> 而且 `demo/public/` 里的文件由 Vite **直接托管在根路径** ->
+         `/favicon.ico` **能命中**，不会 404
+
+      ## ⚠️ 之前为什么用内联（这个坑别踩回去）
+
+      -> 当时**没有** `public/favicon.ico` -> 浏览器请求 `/favicon.ico` -> **404**
+      -> E2E 会把 404 当成**页面错误** -> 测试挂
+      -> 所以当时用 data-URI 内联，**根本不发请求** -> 不可能 404
+
+      -> 现在 `public/favicon.ico` **真的存在** -> 不会 404
+      -> 但为了**双保险**（万一文件被误删），下面**同时**给了 SVG 和 PNG 备选
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/icon-256.png" />
     <title>@scholar-space/pdf-viewer demo</title>
   </head>
   <body>

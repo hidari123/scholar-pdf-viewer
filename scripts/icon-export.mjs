@@ -43,12 +43,26 @@ const exe = resolveChromium();
 const browser = await chromium.launch(exe ? { executablePath: exe } : {});
 const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
 
-const svg = await import('node:fs').then((fs) => fs.readFileSync(svgPath, 'utf8'));
+const fs = await import('node:fs');
+const svg = fs.readFileSync(svgPath, 'utf8');
 
 console.log(`源: ${svgPath}（${variant} 版）`);
 
+/**
+ * ⚠️ **16px 要用单独的 SVG**（实测踩到的坑）。
+ *
+ * -> 正常版三条横杠在 16px 下**粘成一坨**
+ *    （64 单位 -> 16px，每根杠只剩 1.25px，间距也只剩 1.25px
+ *      -> 量化之后**上下蓝杠和琥珀杠连在一起** -> 只剩一个方块）
+ * -> 所以 `assets/favicon-16.svg` 是**专为 16px 画的简版**（只两条杠 + 加粗）
+ */
+const SMALL_SVG = join(ASSETS, 'favicon-16.svg');
+
 for (const size of [...SIZES, ...FAVICON_SIZES]) {
-  const sized = svg.replace('width="64" height="64"', `width="${size}" height="${size}"`);
+  const is16 = size === 16 && existsSync(SMALL_SVG);
+  const src = is16 ? fs.readFileSync(SMALL_SVG, 'utf8') : svg;
+  // 两个 SVG 的 viewBox 不同（64 / 16），所以用正则替换尺寸，不能写死 `width="64"`
+  const sized = src.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`);
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(
     `<!doctype html><html><body style="margin:0;background:transparent">
@@ -57,7 +71,7 @@ for (const size of [...SIZES, ...FAVICON_SIZES]) {
   await page.waitForTimeout(120);
   const out = join(ASSETS, size <= 32 ? `favicon-${size}.png` : `icon-${size}.png`);
   await page.screenshot({ path: out, omitBackground: true });
-  console.log(`  ${out}  (${size}x${size})`);
+  console.log(`  ${out}  (${size}x${size})${is16 ? '  <- 16px 专用版' : ''}`);
 }
 
 await browser.close();
