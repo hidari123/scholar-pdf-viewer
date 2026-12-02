@@ -4,8 +4,8 @@
 
 ## 第十三轮 · 阶段 5：7 套主题 + appearance 配置（问题 4）
 
-用户反馈："需要支持配置页面样式 给出几套方案"
-用户确认："建议 7 套：light/dark/auto/paper/sepia/contrast/minimal"
+使用方反馈："需要支持配置页面样式 给出几套方案"
+使用方确认："建议 7 套：light/dark/auto/paper/sepia/contrast/minimal"
 
 ### ① 三层分层（互不冲突）
 

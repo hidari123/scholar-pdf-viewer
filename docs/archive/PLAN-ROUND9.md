@@ -53,7 +53,7 @@ setPopoverAnchor({ left: rect.left, top: rect.top, right: rect.right, bottom: re
 
 因为缩小后**重新选了一次**（我的脚本每次都重选），重新选会重算锚点 → 就对了。
 
-**但用户不重新选时是错的** —— 也就是 bug ① 的同一个根因。
+**但不重新选择时是错的** —— 也就是 bug ① 的同一个根因。
 
 ---
 

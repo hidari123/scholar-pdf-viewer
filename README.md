@@ -36,7 +36,7 @@
 弹窗、AI 对话、笔记、持久化——**全是宿主的事**（包只输出几何数据）。
 
 ```
-主入口 29.69 kB（tree-shaken） · core 子路径 1.15 kB · CSS 12 kB
+主入口 41.5 kB（tree-shaken） · core 子路径 1.2 kB · icons 1.9 kB · editor 10.2 kB
 ```
 
 ## 📖 文档
@@ -44,7 +44,7 @@
 | 文档                                | 内容                                          |
 | ----------------------------------- | --------------------------------------------- |
 | **[使用指南](./docs/GUIDE.md)**     | 怎么接进来、完整接线示例、常见问题            |
-| **[API 参考](./docs/API.md)**       | 全部 85 个 props、11 个 handle 方法、类型定义 |
+| **[API 参考](./docs/API.md)**       | 全部 92 个 props、12 个 handle 方法、类型定义 |
 | **[扩展开发](./docs/EXTENDING.md)** | 加按钮、加语言、换主题、换编辑器              |
 
 ## 设计原则（硬约束）
@@ -141,92 +141,14 @@ import '@scholar-space/pdf-viewer/styles.css';
 ```
 
 > ⚠️ **`onAnnotationChange` 不传 → 详情面板永远是只读**（"编辑"按钮点不动）。
-> ⚠️ **`onAnnotationExpand` 不传 → 便签上没有"展开"按钮**（用户会以为按钮坏了）。
+> ⚠️ **`onAnnotationExpand` 不传 → 便签上没有"展开"按钮**（看起来像按钮坏了）。
 
-### 打印：一页一张纸（竖向 + 横向）
+## 工具栏定制
 
--> 打印时页会**按纸张缩放**
-- **竖向 A4**：18 页 -> **18 张纸**
-- **横向 A4**：18 页 -> **18 张纸**
--> 宿主可以指定纸张和方向
+工具栏上的按钮**按需出现** —— 宿主不传对应的回调，包就不渲染那个按钮，
+避免和宿主自己的 UI 重复。
 
-```tsx
-<PdfViewer
-  printPaper="A4" // ← 纸张
-  printOrientation="landscape" // ← 'portrait' | 'landscape' | 'auto'
-/>;
-```
-
-#### ⚠️ 打印只出前几页？（先看这 3 条 ）
-
--> 包**本身**是好的 -> 回归测试 `e2e-print-pagination.mjs`
-断言 **纸数 == PDF 页数** （14 页 -> 14 张纸 纵向/横向都对 ）
-
--> **“后面的页是空白”** -> 已修 （见下面的说明 ）
--> 如果还是有问题 -> **大概率是宿主自己的 CSS**
-
-##### 📄 关于“后面的页是空白”
-
--> **根因** ：页是**虚拟化渲染**的 -> 平时只渲染**看得见的**
--> -> 打印时 `beforeprint` 触发 -> 开始渲染**所有页**
--> -> **但 canvas 渲染是异步的** ✅ -> 打印开始时**只有前几页画完** ✅ ❌
--> -> **修法** ：打印前**等所有页的 canvas 都画上有内容** （或超时兜底 ）
--> -> 实测：修复后打印出的 PDF **每页都有完整内容**
-（文件从 **1.6MB -> 7.4MB** -> 说明内容全了 ）
-
-> 💡 **用工具栏的“打印”按钮**  -> 会走 `print()`  -> **自动等**
-> -> 直接按 **Ctrl+P**  -> 走浏览器自己的预览
->    -> Chrome **会给页面时间** （实测 3 秒内画完 ）
-
-
-##### 📄 “后面的页是空白”——**最稳妥的办法**
-
-> **推荐用 `printMode="original"` ** -> **每页一完整**
-
-```tsx
-<PdfViewer
-  printMode="original"
-  documentUrl="/samples/paper.pdf" // ← 必要→ 用隐藏 iframe 打印 PDF 文件
-/>;
-```
-
--> **为什么这样就完整了**
--> **Chrome 原生 PDF 阅读器** **不打印 DOM** -> **直接把 PDF 文件交给浏览器**
--> **我们也这样** -> **每页都完整**
--> 实测：**iframe 打印 -> 14 页** -> **和 PDF 原页数一致**
-
--> **但要打印高亮呢** -> 高亮不在 PDF 里** -> 只能走 DOM**
--> 此时建议用**工具栏的“打印”按钮** -> **会等所有页画完**
-
-> 💡 **默认推荐 `original`**  -> **与 Chrome 原生行为一致**
-> **排查顺序** ：
-
-1. **宿主的全局 CSS 盖掉了包的打印样式**
-   -> 最常见 -> 宿主写了 `@media print { .my-layout { height: 100vh } }`
-   -> -> **把宿主自己的 CSS 在打印时也处理掉**
-
-   ```css
-   @media print {
-     .my-layout {
-       height: auto !important;
-       overflow: visible !important;
-     }
-   }
-   ```
-
-2. **宿主把 `.scpdf-root` 固定了高度**
-   -> 包在打印时已经设了 `height: auto`
-   -> -> 但宿主写在**内联 style** ✅ 的话 ✅ **内联优先级更高** ✅ ❌
-   -> -> 宿主把高度改成**内联** -> 打印时改成 **`!important`**
-
-3. **打印预览是缓存的**
-   -> Chrome 的打印预览会**缓存上一次的结果**
-   -> -> 关掉预览 **重新打开** -> 或者 **Ctrl+Shift+R** 硬刷新
-
-> 💡 **验证包本身没问题** ：跑 `node scripts/e2e-print-pagination.mjs`
-> -> 断言"纸数 == PDF 页数"  -> **通过就说明是宿主的问题**
-
-### 工具栏的"高亮"按钮（**默认隐藏**）
+### 高亮按钮（**默认隐藏**）
 
 -> 传 `onToolbarHighlight` -> 工具栏出现 **🖍 + ▾** 的分裂按钮
 -> 点**主按钮** -> 用"当前色"高亮；点 **▾** -> 选颜色
@@ -284,24 +206,25 @@ import '@scholar-space/pdf-viewer/styles.css';
 />;
 ```
 
-### ⚠️ **高亮的 id 必须唯一**
+### 高亮的 id 必须唯一
 
--> 用户的反馈："有时候点击一个高亮 两个高亮都会被选中"
--> 根因：**两个高亮用了同一个 id** ❌
--> 比如用**计数器**生成 id（`h-1`、`h-2`…），刷新后计数器归零 ❌
--> 但**持久化恢复**的高亮还带着旧 id ❌ -> **撞了** ❌
--> **用 `crypto.randomUUID()`**
+`onHighlight` 返回的 id 会被包用于**改色 / 删除 / 关联批注**。同一个 id 出现两次时，
+包只能激活其中一条，"改色 / 删除"可能命中错的那一条。
+
+**用 `crypto.randomUUID()` 生成**：
 
 ```tsx
 onHighlight={({ text, color, position }) => {
-  const id = `h-${crypto.randomUUID()}`;   // ← 绝对不会重复
+  const id = `h-${crypto.randomUUID()}`;
   setHighlights((prev) => [...prev, { id, selectedText: text, position, color }]);
   return id;
 }}
 ```
 
-> 💡 **包已经能容忍重复 id**（只激活真正点到的那一个）
-> -> 但还是**强烈建议**宿主用唯一 id（否则"改色 / 删除"可能命中错的那条）
+> ⚠️ **不要用自增计数器**（`h-1`、`h-2`…）：刷新后计数器归零，
+> 而**持久化恢复**的高亮还带着旧 id，两者会撞。
+>
+> 💡 包已经能容忍重复 id（只激活真正点到的那一个），但**改色 / 删除**仍可能命中错的那条。
 
 ### 富文本的两个色板
 
@@ -357,27 +280,29 @@ export function Reader({ url, paperId }: { url: string; paperId: string }) {
 }
 ```
 
-## 能力清单
+## 功能一览
 
-| 能力                    | 状态 | 说明                                                           |
-| ----------------------- | ---- | -------------------------------------------------------------- |
-| 渲染（canvas + 文字层） |      | 逐 item 渲染，`scaleX` 精确对齐 pdf.js                         |
-| 高亮 / 批注绘制         |      | 正片叠底（`multiply`），和 WPS 一致                            |
-| 选区浮层                |      | 自研定位（不用 UI 库）                                         |
-| 高亮浮层                |      | 点高亮块出现的 4 个按钮                                        |
-| 富文本工具栏            |      | 三个颜色命令：**高亮底色 / 文字高亮 / 文字颜色**（色板分开）   |
-| 便签（批注）            |      | hover 展开详情 → 点"编辑"就地编辑；同一行多条自动合并          |
-| 缩放                    |      | 适应宽度 / 适应整页 / Ctrl+滚轮 / 就近取整到 10%               |
-| 跳页                    |      | 精确（靠 `getPageSizes`）                                      |
-| 缩略图 / 目录 / 搜索    |      | 宿主注入渲染函数                                               |
-| 打印                    |      | 保留高亮 / 只打原 PDF 两种模式；纸张可配（A4/A3/Letter/Legal） |
-| 导出带高亮的 PDF        |      | 真 PDF 批注（`/Subtype /Highlight`）                           |
-| 多语言                  |      | 内置 zh/en/ja/fr，宿主可加任意语言                             |
-| 7 套主题 + CSS 变量     |      |                                                                |
-| 加密文档                |      | 内置密码框 or 宿主接管                                         |
-| 键盘快捷键              |      | 翻页 / Home / End / 缩放                                       |
-| RTL                     |      | `dir="rtl"` / `locale="ar"` 自动判断；界面镜像 + 箭头翻转      |
-| 拖放文件                | ❌   | 全在宿主                                                       |
+| 功能                 | 说明                                                           |
+| -------------------- | -------------------------------------------------------------- |
+| 渲染                 | canvas + 文字层，逐 item 渲染，`scaleX` 精确对齐 pdf.js        |
+| 高亮 / 批注绘制      | 正片叠底（`multiply`）混合，与 WPS 一致                        |
+| 选区浮层             | 自研定位，不依赖任何 UI 库                                     |
+| 高亮浮层             | 点击高亮块浮出操作条（编辑 / 复制 / 改色 / 删除）              |
+| 富文本工具栏         | 颜色命令：**高亮底色 / 文字颜色 / 清除格式**（色板可分开配置） |
+| 便签（批注）         | hover 展开详情 → 点「编辑」就地编辑；同一行多条自动合并        |
+| 缩放                 | 适应宽度 / 适应整页 / Ctrl+滚轮 / 就近取整到 10%               |
+| 跳页                 | 按页尺寸精确计算；支持动画滚动                                 |
+| 滚动到某段文字       | `scrollToHighlight(id)` 直接跳到某条高亮所在的位置             |
+| 缩略图 / 目录 / 搜索 | 宿主注入渲染函数，组件只负责交互与布局                         |
+| 打印                 | 原 PDF / 含高亮两种模式；纸张与边距可配                        |
+| 导出带高亮的 PDF     | 生成真 PDF 批注（`/Subtype /Highlight`）                       |
+| 多语言               | 内置 zh / en / ja / fr，宿主可添加任意语言                     |
+| 主题                 | 内置 7 套 + CSS 变量，宿主可增删                               |
+| 加密文档             | 内置密码框，或由宿主接管                                       |
+| 键盘快捷键           | 翻页 / Home / End / 缩放                                       |
+| RTL                  | `dir="rtl"` / `locale="ar"` 自动判断；界面镜像 + 箭头翻转      |
+
+> 💡 **拖放文件、文件选择、AI 对话、笔记同步**等不在包的范围内 —— 这些完全由宿主实现。
 
 ## 坐标三空间（**存数据必看**）
 
@@ -401,6 +326,7 @@ viewerRef.current?.zoomOut(); // 缩小
 viewerRef.current?.fitWidth(); // 适应宽度
 viewerRef.current?.fitPage(); // 适应整页
 viewerRef.current?.goToPage(5); // 跳页
+viewerRef.current?.scrollToHighlight('h-abc'); // 跳到某条高亮所在的位置
 viewerRef.current?.print(); // 打印
 viewerRef.current?.clearSelection();
 ```
@@ -425,7 +351,29 @@ setPage(3); // -> 跳到第 3 页
 viewerRef.current?.goToPage(3);
 ```
 
-全部 11 个方法见 [API 参考](./docs/API.md#3-pdfviewerhandle命令式句柄)。
+### 跳到某条高亮
+
+`scrollToHighlight(id)` 跳到**某条高亮所在的位置**（不是页首，是那一段），
+返回 `true` 表示找到了并跳过去了：
+
+```tsx
+viewerRef.current?.scrollToHighlight('h-abc');
+```
+
+> 💡 跳过去之后高亮落在视口上方约 100px 处 —— 这样上下文不会被切掉，看得出是哪一段。
+
+### 滚动动画
+
+跳页和跳高亮都是**动画滚动**，不是瞬移：
+
+```tsx
+<PdfViewer scrollDuration={350} /> // ← 毫秒，默认 350
+<PdfViewer scrollDuration={0} /> // ← 0 = 关闭动画（瞬移）
+```
+
+动画可以被用户的滚轮 / 触摸打断，也尊重系统的「减少动效」设置。
+
+全部 12 个方法见 [API 参考](./docs/API.md#3-pdfviewerhandle命令式句柄)。
 
 ## 自定义工具栏
 
@@ -448,10 +396,15 @@ viewerRef.current?.goToPage(3);
 
 ## 打印
 
+打印时页会**按纸张缩放**，保证一页 PDF 对应一张纸：
+
+- **竖向 A4**：18 页 → **18 张纸**
+- **横向 A4**：18 页 → **18 张纸**
+
 ```tsx
 // 两种模式
 <PdfViewer printMode="with-highlights" />  // 默认：打印带高亮
-<PdfViewer printMode="original" />         // 只打印原 PDF
+<PdfViewer printMode="original" />         // 只打印原 PDF（需要 documentUrl）
 
 // 纸张（A4 / A3 / Letter / Legal，或自定义 mm）
 <PdfViewer printPaper="Letter" />
@@ -459,9 +412,59 @@ viewerRef.current?.goToPage(3);
 
 // 边距（mm，部分覆盖；默认四边 12mm）
 <PdfViewer printMargin={{ top: 20, bottom: 20 }} />
+
+// 方向
+<PdfViewer printOrientation="landscape" />  // 'portrait' | 'landscape' | 'auto'
 ```
 
->  打印按钮和缩放按钮**互相独立**（`showZoom: false` 不会隐藏打印按钮）。
+```tsx
+// original 模式需要原始文件地址
+<PdfViewer printMode="original" documentUrl="/samples/paper.pdf" />;
+```
+
+> 💡 两种模式下，**工具栏 / 侧栏 / 浮层 / 文本层都不会被打印**。
+>
+> ⚠️ 打印按钮和缩放按钮**互相独立**（`showZoom: false` 不会隐藏打印按钮）。
+
+### 打印只有前几页 / 后面的页是空白？
+
+包本身的行为有回归测试守卫（`e2e-print-pagination.mjs` 断言「纸数 == PDF 页数」）。
+出现这个问题时，按下面的顺序排查：
+
+**① 宿主的全局 CSS 盖掉了包的打印样式**（最常见）
+
+宿主常见的写法：
+
+```css
+@media print {
+  .my-layout {
+    height: 100vh;
+  }
+}
+```
+
+在打印时把宿主自己的布局也放开：
+
+```css
+@media print {
+  .my-layout {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+```
+
+**② 宿主把 `.scpdf-root` 的高度写成了内联 style**
+
+包在打印时已经设了 `height: auto`，但**内联 style 的优先级更高**。
+把宿主的高度改成内联时，打印样式需要用 `!important` 覆盖。
+
+**③ 打印预览是缓存的**
+
+Chrome 会缓存上一次的打印预览结果。关掉预览重新打开，或 `Ctrl+Shift+R` 硬刷新。
+
+> 💡 **验证包本身没问题**：跑 `node scripts/e2e-print-pagination.mjs`。
+> 断言「纸数 == PDF 页数」通过，就说明是宿主的问题。
 
 ## RTL（从右往左）
 
@@ -528,7 +531,7 @@ The package does **only** PDF: **load → render → zoom → position → selec
 Popovers, AI chat, notes, persistence — **all host responsibilities** (the package only emits geometry).
 
 ```
-Main entry 29.69 kB (tree-shaken) · core subpath 1.15 kB · CSS 12 kB
+Main entry 41.5 kB (tree-shaken) · core subpath 1.2 kB · icons 1.9 kB · editor 10.2 kB
 ```
 
 ## 📖 Documentation
@@ -536,7 +539,7 @@ Main entry 29.69 kB (tree-shaken) · core subpath 1.15 kB · CSS 12 kB
 | Doc                                    | Contents                                              |
 | -------------------------------------- | ----------------------------------------------------- |
 | **[Getting Started](./docs/GUIDE.md)** | How to integrate, full wiring example, FAQ            |
-| **[API Reference](./docs/API.md)**     | All 85 props, 11 handle methods, type definitions     |
+| **[API Reference](./docs/API.md)**     | All 92 props, 12 handle methods, type definitions     |
 | **[Extending](./docs/EXTENDING.md)**   | Add buttons, add languages, re-theme, swap the editor |
 
 ## Design principles (hard constraints)
@@ -633,6 +636,26 @@ otherwise the matching button is **not rendered**:
 > ⚠️ **Without `onAnnotationChange` the detail panel stays read-only** (the "Edit" button does nothing).
 > ⚠️ **Without `onAnnotationExpand` the sticky note has no "Expand" button** (it looks broken).
 
+## Toolbar customization
+
+Toolbar buttons appear **on demand** — if the host doesn't pass the matching callback,
+the package doesn't render that button, so it never duplicates the host's own UI.
+
+### Highlight button (hidden by default)
+
+-> Pass `onToolbarHighlight` -> the toolbar shows a split **🖍 + ▾** button
+-> Click the **main button** -> highlight with the current color; click **▾** -> pick a color
+-> Identical to the selection popover's split button (Feishu / WPS)
+-> **Not passed -> not rendered** (no duplicate if the host has its own highlight button)
+
+```tsx
+<PdfViewer
+  onToolbarHighlight={(color) => {
+    // color is a **semantic key** ('yellow' / 'green' / …)
+  }}
+/>;
+```
+
 ### The two rich-text palettes
 
 | Config                  | Purpose            | Built-in values                                |
@@ -643,6 +666,57 @@ otherwise the matching button is **not rendered**:
 -> The toolbar has **three** color commands: **highlight fill** / **text highlight**
 (background only, text color unchanged) / **text color**
 -> Both palettes ship with the package and are **overridable** by the host
+
+### Theme: 7 built in, switchable from the toolbar
+
+-> The package ships **7 themes** (`light` / `dark` / `auto` / `paper` / `sepia` / `contrast` / `minimal`)
+-> Pass `onThemeChange` -> the toolbar shows a **🎨 button** -> click it to pick a theme
+-> Not passed -> **not rendered** (no duplicate if the host has its own theme switcher)
+-> The theme list is host-configurable (`themeOptions`)
+
+```tsx
+<PdfViewer
+  theme={theme}
+  onThemeChange={setTheme}
+  themeOptions={['light', 'dark', 'sepia']} // ← only these three
+/>;
+```
+
+### Zoom: the ratio is editable, and the limits are host-configurable
+
+-> Click the toolbar's ratio to **type a value** (Enter applies, Esc cancels)
+-> The value is **clamped to the limits** and **snapped to 10% steps** (same as the +/- buttons)
+-> The limits are **host-configurable**
+
+```tsx
+<PdfViewer
+  minScale={0.1} // ← minimum 10% (default 20%)
+  maxScale={4} // ← maximum 400% (default 250%)
+  allowScaleInput={false} // ← don't let the user type it (default true)
+/>;
+```
+
+### Highlight ids must be unique
+
+The id returned by `onHighlight` is used by the package for **recoloring / deleting /
+attaching notes**. When the same id appears twice, the package can only activate one of
+them, so "recolor / delete" may hit the wrong one.
+
+**Generate it with `crypto.randomUUID()`**:
+
+```tsx
+onHighlight={({ text, color, position }) => {
+  const id = `h-${crypto.randomUUID()}`;
+  setHighlights((prev) => [...prev, { id, selectedText: text, position, color }]);
+  return id;
+}}
+```
+
+> ⚠️ **Don't use an incrementing counter** (`h-1`, `h-2`, …): it resets on reload while
+> **restored** highlights keep their old ids, so the two collide.
+>
+> 💡 The package tolerates duplicate ids (it activates the one you actually clicked),
+> but "recolor / delete" may still hit the wrong one.
 
 ## Full wiring example
 
@@ -687,25 +761,29 @@ export function Reader({ url, paperId }: { url: string; paperId: string }) {
 }
 ```
 
-## Feature matrix
+## Feature overview
 
-| Feature                          | Status | Notes                                                                               |
-| -------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| Rendering (canvas + text layer)  |        | Per-item rendering, `scaleX` aligned to pdf.js                                      |
-| Highlight / annotation rendering |        | Multiply blend mode, matches WPS                                                    |
-| Selection popover                |        | Hand-rolled positioning (no UI library)                                             |
-| Highlight popover                |        | The 4 buttons that appear on click                                                  |
-| Zoom                             |        | Fit width / fit page / Ctrl+wheel / snapped to 10%                                  |
-| Page navigation                  |        | Accurate (needs `getPageSizes`)                                                     |
-| Thumbnails / outline / search    |        | Host injects the render functions                                                   |
-| Print                            |        | Keep-highlights or original-PDF modes; paper size configurable (A4/A3/Letter/Legal) |
-| Export annotated PDF             |        | Real PDF annotations (`/Subtype /Highlight`)                                        |
-| i18n                             |        | zh/en/ja/fr built in, hosts can add any language                                    |
-| 7 themes + CSS variables         |        |                                                                                     |
-| Encrypted documents              |        | Built-in dialog or host-handled                                                     |
-| Keyboard shortcuts               |        | Navigate / Home / End / zoom                                                        |
-| RTL (right-to-left)              |        | `dir="rtl"` / `locale="ar"` auto-detected; layout mirrored, arrows flipped          |
-| Drag & drop files                | ❌     | Entirely the host's job                                                             |
+| Feature                          | Notes                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| Rendering                        | Canvas + text layer, per-item rendering, `scaleX` aligned to pdf.js        |
+| Highlight / annotation rendering | Multiply blend mode, matches WPS                                           |
+| Selection popover                | Hand-rolled positioning (no UI library)                                    |
+| Highlight popover                | Action bar on click (edit / copy / recolor / delete)                       |
+| Rich-text toolbar                | Color commands: **highlight fill** / **text color** / **clear format**     |
+| Sticky notes (annotations)       | Hover for details → click "Edit" to edit in place; same-line ones merge    |
+| Zoom                             | Fit width / fit page / Ctrl+wheel / snapped to 10%                         |
+| Page navigation                  | Accurate (needs `getPageSizes`); animated scrolling                        |
+| Scroll to a highlight            | `scrollToHighlight(id)` jumps to the paragraph holding that highlight      |
+| Thumbnails / outline / search    | Host injects the render functions                                          |
+| Print                            | Original-PDF / keep-highlights modes; paper size configurable              |
+| Export annotated PDF             | Real PDF annotations (`/Subtype /Highlight`)                               |
+| i18n                             | zh/en/ja/fr built in, hosts can add any language                           |
+| Themes                           | 7 built in + CSS variables; hosts can add more                             |
+| Encrypted documents              | Built-in dialog or host-handled                                            |
+| Keyboard shortcuts               | Navigate / Home / End / zoom                                               |
+| RTL (right-to-left)              | `dir="rtl"` / `locale="ar"` auto-detected; layout mirrored, arrows flipped |
+
+> 💡 **Drag & drop, file pickers, AI chat, note sync** are out of scope — entirely up to the host.
 
 ## Three coordinate spaces (read before persisting)
 
@@ -727,11 +805,36 @@ viewerRef.current?.zoomOut(); // zoom out
 viewerRef.current?.fitWidth(); // fit width
 viewerRef.current?.fitPage(); // fit page
 viewerRef.current?.goToPage(5); // jump to page
+viewerRef.current?.scrollToHighlight('h-abc'); // jump to the highlight's paragraph
 viewerRef.current?.print(); // print
 viewerRef.current?.clearSelection();
 ```
 
-All 11 methods: [API Reference](./docs/API.md#3-pdfviewerhandle命令式句柄).
+### Jump to a highlight
+
+`scrollToHighlight(id)` scrolls to **the position of a given highlight** — not to the
+top of its page, but to that exact paragraph. Returns `true` when it found and scrolled to it.
+
+```tsx
+viewerRef.current?.scrollToHighlight('h-abc');
+```
+
+> 💡 The highlight lands about 100px below the top of the viewport, so the surrounding
+> context stays visible.
+
+### Scroll animation
+
+Page jumps and highlight jumps are **animated**, not instant:
+
+```tsx
+<PdfViewer scrollDuration={350} /> // ← milliseconds, default 350
+<PdfViewer scrollDuration={0} /> // ← 0 disables the animation (instant jump)
+```
+
+The animation is interruptible by the user's wheel or touch, and respects the
+system's "reduce motion" preference.
+
+All 12 methods: [API Reference](./docs/API.md#3-pdfviewerhandle命令式句柄).
 
 ## Custom toolbar
 
@@ -754,6 +857,9 @@ See [Extending](./docs/EXTENDING.md#2-加一个工具栏按钮).
 
 ## Print
 
+Pages are scaled to the paper size, so one PDF page maps to exactly one sheet
+(18 pages → 18 sheets, in both portrait and landscape).
+
 ```tsx
 // two modes
 <PdfViewer printMode="with-highlights" />  // default: keep highlights
@@ -765,9 +871,60 @@ See [Extending](./docs/EXTENDING.md#2-加一个工具栏按钮).
 
 // margins (mm, partial override; default 12mm on all sides)
 <PdfViewer printMargin={{ top: 20, bottom: 20 }} />
+
+// orientation
+<PdfViewer printOrientation="landscape" />  // 'portrait' | 'landscape' | 'auto'
 ```
 
->  The print button and the zoom controls are **independent** (`showZoom: false` does not hide print).
+`printMode="original"` also needs the source file:
+
+```tsx
+<PdfViewer printMode="original" documentUrl="/samples/paper.pdf" />;
+```
+
+> 💡 In both modes the **toolbar / side panels / popovers / text layer are never printed**.
+>
+> ⚠️ The print button and the zoom controls are **independent** (`showZoom: false` does not hide print).
+
+### Only the first few pages print / the rest come out blank
+
+The package's own behaviour is guarded by a regression test (`e2e-print-pagination.mjs`
+asserts _sheet count == PDF page count_). When this happens, check in this order:
+
+**① The host's global CSS overrides the package's print styles** (most common)
+
+A common host pattern:
+
+```css
+@media print {
+  .my-layout {
+    height: 100vh;
+  }
+}
+```
+
+Relax the host's own layout while printing:
+
+```css
+@media print {
+  .my-layout {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+```
+
+**② The host pins `.scpdf-root` to an inline height**
+
+The package already sets `height: auto` for printing, but **inline styles win**.
+If the host sets the height inline, override it with `!important`.
+
+**③ The print preview is cached**
+
+Chrome caches the previous preview. Close and reopen it, or hard-reload with `Ctrl+Shift+R`.
+
+> 💡 **To check the package itself**: run `node scripts/e2e-print-pagination.mjs`.
+> If the sheet-count assertion passes, the problem is on the host side.
 
 ## RTL (right-to-left)
 

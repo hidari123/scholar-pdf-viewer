@@ -79,7 +79,7 @@
 ### 1.3 激活态的 outline 保留
 
 `.scpdf-annotation--active` 的 `outline: 2px solid` 是**故意**的（表示"当前选中的高亮"），
-但它不是黑框，保留。用户说的"黑框"是 button 默认 border。
+但它不是黑框，保留。使用方所说的"黑框"是 button 默认 border。
 
 > **决策点**：激活态要不要也改成不显示 outline？
 > 建议保留 —— 它是"哪个高亮被选中"的视觉标识。
@@ -454,7 +454,7 @@ export type SelectionActionIcon =
 | `delete`    | 删除   | 触发 `onDeleteHighlight`（仅选中已有高亮时显示）           |
 
 > **边界（很重要）**：包**只提供 UI + 事件**，**不做**翻译/提问/笔记的业务。
-> 宿主不传 `onTranslate` → 这个按钮**不显示**（符合用户要求："如果宿主没配，就不展示"）。
+> 宿主不传 `onTranslate` → 这个按钮**不显示**（符合使用方要求："如果宿主没配，就不展示"）。
 
 #### (d) 颜色下拉（内置）
 
