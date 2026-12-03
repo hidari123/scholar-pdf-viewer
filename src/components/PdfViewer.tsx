@@ -36,6 +36,7 @@ import {
   type PdfJsBridge,
   type PdfJsResourcePaths,
 } from '../core/document/pdfjs-bridge';
+import { KATEX_FONTS_VAR } from '../core/editor/formula';
 import type { RichTextPalette, RichTextToolbarItem } from '../core/editor/rich-text';
 import type { PdfViewerError } from '../core/errors';
 import { pdfViewerError } from '../core/errors';
@@ -588,6 +589,24 @@ export interface PdfViewerProps {
    */
   pdfJsResourcePaths?: PdfJsResourcePaths;
   /**
+   * **KaTeX 字体的地址**（公式渲染用）。
+   *
+   * ⚠️ **默认走 CDN**（`https://cdn.jsdelivr.net/npm/katex@.../dist/fonts/`）
+   * -> 字体有 **20 个 woff2（254 KB）** -> 打进 npm 包的话每个装的人都得多下 254 KB
+   * -> CDN 有浏览器缓存，**跨站点还能共享**
+   *
+   * ⚠️ **不传字体也能正常显示**（KaTeX 会回退到系统字体，只是字形不是 Computer Modern）
+   *
+   * → **内网 / 离线环境**：传自己的地址
+   *
+   * ```tsx
+   * <PdfViewer katexAssetsBase="/static/katex/fonts/" />
+   * ```
+   *
+   * ⚠️ **结尾要带 `/`**（是**前缀**，不是完整目录）
+   */
+  katexAssetsBase?: string;
+  /**
    * **插槽**（方案 D：完全自定义）。
    *
    * 每个槽给了就**替换**内置的那块；不给就用内置的。
@@ -995,6 +1014,7 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
     onClearHighlights,
     onImportHighlights,
     pdfJsResourcePaths,
+    katexAssetsBase,
     slots,
     getPage,
     getPageSizes,
@@ -5487,10 +5507,19 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
    */
   const appearanceStyle = appearanceStyles(merged.appearance);
 
+  /*
+   * ⚠️ **KaTeX 字体地址 -> CSS 变量**（内联在根节点上）。
+   *
+   * -> `dist/katex.css` 里的字体路径是 `url(var(--scpdf-katex-fonts, <CDN>)/xxx.woff2)`
+   * -> 宿主传 `katexAssetsBase` -> **内联覆盖**那个变量
+   * -> 不传 -> 用 CSS 里的默认值（CDN）
+   */
+  const katexFontsStyle = katexAssetsBase ? { [KATEX_FONTS_VAR]: katexAssetsBase } : undefined;
+
   return (
     <div
       className={className}
-      style={appearanceStyle}
+      style={katexFontsStyle ? { ...appearanceStyle, ...katexFontsStyle } : appearanceStyle}
       /*
        * ⚠️ **\`dir\` 属性**（RTL 支持）。
        *

@@ -65,6 +65,7 @@
     },
     "./styles.css": "./dist/styles.css",
     "./themes.css": "./dist/themes.css",
+    "./katex.css": "./dist/katex.css",
     "./package.json": "./package.json"
   },
   "sideEffects": [
@@ -122,6 +123,7 @@
     "@tiptap/extension-color": "^3.34.0",
     "@tiptap/extension-highlight": "^3.34.0",
     "@tiptap/extension-link": "^3.34.0",
+    "@tiptap/extension-mathematics": "3.35.1",
     "@tiptap/extension-placeholder": "^3.34.0",
     "@tiptap/extension-text-style": "^3.34.0",
     "@tiptap/extension-underline": "^3.34.0",
@@ -131,6 +133,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "5.0.5",
     "jsdom": "^31.0.1",
+    "katex": "0.18.11",
     "pdf-lib": "^1.17.1",
     "playwright": "^1.65.0",
     "publint": "^0.3.25",
@@ -148,11 +151,13 @@
     "@tiptap/extension-color": ">=3.0.0",
     "@tiptap/extension-highlight": ">=3.0.0",
     "@tiptap/extension-link": ">=3.0.0",
+    "@tiptap/extension-mathematics": ">=3.0.0",
     "@tiptap/extension-placeholder": ">=3.0.0",
     "@tiptap/extension-text-style": ">=3.0.0",
     "@tiptap/extension-underline": ">=3.0.0",
     "@tiptap/react": ">=3.0.0",
     "@tiptap/starter-kit": ">=3.0.0",
+    "katex": ">=0.16.4",
     "pdf-lib": ">=1.17.0",
     "react": ">=18.0.0 <20",
     "react-dom": ">=18.0.0 <20"
@@ -170,6 +175,9 @@
     "@tiptap/extension-link": {
       "optional": true
     },
+    "@tiptap/extension-mathematics": {
+      "optional": true
+    },
     "@tiptap/extension-placeholder": {
       "optional": true
     },
@@ -183,6 +191,9 @@
       "optional": true
     },
     "@tiptap/starter-kit": {
+      "optional": true
+    },
+    "katex": {
       "optional": true
     },
     "pdf-lib": {

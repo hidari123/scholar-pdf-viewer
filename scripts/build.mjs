@@ -7,6 +7,7 @@
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import tsupModule from 'tsup';
+import { buildKatexCss } from './build-katex-css.mjs';
 
 const { build } = tsupModule;
 
@@ -84,4 +85,14 @@ if (existsSync(standardFontsSrc)) {
   console.warn('[build] 警告: 找不到 pdfjs-dist/standard_fonts，产物里没有标准字体');
 }
 
-console.log('[build] ok: dist/ (js + dts + styles.css + themes.css + standard_fonts)');
+/**
+ * 构建 **KaTeX 的 CSS**（`dist/katex.css`）。
+ *
+ * ⚠️ **为什么单独一个文件**：
+ * → KaTeX 的 CSS 是**全局的**（`.katex {...}`）-> 会污染宿主的页面
+ * -> 所以**不混进 `styles.css`** -> 宿主想用公式才引
+ * -> 字体路径被换成 CSS 变量（见 `build-katex-css.mjs`）
+ */
+buildKatexCss();
+
+console.log('[build] ok: dist/ (js + dts + styles.css + themes.css + katex.css + standard_fonts)');
