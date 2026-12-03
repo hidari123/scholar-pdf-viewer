@@ -2,7 +2,7 @@
   {
     "name": "主入口（组件 + hooks）",
     "path": "dist/index.js",
-    "limit": "42 kB",
+    "limit": "42.5 kB",
     "import": "{ PdfViewer }",
     "entry": "index"
   },
@@ -33,7 +33,7 @@
   {
     "name": "editor 子路径（TipTap 富文本，可选 peer）",
     "path": "dist/editor.js",
-    "limit": "12 kB",
+    "limit": "13 kB",
     "import": "{ TipTapEditor }"
   },
   {

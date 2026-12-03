@@ -240,6 +240,65 @@ onHighlight={({ text, color, position }) => {
 -> ⚠️ **宿主传自定义 `annotationToolbar`** 时 面板的色板从这两个 prop 取
 **不传的话面板是空的**
 
+### LaTeX 公式（批注里写公式）
+
+工具栏上有个 **∑** 按钮 → 打开**自研的公式输入框**（不是 `window.prompt`，也不是系统默认的框）
+
+```
+┌────────────────────────────────────┐
+│  插入公式            [行内] [块级]   │
+│  ┌────────────────────────────────┐ │
+│  │ \frac{a}{b}                    │ │  ← 等宽字体，边框/圆角全是自绘
+│  └────────────────────────────────┘ │
+│  预览                                │
+│  ┌────────────────────────────────┐ │
+│  │            a/b                 │ │  ← 实时渲染
+│  └────────────────────────────────┘ │
+│  [常用符号 ▾]        [取消] [插入]   │
+└────────────────────────────────────┘
+```
+
+**用法**
+
+1. 装两个 peer（见下）
+2. 引 KaTeX 的 CSS
+3. 用 TipTap 编辑器（公式只在 TipTap 那条路可用）
+
+```bash
+npm i katex @tiptap/extension-mathematics
+```
+
+```tsx
+import { PdfViewer } from '@scholar-space/pdf-viewer';
+import { TipTapEditor } from '@scholar-space/pdf-viewer/editor';
+import '@scholar-space/pdf-viewer/styles.css';
+import '@scholar-space/pdf-viewer/katex.css'; // ← 公式的样式
+
+<PdfViewer annotationEditor={TipTapEditor} />;
+```
+
+**存的是源码，不是渲染结果**
+
+```html
+<span data-type="inline-math" data-latex="E = mc^2"></span>
+```
+
+-> 几十字节，换主题 / 改字号**跟着走**
+-> 点已插入的公式 → **重新打开输入框编辑**
+
+**字体默认走 CDN**
+
+| 方式                       | 用在哪                       |
+| -------------------------- | ---------------------------- |
+| **默认**（jsDelivr CDN）    | 公网环境                     |
+| `katexAssetsBase="/static/katex/fonts/"` | **内网 / 离线**（`PdfViewer` 的 prop） |
+| `--scpdf-katex-fonts: "…"` | 直接写 CSS                   |
+
+-> ⚠️ **不部署字体也能正常显示**（KaTeX 回退到系统字体，只是字形不是 Computer Modern）
+-> ⚠️ `katexAssetsBase` **结尾要带 `/`**（是前缀，不是完整目录）
+
+**没装 KaTeX 也不会崩** —— 公式降级显示成 LaTeX 源码
+
 ## 宿主接线（完整示例）
 
 ```tsx
@@ -291,6 +350,7 @@ export function Reader({ url, paperId }: { url: string; paperId: string }) {
 | 选区浮层             | 自研定位，不依赖任何 UI 库                                     |
 | 高亮浮层             | 点击高亮块浮出操作条（编辑 / 复制 / 改色 / 删除）              |
 | 富文本工具栏         | 颜色命令：**高亮底色 / 文字颜色 / 清除格式**（色板可分开配置） |
+| **LaTeX 公式**       | 批注里写公式（KaTeX 渲染），自研输入框 + 实时预览 + 常用符号   |
 | 便签（批注）         | hover 展开详情 → 点「编辑」就地编辑；同一行多条自动合并        |
 | 缩放                 | 适应宽度 / 适应整页 / Ctrl+滚轮 / 就近取整到 10%               |
 | 跳页                 | 按页尺寸精确计算；支持动画滚动                                 |
@@ -669,6 +729,67 @@ the package doesn't render that button, so it never duplicates the host's own UI
 (background only, text color unchanged) / **text color**
 -> Both palettes ship with the package and are **overridable** by the host
 
+### LaTeX formulas (write math in annotations)
+
+The toolbar has a **∑** button → opens a **self-built formula input** (not `window.prompt`,
+not the browser's default box)
+
+```
+┌────────────────────────────────────┐
+│  Insert formula         [Inline][Block]│
+│  ┌────────────────────────────────┐ │
+│  │ \frac{a}{b}                    │ │  ← monospace, fully custom styling
+│  └────────────────────────────────┘ │
+│  Preview                              │
+│  ┌────────────────────────────────┐ │
+│  │            a/b                 │ │  ← live rendering
+│  └────────────────────────────────┘ │
+│  [Common symbols ▾]    [Cancel][Insert]│
+└────────────────────────────────────┘
+```
+
+**Usage**
+
+1. Install the two peers (below)
+2. Import KaTeX's CSS
+3. Use the TipTap editor (formulas are only available on the TipTap path)
+
+```bash
+npm i katex @tiptap/extension-mathematics
+```
+
+```tsx
+import { PdfViewer } from '@scholar-space/pdf-viewer';
+import { TipTapEditor } from '@scholar-space/pdf-viewer/editor';
+import '@scholar-space/pdf-viewer/styles.css';
+import '@scholar-space/pdf-viewer/katex.css'; // ← formula styles
+
+<PdfViewer annotationEditor={TipTapEditor} />;
+```
+
+**The source is stored, not the rendered result**
+
+```html
+<span data-type="inline-math" data-latex="E = mc^2"></span>
+```
+
+-> A few dozen bytes, and it **follows** theme / font-size changes
+-> Click an inserted formula → **the input opens again for editing**
+
+**Fonts default to the CDN**
+
+| Way                                          | Where                     |
+| -------------------------------------------- | ------------------------- |
+| **Default** (jsDelivr CDN)                    | Public internet           |
+| `katexAssetsBase="/static/katex/fonts/"`     | **Intranet / offline** (`PdfViewer` prop) |
+| `--scpdf-katex-fonts: "…"`                   | Write CSS directly        |
+
+-> ⚠️ **It still displays without the fonts** (KaTeX falls back to system fonts,
+  just not Computer Modern glyphs)
+-> ⚠️ `katexAssetsBase` **needs a trailing `/`** (it's a prefix, not a full directory)
+
+**No crash when KaTeX is missing** — the formula degrades to its LaTeX source
+
 ### Theme: 7 built in, switchable from the toolbar
 
 -> The package ships **7 themes** (`light` / `dark` / `auto` / `paper` / `sepia` / `contrast` / `minimal`)
@@ -772,6 +893,7 @@ export function Reader({ url, paperId }: { url: string; paperId: string }) {
 | Selection popover                | Hand-rolled positioning (no UI library)                                    |
 | Highlight popover                | Action bar on click (edit / copy / recolor / delete)                       |
 | Rich-text toolbar                | Color commands: **highlight fill** / **text color** / **clear format**     |
+| **LaTeX formulas**                | Write math in annotations (KaTeX); self-built input + live preview + symbols |
 | Sticky notes (annotations)       | Hover for details → click "Edit" to edit in place; same-line ones merge    |
 | Zoom                             | Fit width / fit page / Ctrl+wheel / snapped to 10%                         |
 | Page navigation                  | Accurate (needs `getPageSizes`); animated scrolling                        |
