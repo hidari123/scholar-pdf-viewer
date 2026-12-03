@@ -18,6 +18,7 @@ import type { HighlightPalette } from '../core/highlight/palette';
 import { resolveHighlightColorName } from '../core/highlight/palette';
 import type { SelectionAction } from '../core/selection/actions';
 import { BUILTIN_ACTION_KEYS, isBuiltinIcon } from '../core/selection/actions';
+import { readSelectionAnchor } from '../core/selection/anchor';
 import { HIGHLIGHT_ACTION_KEYS } from '../core/selection/highlight-actions';
 import type { PopoverPosition } from '../core/selection/popover-position';
 import { computePopoverPosition } from '../core/selection/popover-position';
@@ -147,7 +148,7 @@ export interface SelectionPopoverProps {
  * ⚠️ 为什么不用传进来的 `selectionRect`：
  * 它是"选区变化那一刻"的快照，滚动/缩放后就是**过期坐标**。
  *
- * ## ⚠️⚠️ **跨页选区必须用"最后一个 client rect"**（审计发现的**真 bug**）
+ * ## ⚠️⚠️ **跨页选区必须用"最后一个【与视口相交】的 client rect"**（真 bug）
  *
  * ### 问题
  *
@@ -170,14 +171,14 @@ export interface SelectionPopoverProps {
  *
  * ### 现在的做法
  *
- * -> **取 \`getClientRects()\` 的【最后一个】**
- *   -> 那是**用户最后选到的那一行**
- *   -> 浮层贴在**手指刚松开的地方**
- *   -> **和单页完全一致**
+ * -> 取**最后一个与视口相交**的 rect -> 锚点就在用户手指松开的地方 ✅
+ * -> 一个都不可见 -> 返回 `null` -> 交给 `computePopoverPosition` 的
+ *   **吸附（sticky）模式**（吸到容器上/下边缘，不消失）
  *
- * ⚠️ **为什么是"最后一个"而不是"第一个"**：
- * -> 用户是从上往下拖的 -> 最后一行 = 拖拽终点
- * -> 浮层应该出现在**终点旁边**（用户的手还在那儿）
+ * ⚠️ **为什么不是"最后一个"**：
+ * -> 跨页拖选会**自动滚动** -> 绝大多数矩形留在视口外（实测 659 个里 646 个）
+ * -> 取"最后一个" -> 锚点在屏幕外 909px -> 浮层被 clamp 到视口边角 ❌
+
  *
  * @returns 选区矩形；没有选区时返回 null
  */
@@ -187,39 +188,14 @@ function readLiveAnchor(): {
   right: number;
   bottom: number;
 } | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
-    return null;
-  }
-  const range = selection.getRangeAt(0);
-
   /*
-   * ⚠️ **优先用"最后一个 client rect"**（跨页的关键）。
+   * ⚠️ **和 `PdfViewer` 的快照用【同一个函数】** -> 两者不会打架。
+   *
+   * -> 里面挑的是"最后一个【与视口相交】的 rect"
+   *    -> 跨页拖选（触发自动滚动）时，锚点就在用户手指松开的地方 ✅
+   *    -> 而不是"最后一个 rect"（可能远在屏幕外 -> 浮层被 clamp 到边角 ❌）
    */
-  const rects = range.getClientRects();
-  for (let i = rects.length - 1; i >= 0; i -= 1) {
-    const rect = rects[i];
-    if (rect && rect.width > 0 && rect.height > 0) {
-      return {
-        left: rect.left,
-        top: rect.top,
-        right: rect.right,
-        bottom: rect.bottom,
-      };
-    }
-  }
-
-  // 退化：没有有效的 client rect -> 用整体包围盒
-  const rect = range.getBoundingClientRect();
-  if (rect.width <= 0 && rect.height <= 0) {
-    return null;
-  }
-  return {
-    left: rect.left,
-    top: rect.top,
-    right: rect.right,
-    bottom: rect.bottom,
-  };
+  return readSelectionAnchor();
 }
 
 /**
