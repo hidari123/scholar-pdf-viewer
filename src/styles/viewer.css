@@ -57,6 +57,19 @@
    */
   --scpdf-highlight-active: #7c9cc4;
   /*
+   * ⚠️ **KaTeX 字体的地址前缀**（公式渲染用）。
+   *
+   * -> `dist/katex.css` 里的字体路径是
+   *    `url(var(--scpdf-katex-fonts, <CDN>)/KaTeX_Main-Regular.woff2)`
+   * -> 所以这个变量是**路径前缀**（**不是** `url(...)`，**结尾要带 `/`**）
+   * -> 这里给**默认值**（CDN）
+   * -> 宿主可以覆盖：
+   *    - 通过 `katexAssetsBase` prop（内联到根节点上）
+   *    - 或直接写 CSS：`.scpdf-root { --scpdf-katex-fonts: "/static/katex/fonts/" }`
+   * -> ⚠️ **不部署字体也能正常显示**（KaTeX 会回退到系统字体，只是字形不同）
+   */
+  --scpdf-katex-fonts: "https://cdn.jsdelivr.net/npm/katex@0.18.11/dist/fonts/";
+  /*
    * 选区颜色（::selection）—— 宿主可覆盖。
    *
    * ⚠️ 保持**半透明**：正片叠底（multiply）下，透明度决定"染色"的浓淡。
@@ -2129,6 +2142,267 @@
 }
 
 .scpdf-link-popover__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   公式（LaTeX）
+   ========================================================================== */
+
+/*
+ * ⚠️ **公式节点**（存的是源码，渲染由 JS 做）。
+ *
+ * → `.scpdf-formula` 是**渲染后的容器**（KaTeX 往里画）
+ * → `.scpdf-formula--fallback` 是**降级态**（KaTeX 没装 / 公式写错）
+ */
+.scpdf-formula {
+  display: inline-block;
+  line-height: 1.2;
+}
+
+.scpdf-formula--block {
+  display: block;
+  text-align: center;
+  margin: 8px 0;
+}
+
+/*
+ * ⚠️ **降级态**：KaTeX 没装 / 公式写错 -> 显示源码
+ * → 用等宽字体 -> 一眼看出"这是源码，不是渲染结果"
+ */
+.scpdf-formula--fallback,
+.scpdf-formula__pending {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  color: var(--scpdf-text-muted, #6b7280);
+  background: var(--scpdf-surface-alt, #eceef1);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+/*
+ * ⚠️ **公式弹窗**（自研的输入框，不用原生 textarea）。
+ *
+ * → 结构和链接弹窗一致（`scpdf-link-popover`）-> 视觉统一
+ */
+.scpdf-formula-popover {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--scpdf-border, #d9dde3);
+  background: var(--scpdf-surface, #fff);
+  color: var(--scpdf-text, #1f2933);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+}
+
+.scpdf-formula-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scpdf-formula-popover__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 模式切换（行内 / 块级） */
+.scpdf-formula-popover__modes {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--scpdf-surface-alt, #eceef1);
+}
+
+.scpdf-formula-popover__mode {
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--scpdf-text-muted, #6b7280);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ⚠️ **按下态**（和工具栏的 `data-active` 一个路子） */
+.scpdf-formula-popover__mode[data-active="true"] {
+  background: var(--scpdf-surface, #fff);
+  color: var(--scpdf-primary, #2f6feb);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 12%);
+}
+
+/*
+ * ⚠️ **自绘输入框**（`<textarea>`，样式完全可控）。
+ * -> 不用 `window.prompt`（那个是系统样式，改不了，还会阻塞页面）
+ */
+.scpdf-formula-popover__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  max-height: 110px;
+  overflow-y: auto;
+  /* ⚠️ **不要让用户拖大小** -> 弹窗的布局会散 */
+  resize: none;
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--scpdf-border, #d9dde3);
+  background: var(--scpdf-surface, #fff);
+  color: var(--scpdf-text, #1f2933);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  white-space: pre-wrap;
+}
+
+.scpdf-formula-popover__input:focus {
+  border-color: var(--scpdf-primary, #2f6feb);
+  box-shadow: 0 0 0 3px rgb(47 111 235 / 14%);
+}
+
+/* ⚠️ **占位符**（原生的，靠浏览器画 -> 颜色统一） */
+.scpdf-formula-popover__input::placeholder {
+  color: var(--scpdf-text-muted, #6b7280);
+  opacity: 0.7;
+}
+
+/* 预览区 */
+.scpdf-formula-popover__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scpdf-formula-popover__preview-label {
+  font-size: 11px;
+  color: var(--scpdf-text-muted, #6b7280);
+}
+
+.scpdf-formula-popover__preview-body {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--scpdf-surface-alt, #eceef1);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.scpdf-formula-popover__empty {
+  color: var(--scpdf-text-muted, #6b7280);
+  font-size: 12px;
+}
+
+/* 常用符号 */
+.scpdf-formula-popover__symbols {
+  position: relative;
+}
+
+.scpdf-formula-popover__symbols-toggle {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--scpdf-border, #d9dde3);
+  border-radius: 6px;
+  background: var(--scpdf-surface, #fff);
+  color: var(--scpdf-text, #1f2933);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.scpdf-formula-popover__symbols-toggle[data-active="true"] {
+  border-color: var(--scpdf-primary, #2f6feb);
+  color: var(--scpdf-primary, #2f6feb);
+}
+
+.scpdf-formula-popover__symbols-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--scpdf-border, #d9dde3);
+  background: var(--scpdf-surface, #fff);
+}
+
+.scpdf-formula-popover__symbol-group-title {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--scpdf-text-muted, #6b7280);
+}
+
+.scpdf-formula-popover__symbol-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/*
+ * ⚠️ **符号按钮**：显示的是**渲染后的公式**（比显示源码好看）
+ * -> 高度固定 -> 网格整齐
+ */
+.scpdf-formula-popover__symbol {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--scpdf-border, #d9dde3);
+  border-radius: 6px;
+  background: var(--scpdf-surface, #fff);
+  color: var(--scpdf-text, #1f2933);
+  cursor: pointer;
+}
+
+.scpdf-formula-popover__symbol:hover {
+  border-color: var(--scpdf-primary, #2f6feb);
+  background: var(--scpdf-surface-alt, #eceef1);
+}
+
+.scpdf-formula-popover__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.scpdf-formula-popover__btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--scpdf-text, #1f2933);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.scpdf-formula-popover__btn:hover {
+  background: var(--scpdf-surface-alt, #eceef1);
+}
+
+.scpdf-formula-popover__btn--primary {
+  background: var(--scpdf-primary, #2f6feb);
+  color: #fff;
+}
+
+.scpdf-formula-popover__btn--primary:hover {
+  background: color-mix(in srgb, var(--scpdf-primary, #2f6feb) 86%, #000);
+  color: #fff;
+}
+
+.scpdf-formula-popover__btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

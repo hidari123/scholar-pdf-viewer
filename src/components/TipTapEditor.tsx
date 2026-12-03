@@ -45,6 +45,7 @@
 
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FormulaMode } from '../core/editor/formula';
 import { resolveToolbarLabel } from '../core/editor/label';
 import type { RichTextPalette, RichTextToolbarItem } from '../core/editor/rich-text';
 import {
@@ -58,6 +59,7 @@ import { computeToolbarActiveState, FORMAT_COMMANDS } from '../core/editor/toolb
 import { resolveHighlightColorName } from '../core/highlight/palette';
 import type { Locale, LocaleMessagesMap, LocaleTable, Messages } from '../i18n/messages';
 import { resolveMessage } from '../i18n/messages';
+import { FormulaPopover } from './FormulaPopover';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { LinkPopover } from './LinkPopover';
@@ -108,6 +110,13 @@ export interface TipTapEditorProps {
    *   （实测踩过的坑：Esc 把整个批注弹窗也关掉了 ❌）
    */
   onOverlayStateChange?: (hasOverlay: boolean) => void;
+  /**
+   * **点公式时的回调**（打开公式编辑框用）。
+   *
+   * ⚠️ **默认自己处理**（打开包内置的 `FormulaPopover`）
+   * -> 宿主传了 -> 用宿主的（完全自定义）
+   */
+  onFormulaClick?: (latex: string, pos: number, mode: FormulaMode) => void;
 }
 
 /**
@@ -132,6 +141,7 @@ export function TipTapEditor(props: TipTapEditorProps) {
     locales,
     messages,
     onOverlayStateChange,
+    onFormulaClick,
   } = props;
 
   const t = useCallback(
@@ -159,6 +169,18 @@ export function TipTapEditor(props: TipTapEditorProps) {
   const placeholderRef = useRef(placeholder);
   placeholderRef.current = placeholder;
 
+  /** 公式按钮的位置（用 ref 拿，避免用全局选择器） */
+  const formulaButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  /**
+   * **编辑器实例**（用 ref 存，外层要用它插公式）。
+   *
+   * ⚠️ **为什么用 ref 而不是 state**：
+   * -> state 里的可能是**旧的**（StrictMode 双挂载）❌
+   * -> 从 DOM（`.ProseMirror`）上取**永远是当前那个** ✅
+   */
+  const editorRef = useRef<unknown>(null);
+
   /**
    * **编辑器最后一次发出的 HTML**。
    *
@@ -177,6 +199,114 @@ export function TipTapEditor(props: TipTapEditorProps) {
   const initialValueRef = useRef(value);
   initialValueRef.current = value;
 
+  /**
+   * **"点公式"的回调**（用 ref 存）。
+   *
+   * ⚠️ **为什么要用 ref**：
+   * -> 动态加载的 effect **依赖数组是空的** -> 闭包里的回调是**第一次渲染时的**
+   * -> 宿主换了回调 -> 我们还在调旧的 ❌
+   */
+  const onFormulaClickRef = useRef(onFormulaClick);
+  onFormulaClickRef.current = onFormulaClick;
+
+  /*
+   * ⚠️⚠️ **公式弹窗的状态**。
+   *
+   * -> `open` —— 是否打开
+   * -> `anchor` —— 公式按钮的位置（视口坐标）-> 弹窗贴着它显示
+   * -> `mode` —— 行内 / 块级
+   * -> `latex` —— **正在编辑的公式源码**
+   * -> `pos` —— **要更新/插入的位置**
+   *   -> 新建：`null`（用当前选区）
+   *   -> 编辑：那个公式节点的位置（官方扩展的 `onClick` 给的）
+   */
+  const [formulaState, setFormulaState] = useState<{
+    open: boolean;
+    anchor: { left: number; top: number; right: number; bottom: number } | null;
+    mode: FormulaMode;
+    latex: string;
+    pos: number | null;
+  }>({ open: false, anchor: null, mode: 'inline', latex: '', pos: null });
+
+  /**
+   * **打开公式弹窗**（新建公式）。
+   *
+   * @param mode 行内 / 块级
+   */
+  const openFormulaPopover = useCallback((mode: FormulaMode) => {
+    const rect = formulaButtonRef.current?.getBoundingClientRect();
+    setFormulaState({
+      open: true,
+      anchor: rect
+        ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+        : null,
+      mode,
+      latex: '',
+      pos: null,
+    });
+  }, []);
+
+  /**
+   * **点已有公式 -> 打开公式弹窗**（编辑）。
+   *
+   * ⚠️ **宿主自己处理的话 -> 不弹包内置的**。
+   */
+  const handleFormulaClick = useCallback((latex: string, pos: number, mode: FormulaMode) => {
+    if (onFormulaClickRef.current) {
+      onFormulaClickRef.current(latex, pos, mode);
+      return;
+    }
+    const rect = formulaButtonRef.current?.getBoundingClientRect();
+    setFormulaState({
+      open: true,
+      anchor: rect
+        ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+        : null,
+      mode,
+      latex,
+      pos,
+    });
+  }, []);
+
+  /**
+   * **确定公式**（插入 / 更新）。
+   *
+   * ⚠️ **两种情况**：
+   * -> `pos` 有值 -> **更新**那个位置的公式（编辑已有公式）
+   * -> `pos` 是 `null` -> **插入**一个新公式（在当前选区）
+   */
+  const applyFormula = useCallback(
+    (latex: string, mode: FormulaMode) => {
+      const ed = editorRef.current as unknown as {
+        chain: () => Record<string, (...args: never[]) => { run: () => void }>;
+      } | null;
+      if (!ed) {
+        return;
+      }
+      const c = ed.chain() as unknown as Record<string, (...args: never[]) => { run: () => void }>;
+
+      const insert = c.insertInlineMath;
+      const insertBlock = c.insertBlockMath;
+      const update = c.updateInlineMath;
+      const updateBlock = c.updateBlockMath;
+
+      if (mode === 'block') {
+        if (formulaState.pos !== null && updateBlock) {
+          updateBlock({ latex, pos: formulaState.pos } as never).run();
+        } else if (insertBlock) {
+          insertBlock({ latex } as never).run();
+        }
+      } else if (formulaState.pos !== null && update) {
+        update({ latex, pos: formulaState.pos } as never).run();
+      } else if (insert) {
+        insert({ latex } as never).run();
+      }
+
+      setFormulaState((s) => ({ ...s, open: false }));
+    },
+    [formulaState.pos],
+  );
+
   // 动态加载 TipTap
   useEffect(() => {
     let cancelled = false;
@@ -192,8 +322,17 @@ export function TipTapEditor(props: TipTapEditorProps) {
             lastHtmlRef.current = html;
             onChangeRef.current?.(html, richTextToPlain(html));
           },
+          /*
+           * ⚠️ **点公式 -> 打开公式弹窗**。
+           *
+           * -> 官方扩展的 `onClick` 给的是**节点的 LaTeX 源码 + 位置**
+           */
+          onFormulaClick: (latex: string, pos: number, mode: FormulaMode) => {
+            handleFormulaClick(latex, pos, mode);
+          },
         });
         if (!cancelled) {
+          editorRef.current = created;
           setEditor(created);
         }
       } catch {
@@ -218,8 +357,11 @@ export function TipTapEditor(props: TipTapEditorProps) {
      * → 宿主改一次内容 → 整个编辑器**重建** → **光标跳回开头** → **输入被打断**
      * → 初始内容走 `initialValueRef` → 依赖数组**真的是空的**
      * → 内容的同步交给下面那个 effect
+     *
+     * ⚠️ `handleFormulaClick` 是 `useCallback([])` -> **引用永远不变**
+     * -> 放进来**不会**让这个 effect 重跑 -> 不影响"只加载一次"
      */
-  }, []);
+  }, [handleFormulaClick]);
 
   // 外部内容变化 → 同步到编辑器
   useEffect(() => {
@@ -296,12 +438,31 @@ export function TipTapEditor(props: TipTapEditorProps) {
    */
   const items = useMemo(
     () =>
-      (toolbar ?? defaultRichTextToolbar(palette, textPalette)).map((item) => ({
+      (toolbar ?? defaultRichTextToolbar(palette, textPalette, { formula: true })).map((item) => ({
         ...item,
         label: resolveToolbarLabel(item.label, locale, messages, locales),
       })),
     [toolbar, palette, textPalette, locale, messages, locales],
   );
+
+  /*
+   * ⚠️ **公式弹窗开着 -> 通知外层**（Esc 的行为）。
+   *
+   * -> 外层（`AnnotationDialog`）有自己的 **Esc -> 关自己**
+   * -> 嵌套浮层开着时按 Esc -> **整个弹窗被关掉** ❌
+   * -> -> 通知外层 -> 外层在 Esc 时**让出** Esc
+   *
+   * ⚠️ **和工具栏的 `onOverlayStateChange` 是两个不同的通道**
+   * -> 工具栏报的是"链接弹窗 / 颜色面板"
+   * -> 这里报的是"公式弹窗"
+   * -> 两者都要 -> 外层要把它们**合并**
+   */
+  useEffect(() => {
+    onOverlayStateChange?.(formulaState.open);
+    return () => {
+      onOverlayStateChange?.(false);
+    };
+  }, [formulaState.open, onOverlayStateChange]);
 
   // ⚠️ **宿主没装 TipTap** → 回退到内置的轻量编辑器
   if (failed) {
@@ -339,8 +500,44 @@ export function TipTapEditor(props: TipTapEditorProps) {
         t={t}
         locale={locale}
         onOverlayStateChange={onOverlayStateChange}
+        onOpenFormula={openFormulaPopover}
       />
       <div ref={hostRef} className="scpdf-rich-text__editor scpdf-tiptap__editor" />
+
+      {/*
+       **公式弹窗**（自己写的，不用 `window.prompt`、不用原生 textarea）
+       */}
+      <FormulaPopover
+        open={formulaState.open}
+        anchor={formulaState.anchor}
+        initialLatex={formulaState.latex}
+        initialMode={formulaState.mode}
+        labels={{
+          title: t('formula.title'),
+          placeholder: t('formula.placeholder'),
+          inline: t('formula.inline'),
+          block: t('formula.block'),
+          confirm: t('formula.confirm'),
+          cancel: t('formula.cancel'),
+          symbols: t('formula.symbols'),
+          preview: t('formula.preview'),
+          empty: t('formula.empty'),
+          symbolGroups: [
+            t('formula.symbols.fraction'),
+            t('formula.symbols.root'),
+            t('formula.symbols.sum'),
+            t('formula.symbols.operator'),
+            t('formula.symbols.greek'),
+            t('formula.symbols.relation'),
+            t('formula.symbols.accent'),
+            t('formula.symbols.matrix'),
+          ],
+        }}
+        onSubmit={applyFormula}
+        onCancel={() => {
+          setFormulaState((s) => ({ ...s, open: false }));
+        }}
+      />
     </div>
   );
 }
@@ -381,8 +578,20 @@ function TipTapToolbar(props: {
   locale: Locale;
   /** 嵌套弹窗的状态（通知外层） */
   onOverlayStateChange?: (hasOverlay: boolean) => void;
+  /** 打开公式弹窗（新建公式） */
+  onOpenFormula?: (mode: FormulaMode) => void;
 }) {
-  const { hostRef, items, icons, palette, textPalette, t, locale, onOverlayStateChange } = props;
+  const {
+    hostRef,
+    items,
+    icons,
+    palette,
+    textPalette,
+    t,
+    locale,
+    onOverlayStateChange,
+    onOpenFormula,
+  } = props;
 
   /**
    * **当前展开的颜色面板**（命令名）。
@@ -701,6 +910,9 @@ function TipTapToolbar(props: {
   /** 链接按钮的位置（用 ref 拿，避免用全局选择器） */
   const linkButtonRef = useRef<HTMLButtonElement | null>(null);
 
+  /** 公式按钮的位置（用 ref 拿，避免用全局选择器） */
+  const formulaButtonRef = useRef<HTMLButtonElement | null>(null);
+
   const run = (command: RichTextToolbarItem['command'], value?: string) => {
     const ed = getEditor();
     if (!ed) {
@@ -985,6 +1197,11 @@ function TipTapToolbar(props: {
             tipTapDisabled || (state?.hasSelection === false && FORMAT_COMMANDS.has(item.command));
           const isLink = item.command === 'createLink';
           /*
+           * ⚠️ **公式按钮也要记位置**（公式弹窗的锚点）
+           */
+          const isFormula =
+            item.command === 'insertFormula' || item.command === 'insertBlockFormula';
+          /*
            * ⚠️ **颜色命令**（文字颜色 / 高亮底色）-> 要弹**颜色面板**。
            *
            * -> 和内置编辑器（`RichTextEditor`）**保持一致**
@@ -1017,7 +1234,7 @@ function TipTapToolbar(props: {
               /*
                * ⚠️ **链接按钮要记位置**（弹窗的锚点）
                */
-              ref={isLink ? linkButtonRef : undefined}
+              ref={isLink ? linkButtonRef : isFormula ? formulaButtonRef : undefined}
               /*
                * ⚠️⚠️ **必须用 `onMouseDown` + `preventDefault`**（实测踩过的坑）。
                *
@@ -1042,6 +1259,14 @@ function TipTapToolbar(props: {
               onClick={() => {
                 if (hasPalette) {
                   setOpenPalette(openPalette === item.command ? null : item.command);
+                  return;
+                }
+                /*
+                 * ⚠️ **公式命令 -> 打开公式弹窗**（不是直接插）
+                 * -> 和链接一样：先弹窗，用户写完 LaTeX 才插进文档
+                 */
+                if (isFormula) {
+                  onOpenFormula?.(item.command === 'insertBlockFormula' ? 'block' : 'inline');
                   return;
                 }
                 run(item.command);

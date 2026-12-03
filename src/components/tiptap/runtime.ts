@@ -32,10 +32,12 @@ import { Editor as TiptapEditorCore } from '@tiptap/core';
 import { Color } from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import Link from '@tiptap/extension-link';
+import { Mathematics } from '@tiptap/extension-mathematics';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TextStyle } from '@tiptap/extension-text-style';
 import Underline from '@tiptap/extension-underline';
 import StarterKit from '@tiptap/starter-kit';
+import type { FormulaMode } from '../../core/editor/formula';
 
 /** 创建编辑器的选项 */
 export interface CreateTipTapOptions {
@@ -51,6 +53,13 @@ export interface CreateTipTapOptions {
    * → 不会和外层容器分离 → 不会看起来像"两个输入框"
    */
   placeholder?: string;
+  /**
+   * **点公式时的回调**（打开编辑框用）。
+   *
+   * -> `@tiptap/extension-mathematics` 的 `onClick` 钩子
+   * -> 给的是**节点的 LaTeX 源码 + 位置**
+   */
+  onFormulaClick?: (latex: string, pos: number, mode: FormulaMode) => void;
 }
 
 /**
@@ -162,6 +171,39 @@ export function createTipTapEditor(host: HTMLElement | null, options: CreateTipT
        *   （用户反馈："上面输入文字之后第一带黑框 很丑"）
        */
       Placeholder.configure({ placeholder: options.placeholder ?? '' }),
+      /*
+       * ⚠️ **公式扩展**（`@tiptap/extension-mathematics`）。
+       *
+       * -> 官方扩展 -> 版本和 `@tiptap/core` **完全对齐**
+       * -> 提供 `inlineMath` / `blockMath` 两个节点
+       * -> 节点存的是**源码**（`data-latex`）-> 和包的存储格式一致
+       *
+       * ⚠️ **`onClick` 要挂在两个节点上**：
+       * -> 点已插入的公式 -> 打开弹窗编辑
+       * -> `onClick` 的回调存在编辑器实例上（复用时也能换掉）
+       */
+      Mathematics.configure({
+        inlineOptions: {
+          onClick: (node, pos) => {
+            options.onFormulaClick?.(node.attrs?.latex ?? '', pos, 'inline');
+          },
+        },
+        blockOptions: {
+          onClick: (node, pos) => {
+            options.onFormulaClick?.(node.attrs?.latex ?? '', pos, 'block');
+          },
+        },
+        /*
+         * ⚠️ **KaTeX 的选项**。
+         *
+         * -> `throwOnError: false` -> 公式写错时 KaTeX 自己画错误提示
+         *    -> 而不是抛异常把编辑器搞崩
+         */
+        katexOptions: {
+          throwOnError: false,
+          strict: 'ignore',
+        },
+      }),
     ],
     content: options.content,
   });

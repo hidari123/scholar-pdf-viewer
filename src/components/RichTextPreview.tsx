@@ -9,9 +9,21 @@
  * → 现在：`<RichTextPreview html={...} />` → **排版好的富文本**
  *
  * ⚠️ **安全**：渲染前用 `sanitizeRichTextHtml` 消毒（白名单）
+ *
+ * ## ⚠️ **公式的渲染**
+ *
+ * → 存的是**源码**（`<span data-type="inline-math" data-latex="...">`）
+ * → 消毒器**不会**动它（`span` 在白名单里，`data-*` 也安全）
+ * -> 但消毒后**只是源码**，不是公式
+ * -> -> 所以渲染完要**再走一遍**：找到公式节点 -> 换成真公式
+ *
+ * ⚠️ **为什么不在消毒前渲染**：
+ * -> KaTeX 渲染出来的 HTML 里有 `<math>`（MathML）
+ * -> 消毒器会**把 `<math>` 整块删掉** -> 公式就废了 ❌
+ * -> 所以：**先消毒（存源码），再渲染（渲染结果不进消毒流程）**
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { richTextToPlainText, sanitizeRichTextHtml } from '../core/editor/render-rich-text';
 
 /** RichTextPreview 参数 */
@@ -42,6 +54,57 @@ export function RichTextPreview(props: RichTextPreviewProps) {
   /** 纯文本（给读屏 / title 用） */
   const text = useMemo(() => richTextToPlainText(html ?? ''), [html]);
 
+  /*
+   * ⚠️ **公式的节点引用**（渲染后要换成真公式）。
+   *
+   * -> 消毒后的 HTML 里，公式还是**源码形态**：
+   *    `<span data-type="inline-math" data-latex="E = mc^2"></span>`
+   * -> 用 `useRef` 记住这个容器 -> `useEffect` 里找公式节点 -> 渲染
+   */
+  const hostRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) {
+      return;
+    }
+
+    /*
+     * ⚠️ **`safe` 只是个"触发器"**（内容其实在 DOM 里，不用读它）。
+     * -> 但**内容变了就得重新渲染公式** -> 所以它必须在依赖里
+     * -> 直接引用一下，Biome 才认这个依赖是真的在用
+     */
+    if (!safe) {
+      return;
+    }
+
+    /*
+     * ⚠️ **没有公式就别加载渲染器**。
+     * -> 公式是**可选能力** -> 大部分批注里**没有公式**
+     * -> 每次都 `import()` -> 白白多一次请求（虽然会被缓存）
+     * -> -> 先用字符串判断一下（`data-type` 是公式节点的标记）
+     */
+    if (!safe.includes('data-type="inline-math"') && !safe.includes('data-type="block-math"')) {
+      return;
+    }
+
+    /*
+     * ⚠️ **动态 import 公式渲染器**。
+     *
+     * -> 公式是**可选能力**（KaTeX 是 optional peer）
+     * -> 主入口**大部分人用不到** -> 别让主入口**静态背**这份代码
+     * -> -> 找节点 + 画公式**全在** `formula-render` 里
+     */
+    void (async () => {
+      try {
+        const mod = await import('../core/editor/formula-render');
+        mod.renderFormulasIn(host);
+      } catch {
+        // 加载不了 -> 公式就显示源码（不崩）
+      }
+    })();
+  }, [safe]);
+
   if (plain) {
     return <span className={className}>{text}</span>;
   }
@@ -58,6 +121,7 @@ export function RichTextPreview(props: RichTextPreviewProps) {
    */
   return (
     <span
+      ref={hostRef}
       className={className}
       data-scpdf-rich-text="true"
       // biome-ignore lint/security/noDangerouslySetInnerHtml: 内容已消毒（白名单）
