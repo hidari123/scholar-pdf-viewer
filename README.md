@@ -288,11 +288,11 @@ import '@scholar-space/pdf-viewer/katex.css'; // ← 公式的样式
 
 **字体默认走 CDN**
 
-| 方式                       | 用在哪                       |
-| -------------------------- | ---------------------------- |
-| **默认**（jsDelivr CDN）    | 公网环境                     |
+| 方式                                     | 用在哪                                 |
+| ---------------------------------------- | -------------------------------------- |
+| **默认**（jsDelivr CDN）                 | 公网环境                               |
 | `katexAssetsBase="/static/katex/fonts/"` | **内网 / 离线**（`PdfViewer` 的 prop） |
-| `--scpdf-katex-fonts: "…"` | 直接写 CSS                   |
+| `--scpdf-katex-fonts: "…"`               | 直接写 CSS                             |
 
 -> ⚠️ **不部署字体也能正常显示**（KaTeX 回退到系统字体，只是字形不是 Computer Modern）
 -> ⚠️ `katexAssetsBase` **结尾要带 `/`**（是前缀，不是完整目录）
@@ -778,14 +778,14 @@ import '@scholar-space/pdf-viewer/katex.css'; // ← formula styles
 
 **Fonts default to the CDN**
 
-| Way                                          | Where                     |
-| -------------------------------------------- | ------------------------- |
-| **Default** (jsDelivr CDN)                    | Public internet           |
-| `katexAssetsBase="/static/katex/fonts/"`     | **Intranet / offline** (`PdfViewer` prop) |
-| `--scpdf-katex-fonts: "…"`                   | Write CSS directly        |
+| Way                                      | Where                                     |
+| ---------------------------------------- | ----------------------------------------- |
+| **Default** (jsDelivr CDN)               | Public internet                           |
+| `katexAssetsBase="/static/katex/fonts/"` | **Intranet / offline** (`PdfViewer` prop) |
+| `--scpdf-katex-fonts: "…"`               | Write CSS directly                        |
 
 -> ⚠️ **It still displays without the fonts** (KaTeX falls back to system fonts,
-  just not Computer Modern glyphs)
+just not Computer Modern glyphs)
 -> ⚠️ `katexAssetsBase` **needs a trailing `/`** (it's a prefix, not a full directory)
 
 **No crash when KaTeX is missing** — the formula degrades to its LaTeX source
@@ -886,26 +886,26 @@ export function Reader({ url, paperId }: { url: string; paperId: string }) {
 
 ## Feature overview
 
-| Feature                          | Notes                                                                      |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| Rendering                        | Canvas + text layer, per-item rendering, `scaleX` aligned to pdf.js        |
-| Highlight / annotation rendering | Multiply blend mode, matches WPS                                           |
-| Selection popover                | Hand-rolled positioning (no UI library)                                    |
-| Highlight popover                | Action bar on click (edit / copy / recolor / delete)                       |
-| Rich-text toolbar                | Color commands: **highlight fill** / **text color** / **clear format**     |
-| **LaTeX formulas**                | Write math in annotations (KaTeX); self-built input + live preview + symbols |
-| Sticky notes (annotations)       | Hover for details → click "Edit" to edit in place; same-line ones merge    |
-| Zoom                             | Fit width / fit page / Ctrl+wheel / snapped to 10%                         |
-| Page navigation                  | Accurate (needs `getPageSizes`); animated scrolling                        |
-| Scroll to a highlight            | `scrollToHighlight(id)` jumps to the paragraph holding that highlight      |
-| Thumbnails / outline / search    | Host injects the render functions                                          |
-| Print                            | Original-PDF / keep-highlights modes; paper size configurable              |
-| Export annotated PDF             | Real PDF annotations (`/Subtype /Highlight`)                               |
-| i18n                             | zh/en/ja/fr built in, hosts can add any language                           |
-| Themes                           | 7 built in + CSS variables; hosts can add more                             |
-| Encrypted documents              | Built-in dialog or host-handled                                            |
-| Keyboard shortcuts               | Navigate / Home / End / zoom                                               |
-| RTL (right-to-left)              | `dir="rtl"` / `locale="ar"` auto-detected; layout mirrored, arrows flipped |
+| Feature                          | Notes                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| Rendering                        | Canvas + text layer, per-item rendering, `scaleX` aligned to pdf.js          |
+| Highlight / annotation rendering | Multiply blend mode, matches WPS                                             |
+| Selection popover                | Hand-rolled positioning (no UI library)                                      |
+| Highlight popover                | Action bar on click (edit / copy / recolor / delete)                         |
+| Rich-text toolbar                | Color commands: **highlight fill** / **text color** / **clear format**       |
+| **LaTeX formulas**               | Write math in annotations (KaTeX); self-built input + live preview + symbols |
+| Sticky notes (annotations)       | Hover for details → click "Edit" to edit in place; same-line ones merge      |
+| Zoom                             | Fit width / fit page / Ctrl+wheel / snapped to 10%                           |
+| Page navigation                  | Accurate (needs `getPageSizes`); animated scrolling                          |
+| Scroll to a highlight            | `scrollToHighlight(id)` jumps to the paragraph holding that highlight        |
+| Thumbnails / outline / search    | Host injects the render functions                                            |
+| Print                            | Original-PDF / keep-highlights modes; paper size configurable                |
+| Export annotated PDF             | Real PDF annotations (`/Subtype /Highlight`)                                 |
+| i18n                             | zh/en/ja/fr built in, hosts can add any language                             |
+| Themes                           | 7 built in + CSS variables; hosts can add more                               |
+| Encrypted documents              | Built-in dialog or host-handled                                              |
+| Keyboard shortcuts               | Navigate / Home / End / zoom                                                 |
+| RTL (right-to-left)              | `dir="rtl"` / `locale="ar"` auto-detected; layout mirrored, arrows flipped   |
 
 > 💡 **Drag & drop, file pickers, AI chat, note sync** are out of scope — entirely up to the host.
 
