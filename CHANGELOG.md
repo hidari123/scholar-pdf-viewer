@@ -6,6 +6,62 @@
 
 ---
 
+## 0.4.0
+
+### Minor Changes
+
+- 富文本批注支持 LaTeX 公式（KaTeX 渲染）
+  
+  工具栏多了一个 **∑** 按钮 -> 打开自研的公式输入框：实时预览、常用符号面板、
+  行内 / 块级两种模式。
+  
+  ### 存的是源码，不是渲染结果
+  
+  ```html
+  <span data-type="inline-math" data-latex="E = mc^2"></span>
+  ```
+  
+  存渲染结果有三个问题：消毒器的白名单要膨胀几百条；换主题 / 改字号时渲染结果
+  不会跟着变；一个公式要占几 KB。存源码只有几十字节，展示时再渲染，就跟着主题走了。
+  
+  存储格式和 `@tiptap/extension-mathematics` 完全一致，所以 TipTap 存出来的能被
+  读出来，读进去的也能被 TipTap 认出来。
+  
+  ### 输入框是自己画的
+  
+  没有用 `window.prompt` —— 它是系统弹窗，样式完全改不了，还会阻塞整个页面
+  （编辑器失焦 -> 选区丢失），而且只能填一个值，没法边写边看效果。
+  
+  现在的输入框：等宽字体，边框 / 圆角 / 占位符全是自绘；打字就出预览；常用符号
+  面板里的每个符号本身也是渲染好的，点一下就插到光标处。
+  
+  ### 装什么
+  
+  `katex` 和 `@tiptap/extension-mathematics` 都是**可选** peerDependency：
+  
+  ```bash
+  npm i katex @tiptap/extension-mathematics
+  ```
+  
+  ```tsx
+  import '@scholar-space/pdf-viewer/katex.css'; // ← 公式的样式
+  ```
+  
+  没装 KaTeX 也不会崩 —— 公式降级显示成 LaTeX 源码。
+  
+  ### 字体
+  
+  默认走 CDN（20 个 woff2，254 KB，不进 npm 包）。内网 / 离线环境用
+  `katexAssetsBase` prop 或 `--scpdf-katex-fonts` CSS 变量覆盖。
+  
+  不部署字体也能正常显示（KaTeX 回退到系统字体，只是字形不是 Computer Modern）。
+  
+  ### 新增 prop
+  
+  | prop              | 类型     | 说明                                        |
+  | ----------------- | -------- | ------------------------------------------- |
+  | `katexAssetsBase` | `string` | KaTeX 字体的地址前缀（**结尾要带 `/`**）    |
+
 ## 0.3.2
 
 ### Patch Changes
