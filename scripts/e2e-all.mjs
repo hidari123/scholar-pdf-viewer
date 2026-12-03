@@ -83,6 +83,7 @@ const suites = [
     name: '批注弹窗点击不误激活高亮',
     file: 'e2e-annotation-dialog-highlight-activate.mjs',
   },
+  { name: 'LaTeX 公式（自研输入框 + 实时预览 + 常用符号）', file: 'e2e-formula.mjs' },
   { name: '编辑批注（锚点弹窗 + 保存按钮）', file: 'e2e-annotation-edit.mjs' },
   { name: '便签详情（展开 + 只读 + 编辑切换）', file: 'e2e-annotation-detail.mjs' },
   { name: '合并组选择列表（渲染富文本 + 点项打开详情）', file: 'e2e-sticky-picker.mjs' },

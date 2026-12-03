@@ -180,6 +180,19 @@ export default function App() {
           : null;
       },
       /**
+       * **读所有批注的内容**（E2E 用）。
+       *
+       * -> 用来验证**存下来的 HTML** 是什么样
+       *    （比如公式：存的是**源码** `data-latex`，不是渲染后的 HTML）
+       * -> DOM 里看到的是**渲染结果**（TipTap 的 NodeView 画的）-> 那个不算"存的"
+       */
+      getAnnotations() {
+        return stickyNotes.map((n) => ({
+          id: n.id,
+          content: n.content,
+        }));
+      },
+      /**
        * **开关功能**（第 29 轮新增）。
        */
       setDisabledFeatures(list: string[]) {
@@ -204,7 +217,12 @@ export default function App() {
         ]);
       },
     };
-  }, []);
+    /*
+     * ⚠️ **依赖里有 `stickyNotes`**（否则 `getAnnotations()` 读到的是**第一次渲染的**那份）。
+     * -> effect 只跑一次 -> 闭包里的 `stickyNotes` 是**空的**
+     * -> -> E2E 存完批注再读 -> 拿到 `[]` ❌
+     */
+  }, [stickyNotes]);
 
   /**
    * **待写的批注草稿**（demo 侧的富文本弹窗）。
