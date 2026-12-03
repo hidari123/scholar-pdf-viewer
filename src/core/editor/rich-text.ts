@@ -57,6 +57,10 @@ export type RichTextCommand =
   | 'formatBlock'
   /** 清除格式 */
   | 'removeFormat'
+  /** 插入行内公式 */
+  | 'insertFormula'
+  /** 插入块级公式 */
+  | 'insertBlockFormula'
   /** 撤销 */
   | 'undo'
   /** 重做 */
@@ -66,6 +70,21 @@ export type RichTextCommand =
 export interface RichTextPalette {
   /** 语义 key → 颜色 */
   [key: string]: string;
+}
+
+/**
+ * **默认工具栏的可选项**。
+ */
+export interface DefaultToolbarOptions {
+  /**
+   * **要不要显示"公式"按钮**。
+   *
+   * ⚠️ **默认 `false`**：
+   * -> 公式需要 **TipTap 的节点系统**（`@tiptap/extension-mathematics`）
+   * -> **内置的轻量编辑器**（`contenteditable`）**没有节点系统** -> 插不了公式
+   * -> -> 只有 TipTap 那条路才打开这个按钮
+   */
+  formula?: boolean;
 }
 
 /**
@@ -104,11 +123,13 @@ export interface RichTextPalette {
  *
  * @param palette 高亮色板（用于 `hiliteColor`）
  * @param textPalette **文字颜色**色板（深色，用于 `foreColor`）
+ * @param options 可选项（比如"要不要显示公式按钮"）
  * @returns 默认工具栏项
  */
 export function defaultRichTextToolbar(
   palette?: RichTextPalette,
   textPalette?: RichTextPalette,
+  options?: DefaultToolbarOptions,
 ): RichTextToolbarItem[] {
   const items: RichTextToolbarItem[] = [
     { command: 'bold', label: '{richtext.bold}', icon: 'bold' },
@@ -135,6 +156,19 @@ export function defaultRichTextToolbar(
       palette: textPalette,
     },
     { command: 'createLink', label: '{richtext.link}', icon: 'link' },
+  );
+
+  /*
+   * ⚠️ **公式按钮**（只在 TipTap 那条路显示）。
+   *
+   * -> 公式要 **TipTap 的节点系统**（`@tiptap/extension-mathematics`）
+   * -> 内置的轻量编辑器**没有节点系统** -> 插不了公式 -> **不显示这个按钮**
+   */
+  if (options?.formula) {
+    items.push({ command: 'insertFormula', label: '{richtext.formula}', icon: 'formula' });
+  }
+
+  items.push(
     { command: 'insertUnorderedList', label: '{richtext.unorderedList}', icon: 'list' },
     { command: 'insertOrderedList', label: '{richtext.orderedList}', icon: 'listOrdered' },
     { command: 'formatBlock', label: '{richtext.quote}', icon: 'quote' },

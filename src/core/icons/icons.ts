@@ -92,6 +92,8 @@ export type IconName =
   | 'translate'
   | 'ask'
   | 'explain'
+  /** 公式（LaTeX） */
+  | 'formula'
   // —— 通用 ——
   | 'plus'
   | 'minus'
@@ -547,6 +549,22 @@ export function getIconShape(name: IconName): IconShape | null {
           'M9.5 18.5h5',
           'M10.5 21.5h3',
         ],
+      };
+
+    case 'formula':
+      /*
+       * **公式**（LaTeX）。
+       *
+       * ⚠️ **为什么用「求和 ∑」**（实测比对了 4 个画法）：
+       * -> A. ∑       -> **一眼就知道是数学**，18px 下也认得出 ✅
+       * -> B. 根号 √   -> 小尺寸下**变成一条波浪线** ❌
+       * -> C. 分式+根号 -> 太碎，15px 下**糊成一团** ❌
+       * -> D. 根号 + x -> 和"根号"分不清是公式还是根号 ❌
+       *
+       * -> ∑ 是**数学里最有代表性的符号** -> 用它
+       */
+      return {
+        paths: ['M20 4H6l6 8-6 8h14'],
       };
 
     // ———————————————— 通用 ————————————————

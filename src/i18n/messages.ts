@@ -231,6 +231,44 @@ export interface Messages {
   'richtext.clearFormat': string;
   'richtext.undo': string;
   'richtext.redo': string;
+
+  /* —— 公式 —— */
+  /** 公式按钮的 tooltip */
+  'richtext.formula': string;
+  /** 公式弹窗的标题 */
+  'formula.title': string;
+  /** 公式输入框的 placeholder */
+  'formula.placeholder': string;
+  /** 行内公式（模式切换） */
+  'formula.inline': string;
+  /** 块级公式（模式切换） */
+  'formula.block': string;
+  /** 确定 */
+  'formula.confirm': string;
+  /** 取消 */
+  'formula.cancel': string;
+  /** "常用符号"面板的开关 */
+  'formula.symbols': string;
+  /** 预览区的标题 */
+  'formula.preview': string;
+  /** 公式为空时的提示 */
+  'formula.empty': string;
+  /** 符号分组：分式 */
+  'formula.symbols.fraction': string;
+  /** 符号分组：根号 */
+  'formula.symbols.root': string;
+  /** 符号分组：求和 / 积分 */
+  'formula.symbols.sum': string;
+  /** 符号分组：运算符 */
+  'formula.symbols.operator': string;
+  /** 符号分组：希腊字母 */
+  'formula.symbols.greek': string;
+  /** 符号分组：关系 */
+  'formula.symbols.relation': string;
+  /** 符号分组：重音 / 字体 */
+  'formula.symbols.accent': string;
+  /** 符号分组：矩阵 */
+  'formula.symbols.matrix': string;
 }
 
 /** 文案 key（字符串联合） */
@@ -408,6 +446,25 @@ export const ZH_MESSAGES: Messages = {
   'richtext.clearFormat': '清除格式',
   'richtext.undo': '撤销',
   'richtext.redo': '重做',
+
+  'richtext.formula': '公式',
+  'formula.title': '插入公式',
+  'formula.placeholder': '输入 LaTeX 源码，例如 E = mc^2',
+  'formula.inline': '行内',
+  'formula.block': '块级',
+  'formula.confirm': '插入',
+  'formula.cancel': '取消',
+  'formula.symbols': '常用符号',
+  'formula.preview': '预览',
+  'formula.empty': '还没有输入内容',
+  'formula.symbols.fraction': '分式',
+  'formula.symbols.root': '根号',
+  'formula.symbols.sum': '求和',
+  'formula.symbols.operator': '运算符',
+  'formula.symbols.greek': '希腊字母',
+  'formula.symbols.relation': '关系',
+  'formula.symbols.accent': '重音',
+  'formula.symbols.matrix': '矩阵',
 };
 
 /** 英文文案 */
@@ -538,6 +595,25 @@ export const EN_MESSAGES: Messages = {
   'richtext.clearFormat': 'Clear formatting',
   'richtext.undo': 'Undo',
   'richtext.redo': 'Redo',
+
+  'richtext.formula': 'Formula',
+  'formula.title': 'Insert formula',
+  'formula.placeholder': 'Type LaTeX, e.g. E = mc^2',
+  'formula.inline': 'Inline',
+  'formula.block': 'Block',
+  'formula.confirm': 'Insert',
+  'formula.cancel': 'Cancel',
+  'formula.symbols': 'Common symbols',
+  'formula.preview': 'Preview',
+  'formula.empty': 'Nothing entered yet',
+  'formula.symbols.fraction': 'Fraction',
+  'formula.symbols.root': 'Root',
+  'formula.symbols.sum': 'Sum',
+  'formula.symbols.operator': 'Operator',
+  'formula.symbols.greek': 'Greek',
+  'formula.symbols.relation': 'Relation',
+  'formula.symbols.accent': 'Accent',
+  'formula.symbols.matrix': 'Matrix',
 };
 
 /** 内置文案表 */
