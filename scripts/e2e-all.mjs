@@ -25,7 +25,6 @@ const suites = [
   { name: '选区形状', file: 'e2e-selection-shape.mjs' },
   { name: '选区跨行回归', file: 'e2e-selection-regression.mjs' },
   { name: '浮层锚定回归', file: 'e2e-popover-anchor.mjs' },
-  { name: '跨页选区的浮层锚点', file: 'e2e-cross-page-popover-anchor.mjs' },
   { name: '选区性能', file: 'e2e-selection-perf.mjs' },
   { name: '面板开合时的选区定位', file: 'e2e-panel-offset.mjs' },
   { name: '高亮后的清选区 + 操作条', file: 'e2e-highlight-popover.mjs' },

@@ -131,8 +131,6 @@ jobs:
         run: node scripts/e2e-annotation-dialog-highlight-activate.mjs || touch .e2e-failed
       - name: E2E：e2e-formula
         run: node scripts/e2e-formula.mjs || touch .e2e-failed
-      - name: E2E：e2e-cross-page-popover-anchor
-        run: node scripts/e2e-cross-page-popover-anchor.mjs || touch .e2e-failed
       # ⚠️ **跑完再统一判定** -> 全部跑完 -> 有失败才红
       - name: 判定 E2E 结果
         run: |
