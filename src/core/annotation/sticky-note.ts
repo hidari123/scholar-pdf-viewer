@@ -53,6 +53,34 @@ export const STICKY_NOTE_SIZE = 22;
 export const STICKY_NOTE_OFFSET = { x: 6, y: -10 };
 
 /**
+ * **一条高亮涉及的【最后一页】**（便签图标画在哪一页）。
+ *
+ * ## 为什么需要
+ *
+ * -> `StickyNoteLayer` 是**每页渲染一次**的
+ * -> 跨页高亮的 `position.pageNumber` 只是 `boundingRect` 的页码（= **第 1 页**）
+ * -> 之前按它判断 -> 便签图标**只可能出现在第 1 页** ❌
+ *   -> 用户反馈："跨页面的高亮还是在跨页的第一页的页面右上角出现了"
+ *
+ * ## 语义（用户确认）
+ *
+ * -> 贴**最后一页** —— 用户的手指松开在那里
+ * -> 一条跨页批注**只画一个**图标
+ *
+ * @param rects 高亮的所有矩形（每个自带 `pageNumber`）
+ * @returns 最后一页；没有矩形时返回 0
+ */
+export function lastPageOfHighlight(rects: readonly { pageNumber: number }[]): number {
+  let last = 0;
+  for (const rect of rects) {
+    if (rect.pageNumber > last) {
+      last = rect.pageNumber;
+    }
+  }
+  return last;
+}
+
+/**
  * 算便签图标的**页内位置**（px）。
  *
  * @param annotation 批注

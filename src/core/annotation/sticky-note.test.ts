@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STICKY_NOTE_OFFSET, stickyNotePosition } from './sticky-note';
+import { lastPageOfHighlight, STICKY_NOTE_OFFSET, stickyNotePosition } from './sticky-note';
 
 describe('stickyNotePosition', () => {
   const pageSize = { width: 1408, height: 1824 };
@@ -46,5 +46,43 @@ describe('stickyNotePosition', () => {
 
     expect(pos).not.toBeNull();
     expect(pos?.left).toBeCloseTo(140.8);
+  });
+});
+
+/*
+ * ⚠️ **便签图标画在哪一页**（跨页高亮的关键）。
+ *
+ * -> 用户反馈："跨页面的高亮还是在跨页的第一页的页面右上角出现了"
+ * -> 之前按 `position.pageNumber` 判断 -> 那是**并集包围盒**的页码 = 第 1 页
+ * -> -> 改成按**最后一个有矩形的页** -> 用户手指松开的地方 ✅
+ */
+describe('lastPageOfHighlight', () => {
+  it('单页高亮 → 就是那一页', () => {
+    expect(lastPageOfHighlight([{ pageNumber: 3 }, { pageNumber: 3 }])).toBe(3);
+  });
+
+  it('跨页高亮 → 最后一页（不是第一页）', () => {
+    const rects = [{ pageNumber: 1 }, { pageNumber: 1 }, { pageNumber: 2 }, { pageNumber: 2 }];
+    expect(lastPageOfHighlight(rects)).toBe(2);
+  });
+
+  it('跨三页 → 最后一页', () => {
+    const rects = [{ pageNumber: 1 }, { pageNumber: 2 }, { pageNumber: 3 }];
+    expect(lastPageOfHighlight(rects)).toBe(3);
+  });
+
+  /*
+   * ⚠️ **矩形的顺序不影响结果**。
+   *
+   * -> 归一化后的 `rects` 顺序不保证是页码递增
+   * -> 所以不能取"最后一个"，要取"最大的页码"
+   */
+  it('矩形乱序 → 仍然取最大的页码', () => {
+    const rects = [{ pageNumber: 2 }, { pageNumber: 1 }, { pageNumber: 3 }];
+    expect(lastPageOfHighlight(rects)).toBe(3);
+  });
+
+  it('没有矩形 → 0（不画）', () => {
+    expect(lastPageOfHighlight([])).toBe(0);
   });
 });

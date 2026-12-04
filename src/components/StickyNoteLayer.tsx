@@ -26,7 +26,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnnotationGroup } from '../core/annotation/annotation-groups';
 import { groupAnnotations } from '../core/annotation/annotation-groups';
 import type { AnnotationRecord } from '../core/annotation/sticky-note';
-import { STICKY_NOTE_SIZE, stickyNotePosition } from '../core/annotation/sticky-note';
+import {
+  lastPageOfHighlight,
+  STICKY_NOTE_SIZE,
+  stickyNotePosition,
+} from '../core/annotation/sticky-note';
 import { computeStickyNoteContentPosition } from '../core/annotation/sticky-note-content-position';
 import type { HighlightRecord, ViewRect } from '../core/types';
 import type { Locale, LocaleMessagesMap, LocaleTable, Messages } from '../i18n/messages';
@@ -229,15 +233,34 @@ export function StickyNoteLayer(props: StickyNoteLayerProps) {
     [],
   );
 
-  /** 高亮在页内的矩形（用来给便签找锚点） */
+  /**
+   * **高亮在页内的矩形**（用来给便签找锚点位置）。
+   *
+   * ⚠️⚠️ **必须逐矩形按【它自己的】`pageNumber` 判断**（跨页高亮的关键）。
+   *
+   * ### 之前的问题
+   *
+   * -> 用 `highlight.position.pageNumber !== pageNumber` 判断 ❌
+   *   -> 那是**整条高亮**的页码（跨页时 = `boundingRect` 的页码 = **第 1 页**）
+   *   -> -> 跨页高亮在**第 2 页整条被丢掉** ❌
+   * -> 后果：便签图标**只可能出现在第 1 页** ❌
+   *   -> 用户反馈："跨页面的高亮还是在跨页的第一页的页面右上角出现了"
+   *
+   * ### 现在的做法
+   *
+   * -> **和 `AnnotationLayer` 一样**：逐矩形判断
+   *   -> 第 1 页拿第 1 页的矩形，第 2 页拿第 2 页的 ✅
+   * -> 便签图标画在哪一页，由下面的 `lastPageOf` 决定（**只画一个**）
+   */
   const highlightRects = useMemo(() => {
     const map = new Map<string, ViewRect[]>();
     for (const highlight of highlights) {
-      if (highlight.position.pageNumber !== pageNumber) {
-        continue;
-      }
       const list: ViewRect[] = [];
       for (const norm of highlight.position.rects) {
+        // ⚠️ **每个矩形按自己的页码判断**
+        if (norm.pageNumber !== pageNumber) {
+          continue;
+        }
         const ratioX = norm.width > 0 ? viewport.width / norm.width : 1;
         const ratioY = norm.height > 0 ? viewport.height / norm.height : 1;
         const left = norm.x1 * ratioX;
@@ -259,6 +282,27 @@ export function StickyNoteLayer(props: StickyNoteLayerProps) {
     return map;
   }, [highlights, pageNumber, viewport.width, viewport.height]);
 
+  /**
+   * **每条高亮的【最后一页】**（便签图标只画在这一页）。
+   *
+   * ⚠️ **为什么是"最后一页"**（用户确认）：
+   * -> 跨页拖选时，用户的手指松开在**最后一页**
+   * -> 便签图标应该贴在**手指松开的地方** -> 最后一页 ✅
+   *
+   * ⚠️ **一条跨页批注只画【一个】图标**（用户确认）
+   * -> 不是每页一个 -> 否则一条批注会有两个图标，语义就乱了 ❌
+   */
+  const lastPageOf = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const highlight of highlights) {
+      const last = lastPageOfHighlight(highlight.position.rects);
+      if (last > 0) {
+        map.set(highlight.id, last);
+      }
+    }
+    return map;
+  }, [highlights]);
+
   /** 每条批注的锚点（页内矩形） */
   const anchors = useMemo(() => {
     const map = new Map<
@@ -271,7 +315,21 @@ export function StickyNoteLayer(props: StickyNoteLayerProps) {
       if (!rects || rects.length === 0) {
         continue;
       }
+      /*
+       * ⚠️⚠️ **只画在【最后一页】**（跨页高亮的关键）。
+       *
+       * -> 用户确认的语义：便签图标贴在**用户手指松开的地方** = 最后一页
+       * -> 一条跨页批注**只画一个**图标 -> 两页都画就成了两个 ❌
+       */
+      if (lastPageOf.get(annotation.highlightId) !== pageNumber) {
+        continue;
+      }
       // 锚点 = 高亮的**并集**（多行高亮 → 便签在整块的高亮右上角）
+      /*
+       * ⚠️ **并集只用【本页的矩形】**（`rects` 已经过滤过了）。
+       * -> 跨页时两页的矩形是两套坐标系 -> 混起来求并集会得到横跨两页的"巨型矩形"
+       * -> 那个巨型矩形的 `right` / `top` -> **第 1 页的右上角** ❌
+       */
       let left = Infinity;
       let top = Infinity;
       let right = -Infinity;
@@ -306,7 +364,7 @@ export function StickyNoteLayer(props: StickyNoteLayerProps) {
     }
 
     return map;
-  }, [annotations, highlightRects]);
+  }, [annotations, highlightRects, lastPageOf, pageNumber]);
 
   /**
    * **把挤在一起的批注合并成组**（用户需求）。
