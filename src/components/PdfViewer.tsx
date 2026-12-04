@@ -4410,14 +4410,17 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
          *
          * → 用户反馈："这个富文本编辑框没有定位到批注旁边啊" ❌
          * → 记下锚点 → 弹窗**贴着选区**显示
+         *
+         * ⚠️⚠️ **不能用 `getBoundingClientRect()`**（跨页时是并集）
+         *
+         * → 跨页选区的并集包围盒横跨两页（实测 top=808, bottom=1830，视口只有 900 高）
+         * → 弹窗贴着一个屏幕外的巨型矩形 -> **位置跑偏** ❌
+         * → 改成取"最后一个【与视口相交】的 client rect"
+         *   -> 锚点就在用户手指松开的地方 ✅
          */
-        const selection = window.getSelection();
-        const rect =
-          selection && selection.rangeCount > 0
-            ? selection.getRangeAt(0).getBoundingClientRect()
-            : null;
+        const rect = lastVisibleSelectionRect();
         setNoteAnchor(
-          rect && rect.width > 0
+          rect && rect.right > rect.left
             ? {
                 left: rect.left,
                 top: rect.top,
@@ -6345,3 +6348,47 @@ const PAGE_HEIGHT_PT = 842;
  * -> 上方留出上下文，读者一眼能看到"这是哪一段的前文"。
  */
 const HIGHLIGHT_SCROLL_MARGIN = 100;
+
+/**
+ * **取当前选区里最后一个【与视口相交】的矩形**（视口坐标）。
+ *
+ * ⚠️ **跨页选区必须用它，不能用 `getBoundingClientRect()`**：
+ * -> 跨页时并集包围盒横跨两页（实测 top=808, bottom=1830，视口只有 900 高）
+ * -> 弹窗/浮层贴着一个屏幕外的巨型矩形 -> **位置跑偏** ❌
+ * -> 取"最后一个可见的" -> 锚点在用户手指松开的地方 ✅
+ *
+ * ⚠️ **一个都不可见时返回 `null`** -> 交给调用方决定（浮层走吸附模式）。
+ *
+ * @returns 矩形；没有可见选区时返回 null
+ */
+function lastVisibleSelectionRect(): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+} | null {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+    return null;
+  }
+  const range = selection.getRangeAt(0);
+  /*
+   * ⚠️ **防一手**（审核补测发现的健壮性问题）
+   * -> `Range.getClientRects` 在某些环境里**不存在** ❌
+   */
+  if (typeof range.getClientRects !== 'function') {
+    return null;
+  }
+  const rects = Array.from(range.getClientRects());
+  const viewportBottom = window.innerHeight;
+  for (let i = rects.length - 1; i >= 0; i -= 1) {
+    const r = rects[i];
+    if (r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < viewportBottom) {
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    }
+  }
+  return null;
+}
