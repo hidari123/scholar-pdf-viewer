@@ -55,7 +55,6 @@ import { hitsToRects } from '../core/search/highlight';
 import type { PdfSearch, SearchHit } from '../core/search/search';
 import type { SelectionAction, SelectionActionContext } from '../core/selection/actions';
 import { BUILTIN_ACTION_KEYS, mergeSelectionActions } from '../core/selection/actions';
-import { readSelectionAnchor } from '../core/selection/anchor';
 import { copyTextToClipboard } from '../core/selection/clipboard';
 import { buildHighlightActions, HIGHLIGHT_ACTION_KEYS } from '../core/selection/highlight-actions';
 import type { BaselinesByPage, PageBaselines, PageSelectionShape } from '../core/selection/shape';
@@ -2227,17 +2226,27 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
      *    → 下一帧（文本层排版完）再算位置就准了。
      */
     requestAnimationFrame(() => {
-      /*
-       * ⚠️ **锚点要用"与视口相交的最后一个 rect"**（不能用并集包围盒）。
-       *
-       * -> 跨页时 `getBoundingClientRect()` 返回【并集】-> 巨大矩形
-       *    -> 浮层被 clamp 到**视口边角** ❌
-       * -> 和 `SelectionPopover` 的实时锚点**用同一个函数**
-       */
-      const anchor = readSelectionAnchor();
-      if (anchor) {
-        setPopoverAnchor(anchor);
-        setPopoverOpen(true);
+      const domSelection = window.getSelection();
+      if (domSelection && domSelection.rangeCount > 0 && !domSelection.isCollapsed) {
+        const range = domSelection.getRangeAt(0);
+        /*
+         * ⚠️ **防一手**（审核补测发现的健壮性问题）
+         * -> `Range.getBoundingClientRect` 在某些环境里**不存在** ❌
+         * -> 抛在 rAF 回调里 ❌ -> **没人接** ❌ -> unhandled error ❌
+         */
+        if (typeof range.getBoundingClientRect !== 'function') {
+          return;
+        }
+        const rect = range.getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          setPopoverAnchor({
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+          });
+          setPopoverOpen(true);
+        }
       }
       // 触发浮层重新算锚点
       setAnchorVersion((v) => v + 1);
@@ -3314,18 +3323,19 @@ export function PdfViewer(props: PdfViewerProps & { ref?: React.Ref<PdfViewerHan
         return;
       }
 
-      /*
-       * ⚠️ **锚点要用"与视口相交的最后一个 rect"**（不能用并集包围盒）。
-       *
-       * -> `getBoundingClientRect()` 跨页时返回的是【并集】-> 巨大矩形
-       *    -> 实测：跨页选区 -> top=808, bottom=1830（视口只有 900 高）
-       *    -> 定位时判定"上下都放不下" -> 浮层被 clamp 到**视口边角** ❌
-       * -> 和 `SelectionPopover` 的实时锚点**用同一个函数** -> 两者不会打架
-       */
-      const anchor = readSelectionAnchor();
-      if (anchor) {
-        setPopoverAnchor(anchor);
-        setPopoverOpen(true);
+      // 用当前选区的 DOM 矩形做锚点
+      const domSelection = window.getSelection();
+      if (domSelection && domSelection.rangeCount > 0) {
+        const rect = domSelection.getRangeAt(0).getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          setPopoverAnchor({
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+          });
+          setPopoverOpen(true);
+        }
       }
 
       onSelectionChange?.(selection);
